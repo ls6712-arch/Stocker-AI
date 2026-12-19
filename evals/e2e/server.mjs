@@ -84,11 +84,26 @@ if (SIGNUP) {
   };
 }
 
+// a stand-in product database (Open Food Facts) once a walk sets products with POST /__off { products: { code: {...} } }
+let offProducts = null;
+{
+  const before = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const u = String(typeof input === 'string' ? input : input.url);
+    if (offProducts && /openfoodfacts\.org/.test(u)) {
+      const one = u.match(/product\/(\d+)\.json/);
+      if (one) { const p = offProducts[one[1]]; return new Response(JSON.stringify(p ? { status: 1, product: { labels_tags: [], traces_tags: [], nutriments: {}, ...p } } : { status: 0 }), { status: 200 }); }
+      if (/\/search\?/.test(u)) { const shelf = decodeURIComponent((u.match(/categories_tags=([^&]+)/) || [])[1] || ''); return new Response(JSON.stringify({ products: Object.values(offProducts).filter((p) => p.compared_to_category === shelf) }), { status: 200 }); }
+    }
+    return before(input, init);
+  };
+}
 const body = (req) => new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); });
 http.createServer(async (req, res) => {
   const buf = await body(req), url = 'http://127.0.0.1:' + PORT + req.url;
   try {
     if (req.url === '/__script') { const j = JSON.parse(buf.toString() || '{}'); rules = j.rules || []; seen = []; res.end('{"ok":true}'); return; }
+    if (req.url === '/__off') { offProducts = JSON.parse(buf.toString() || '{}').products || null; res.end('{"ok":true}'); return; }
     if (req.url === '/__seen') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(seen)); return; }
     if (SIGNUP && req.url.startsWith('/__token')) { res.end(await mint(new URL(url).searchParams.get('email') || 'asha@example.com')); return; }
     if (SIGNUP && req.url === '/__mail') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(mail)); return; }

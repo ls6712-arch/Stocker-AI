@@ -151,6 +151,7 @@ function cleanProfile(p) {
     rules: chipList(p.rules, Object.keys(RULES), 8),
     avoid: chipList(p.avoid, [], 16),
     house: houseList(p.house),
+    scores: p.scores === true, // health scores on scanned food: off until the home turns them on
     cuisines: chipList(p.cuisines, CUISINES, 12),
     goal: Object.prototype.hasOwnProperty.call(GOALS, p.goal) ? p.goal : '',
     buddy: word(p.buddy, 16),
@@ -330,7 +331,7 @@ const sessionToken = async (env) => sha('stocker:v2:' + (await saltOf(env)) + ':
 // The owner's home uses the tables as they are. Every other home has the same tables under its own prefix, and everything it
 // does goes through a database handle that points each query at that prefix. Code written for one home therefore cannot reach
 // another: there is no query a forgotten "WHERE home = ?" could leak through. The list of homes and codes is the owner's alone.
-const HOME_TABLES = ['items', 'purchases', 'log', 'extras', 'pics', 'spend', 'settings', 'feedback', 'push_subs', 'reminders', 'turns', 'cases', 'eval_runs', 'eval_trials', 'facts', 'memo', 'prices', 'saves'];
+const HOME_TABLES = ['items', 'purchases', 'log', 'extras', 'pics', 'spend', 'settings', 'feedback', 'push_subs', 'reminders', 'turns', 'cases', 'eval_runs', 'eval_trials', 'facts', 'memo', 'prices', 'saves', 'scores'];
 const SCOPE_RE = new RegExp('\\b(FROM|INTO|UPDATE|JOIN|TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ON)(\\s+)(' + HOME_TABLES.join('|') + ')\\b', 'gi'); // any letter case: a query can never slip past by how it is typed
 const homePrefix = (id) => { if (!/^[a-z0-9]{6,16}$/.test(String(id))) throw new Error('bad home'); return 'h_' + id + '_'; };
 function scopeSql(sql, id) {
@@ -712,8 +713,10 @@ async function hearAudio(env, base64) {
   return String((r && r.text) || '').trim();
 }
 
+// what Tote asks the product database for: the label, the nutrition figures, and what the health score rests on
+const OFF_FIELDS = 'code,product_name,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags';
 async function lookupBarcode(code) {
-  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags', {
+  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + OFF_FIELDS, {
     headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' },
   });
   if (!r.ok) return null;
@@ -739,6 +742,13 @@ function productFrom(d) {
     allergens: tags(p.allergens_tags), traces: tags(p.traces_tags), labels: tags(p.labels_tags),
     ingredients: String(p.ingredients_text_en || p.ingredients_text || '').toLowerCase().slice(0, 4000),
     per100: Object.keys(per100).length ? per100 : null, drink: tags(p.categories_tags).includes('en:beverages'),
+    // what the health score rests on; a value the database marks unknown or not applicable is left out, never read as a grade
+    code: /^\d{6,14}$/.test(String(p.code || '')) ? String(p.code) : '',
+    grade: /^[a-e]$/i.test(String(p.nutriscore_grade || '')) ? String(p.nutriscore_grade).toLowerCase() : '',
+    nova: [1, 2, 3, 4].includes(Number(p.nova_group)) && String(p.nova_group).trim() !== '' ? Number(p.nova_group) : 0,
+    additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e\d{3,4}[a-z]?$/.test(t)).slice(0, 40),
+    cats: tags(p.categories_tags).slice(0, 40),
+    shelf: /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(String(p.compared_to_category || '')) ? String(p.compared_to_category) : (tags(p.categories_hierarchy).filter((t) => /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(t)).pop() || ''),
   };
 }
 
@@ -814,6 +824,124 @@ function labelCheck(prod, p) {
   if (found.length) return { status: 'warn', warn: found.slice(0, 3).join(', ').slice(0, 70), text: 'From the ingredient list: ' + found.join('; ') + '. Check the label before anyone eats it.' + (notes.length ? ' For your house rules: ' + notes.join('; ') + '.' : '') + more };
   if (notes.length) return { status: 'note', warn: '', text: 'Good to know for your house rules: ' + notes.join('; ') + '.' + more };
   return { status: 'ok', warn: '', text: 'I checked the listed ingredients and declared allergens against everyone at home and found no match. Recipes change, so still glance at the pack.' + more };
+}
+
+// ---------- health scores ----------
+// A score out of 100 for a scanned food: Tote's own sum of three published inputs, each shown beside it, so the number always
+// explains itself. Nutrition (60): the Nutri-Score letter from Open Food Facts. Processing (30): the NOVA group. Additives (10):
+// 4 off for each additive that carries an official warning or ban somewhere (WATCH, with the body behind each). A part the
+// database does not have is left out and the rest scaled to 100; with no Nutri-Score there is no score at all. Baby food, formula,
+// alcohol and supplements are never scored. The score reads the label data; it is not a verdict on the food or on the person,
+// so it never says healthy, unhealthy, safe or junk, and never counts calories. Off until the home turns it on (profile.scores).
+const WATCH = {
+  e102: { name: 'Tartrazine', why: 'EU: must carry a warning about activity and attention in children', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
+  e104: { name: 'Quinoline yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /quinoline yellow/ },
+  e110: { name: 'Sunset yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /sunset yellow|\byellow (?:no\.? ?|# ?)?6\b/ },
+  e122: { name: 'Carmoisine', why: 'EU: must carry a warning about activity and attention in children', rx: /carmoisine|azorubine/ },
+  e124: { name: 'Ponceau 4R', why: 'EU: must carry a warning about activity and attention in children', rx: /ponceau/ },
+  e129: { name: 'Allura red', why: 'EU: must carry a warning about activity and attention in children', rx: /allura red|\bred (?:no\.? ?|# ?)?40\b/ },
+  e127: { name: 'Erythrosine', why: 'FDA: no longer allowed in US food from 2027', rx: /erythrosine?|\bred (?:no\.? ?|# ?)?3\b/ },
+  e171: { name: 'Titanium dioxide', why: 'EU: no longer allowed in food since 2022', rx: /titanium dioxide/ },
+  e249: { name: 'Potassium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /potassium nitrite/ },
+  e250: { name: 'Sodium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /sodium nitrite/ },
+  e320: { name: 'BHA', why: 'IARC: possibly carcinogenic (group 2B)', rx: /\bbha\b|butylated hydroxyanisole/ },
+  e443: { name: 'Brominated vegetable oil', why: 'FDA: no longer allowed in US food since 2024', rx: /brominated vegetable oil|\bbvo\b/ },
+  e924: { name: 'Potassium bromate', why: 'EU, UK and FSSAI: not allowed in food', rx: /potassium bromate/ },
+  e951: { name: 'Aspartame', why: 'IARC: possibly carcinogenic (group 2B, 2023)', rx: /aspartame/ },
+};
+const NUTRI_PTS = { a: 60, b: 45, c: 30, d: 15, e: 0 };
+const NOVA_PTS = { 1: 30, 2: 20, 3: 15, 4: 0 };
+const NOVA_SAY = { 1: 'unprocessed or minimally processed', 2: 'a cooking ingredient', 3: 'processed', 4: 'ultra-processed' };
+const NOT_SCORED = /^[a-z]{2}:(?:baby-|infant-|follow-on-|toddler-|growing-up-milk|alcoholic-beverages$|dietary-supplements$|food-supplements$|vitamins$|medicines?$)/;
+const bandOf = (n) => (n >= 75 ? 'Excellent' : n >= 50 ? 'Good' : n >= 25 ? 'Fair' : 'Poor');
+function healthScore(prod) {
+  if (!prod || !prod.grade || !(prod.grade in NUTRI_PTS)) return null;
+  if ((prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
+  const found = new Set((prod.additives || []).filter((e) => WATCH[e]));
+  for (const [e, w] of Object.entries(WATCH)) if (listed && (w.rx.test(listed) || new RegExp('\\b(?:e|ins)[ -]?' + e.slice(1) + '\\b').test(listed))) found.add(e);
+  const addKnown = (prod.additives || []).length > 0 || !!listed.trim();
+  const parts = { nutrition: NUTRI_PTS[prod.grade], processing: prod.nova ? NOVA_PTS[prod.nova] : null, additives: addKnown ? Math.max(0, 10 - 4 * found.size) : null };
+  const basis = ['nutrition'].concat(prod.nova ? ['processing'] : [], addKnown ? ['additives'] : []);
+  const max = 60 + (prod.nova ? 30 : 0) + (addKnown ? 10 : 0);
+  const score = Math.round(((parts.nutrition || 0) + (parts.processing || 0) + (parts.additives || 0)) / max * 100);
+  const flagged = [...found].sort().map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why }));
+  return { score, band: bandOf(score), grade: prod.grade, nova: prod.nova || 0, parts, basis, flagged };
+}
+// What Tote says about a score: the number, the band, what it rests on, and where the data is from. Never a verdict.
+function scoreLine(s) {
+  if (!s) return 'I could not find a Nutri-Score for this, so there is no health score.';
+  const bits = ['Nutri-Score ' + s.grade.toUpperCase()];
+  if (s.nova) bits.push(NOVA_SAY[s.nova] + ' (NOVA ' + s.nova + ')');
+  if (s.flagged.length) bits.push('lists ' + s.flagged.slice(0, 2).map((f) => f.code.toUpperCase() + ' (' + f.name + ')').join(' and ') + (s.flagged.length > 2 ? ' and ' + (s.flagged.length - 2) + ' more' : ''));
+  else if (s.basis.includes('additives')) bits.push('no flagged additives listed');
+  const gaps = [s.nova ? '' : 'no NOVA group on file', s.basis.includes('additives') ? '' : 'no ingredient list on file'].filter(Boolean);
+  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') : '') + '. From Open Food Facts; the pack can differ.';
+}
+// The last 7 days of buying: the average of what had a score, fresh fruit and vegetables counted on their own (no number is made
+// up for them), food with no score counted, things that are not food left out, and the lower ones (below 50) lowest first.
+function basketOf(bought, scores, items, today) {
+  const keys = [...new Set(bought.filter((b) => isDate(b.bought) && dayGap(b.bought, today) >= 0 && dayGap(b.bought, today) <= 6).map((b) => b.name_key))];
+  const out = { days: 7, scored: 0, avg: null, fresh: 0, unscored: 0, lower: [], show: false };
+  let sum = 0;
+  for (const k of keys) {
+    const s = scores[k], it = items[k];
+    if (s && typeof s.score === 'number') { out.scored++; sum += s.score; if (s.score < 50) out.lower.push({ name: s.name, score: s.score, code: s.code || '' }); continue; }
+    if (!it) continue;
+    if (it.category === 'Produce') out.fresh++;
+    else if ((it.area || 'Kitchen') === 'Kitchen' && ROOM_CATS.Kitchen.includes(it.category || 'Pantry')) out.unscored++;
+  }
+  if (out.scored) out.avg = Math.round(sum / out.scored);
+  out.lower = out.lower.sort((a, b) => a.score - b.score).slice(0, 3);
+  out.show = out.scored + out.fresh >= 3 && out.scored > 0;
+  return out;
+}
+// kept for every scan, scores on or off, so turning them on later shows what was already scanned
+async function rememberScore(env, names, s, product) {
+  const keys = [...new Set(names.map((n) => keyOf(String(n || '')).slice(0, 60)).filter(Boolean))].slice(0, 3);
+  const at = new Date().toISOString(), data = JSON.stringify({ score: s.score, band: s.band, grade: s.grade, nova: s.nova, parts: s.parts, basis: s.basis, flagged: s.flagged });
+  for (const k of keys) await env.DB.prepare('INSERT INTO scores (name_key, name, code, score, data, shelf, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO UPDATE SET name = excluded.name, code = excluded.code, score = excluded.score, data = excluded.data, shelf = excluded.shelf, at = excluded.at')
+    .bind(k, String(product.name || '').slice(0, 60), product.code || '', s.score, data, product.shelf || '', at).run();
+}
+function healthOf(row) {
+  try { const d = JSON.parse(row.data); const h = { ...d, score: row.score, from: row.name, code: row.code || '' }; h.line = scoreLine(h); return h; } catch (e) { return null; }
+}
+// Better options: the most popular products on the same shelf of the product database, in the person's country, that score at
+// least 15 more and at least 50. In a home with allergies, diet rules or foods nobody eats, an option whose label data clashes, or
+// that has no ingredient list to check, is never offered. One search per shelf and country a day; no model call.
+const COUNTRY_TAG = { IN: 'en:india', US: 'en:united-states', GB: 'en:united-kingdom', CA: 'en:canada', AU: 'en:australia', AE: 'en:united-arab-emirates', SG: 'en:singapore', DE: 'en:germany', FR: 'en:france', NZ: 'en:new-zealand', IE: 'en:ireland' };
+async function betterFor(env, code, profile, cc, today) {
+  let row = await env.DB.prepare('SELECT * FROM scores WHERE code = ? ORDER BY at DESC LIMIT 1').bind(code).first();
+  let base = row ? { name: row.name, score: row.score, shelf: row.shelf } : null;
+  if (!base) { const p = await lookupBarcode(code); if (!p) return null; const s = healthScore(p); base = { name: p.name, score: s ? s.score : null, shelf: p.shelf }; }
+  const strict = !!profile && [{ allergies: profile.allergies, rules: profile.rules, avoid: profile.avoid }].concat(profile.members || []).some((w) => (w.allergies || []).length || (w.rules || []).length || (w.avoid || []).length);
+  const note = (strict ? 'Checked against the allergies and rules at home from each label\'s data. Check the label before anyone eats it. ' : '') + 'Scores from Open Food Facts.';
+  const out = { for: { name: base.name, score: base.score }, options: [], note };
+  if (!base.shelf) return out;
+  const country = COUNTRY_TAG[String(cc || '').toUpperCase()] || '';
+  const ck = 'better:' + base.shelf + ':' + (country || 'world');
+  let list = null;
+  const hit = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(ck).first();
+  if (hit) { try { const v = JSON.parse(hit.v); if (v.day === today) list = v.list; } catch (e) {} }
+  if (!list) {
+    const u = 'https://world.openfoodfacts.org/api/v2/search?categories_tags=' + encodeURIComponent(base.shelf) + (country ? '&countries_tags=' + encodeURIComponent(country) : '') + '&fields=' + OFF_FIELDS + '&sort_by=popularity_key&page_size=24';
+    const r = await fetch(u, { headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' } });
+    if (!r.ok) return out;
+    const d = await r.json().catch(() => null);
+    list = (d && Array.isArray(d.products) ? d.products : []).map((p) => productFrom({ status: 1, product: p })).filter(Boolean).map((p) => ({ ...p, ingredients: p.ingredients.slice(0, 1500) }));
+    await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(ck, JSON.stringify({ day: today, list })).run();
+  }
+  const floor = Math.max((base.score || 0) + 15, 50), seen = new Set();
+  for (const p of list) {
+    if (!p.code || p.code === code || seen.has(p.code)) continue;
+    const s = healthScore(p);
+    if (!s || s.score < floor) continue;
+    if (strict) { const c = labelCheck(p, profile); if (c && (c.status === 'warn' || c.status === 'unknown')) continue; }
+    seen.add(p.code);
+    out.options.push({ code: p.code, name: p.name, brand: p.brand, size: p.size, score: s.score, band: s.band, grade: s.grade, nova: s.nova, line: scoreLine(s) });
+  }
+  out.options = out.options.sort((a, b) => b.score - a.score).slice(0, 3);
+  return out;
 }
 
 // ---------- picture ----------
@@ -3123,7 +3251,7 @@ async function mcp(request, env) {
 // ---------- storage that newer versions need ----------
 // Run once per start-up and per home: adds what is missing and never touches what is there. A new home starts with no tables
 // at all, so the first step makes every table from the same list schema.sql is written from.
-const SCHEMA = 11;
+const SCHEMA = 12;
 const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
   "CREATE UNIQUE INDEX IF NOT EXISTS items_name_key ON items(name_key)",
@@ -3145,6 +3273,8 @@ const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS prices (id INTEGER PRIMARY KEY AUTOINCREMENT, name_key TEXT NOT NULL, day TEXT NOT NULL, unit_price REAL NOT NULL, unit TEXT NOT NULL, qty REAL, amount REAL NOT NULL, currency TEXT, store TEXT)",
   "CREATE INDEX IF NOT EXISTS prices_key ON prices(name_key, day)",
   "CREATE TABLE IF NOT EXISTS saves (id INTEGER PRIMARY KEY AUTOINCREMENT, name_key TEXT NOT NULL, name TEXT NOT NULL, day TEXT NOT NULL, left_days INTEGER, amount REAL, currency TEXT)",
+  // health scores of scanned food, by the name it went in under (the score and its parts, from the label data)
+  "CREATE TABLE IF NOT EXISTS scores (name_key TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT, score INTEGER NOT NULL, data TEXT NOT NULL, shelf TEXT, at TEXT NOT NULL)",
 ];
 // what only the owner's database holds: the list of homes, who signed up, codes on their way by email, and who is waiting for a place
 const ROOT_SCHEMA = [
@@ -3951,6 +4081,17 @@ async function api(request, env, url, ctx) {
       const ho = await env.DB.prepare("SELECT v FROM settings WHERE k = 'handoff'").first();
       if (ho) { const v = JSON.parse(ho.v); if (v && isDate(v.day) && dayGap(v.day, today) >= 0 && dayGap(v.day, today) <= 3) handoff = { store: String(v.store), day: v.day }; }
     } catch (e) { console.error('extras not read', String((e && e.message) || e)); }
+    // health scores, in a home that turned them on: each thing's last scanned score, and the week's basket
+    let basket = null;
+    if (profile && profile.scores) try {
+      const [sc, bought] = await env.DB.batch([env.DB.prepare('SELECT * FROM scores ORDER BY at DESC LIMIT 3000'), env.DB.prepare('SELECT name_key, bought FROM purchases WHERE bought >= ?').bind(addDays(today, -6))]);
+      const byKey = {};
+      for (const r of sc.results) if (!byKey[r.name_key]) byKey[r.name_key] = r;
+      for (const it of items) { const r = byKey[it.name_key]; if (r) it.health = healthOf(r); }
+      const itemsBy = {};
+      for (const it of items) itemsBy[it.name_key] = { name: it.name, category: it.category, area: it.area };
+      basket = basketOf(bought.results, byKey, itemsBy, today);
+    } catch (e) { console.error('scores not read', String((e && e.message) || e)); }
     const shops = shopsFor(profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', spend.currency || saved.currency);
     // how often this home shops, so the list can look ahead to the next shop; the app must still open if this cannot be read
     let shop = { days: 1, known: false };
@@ -3959,7 +4100,7 @@ async function api(request, env, url, ctx) {
       const homes = await homeList(env);
       if (homes.length) misses = ((await env.DB.prepare('SELECT COUNT(DISTINCT lower(said)) AS n FROM (' + everyHome(homes, 'turns', 'said, label, outcome, at', '') + ") WHERE label IS NULL AND outcome IN ('down','undo','rejected','corrected','repeated','missed') AND at >= ?1").bind(addDays(today, -27)).first().catch(() => null)) || { n: misses }).n;
     }
-    return json({ items, log, extras, me, spend, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
+    return json({ items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
   }
   // The list was handed to a store (the person tapped a store's link). Only the store's name and the day are kept, so Today can ask
   // for the order screen when it arrives. Nothing is sent anywhere by this.
@@ -4176,6 +4317,18 @@ async function api(request, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // better options for a scanned food, on the same shelf of the product database; only in a home that turned scores on
+  if (path === '/api/health/better' && method === 'GET') {
+    const code = String(url.searchParams.get('code') || '');
+    if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
+    const profile = await getProfile(env);
+    if (!profile || !profile.scores) return json({ error: 'scores_off' }, 403);
+    if (!(await allow(env, 'better', 60, 30))) return json({ error: 'slow_down' }, 429);
+    const r = await betterFor(env, code, profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', today).catch((e) => { console.error('better failed', String((e && e.message) || e)); return { error: true }; });
+    if (!r) return json({ error: 'unknown_product' }, 404);
+    if (r.error) return json({ error: 'server' }, 502);
+    return json(r);
+  }
   if (path === '/api/profile' && method === 'POST') {
     const p = cleanProfile(await request.json().catch(() => null));
     if (!p) return json({ error: 'bad_profile' }, 400);
@@ -4497,7 +4650,14 @@ async function api(request, env, url, ctx) {
       // a barcode gives real label data, which beats a guess from the product name
       const label = product ? labelCheck(product, profile) : null;
       if (label) out.actions.forEach((a) => { if (a.action === 'add') a.warn = label.warn; });
-      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
+      // the health score is worked out and kept for every scan; it is shown only in a home that turned scores on
+      let health = null;
+      if (product) {
+        const hs = healthScore(product);
+        if (hs) { if (!product.code) product.code = String(url.searchParams.get('code') || '').replace(/\D/g, ''); await rememberScore(env, out.actions.filter((a) => a.action === 'add').map((a) => a.name), hs, product).catch((e) => console.error('score not kept', String((e && e.message) || e))); }
+        if (profile && profile.scores && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
+      }
+      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
     } catch (e) {
       const msg = String((e && e.message) || e);
       if (/agree/i.test(msg)) return json({ error: 'licence' }, 409);

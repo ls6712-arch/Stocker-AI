@@ -64,6 +64,13 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .pill{display:inline-block;font-size:.7813rem;font-weight:600;padding:3px 10px;border-radius:12px;max-width:100%;overflow-wrap:anywhere}
 .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.plain{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.score{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);display:flex;flex-direction:column;gap:8px}
+.scoretop{display:flex;gap:12px;align-items:center}
+.scorenum{flex:none;width:60px;height:60px;border-radius:50%;border:3px solid var(--accent);display:grid;place-content:center;text-align:center;line-height:1}
+.scorenum b{font-size:1.375rem}.scorenum small{font-size:.6875rem;color:var(--muted)}
+.score .parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.875rem}
+.score .parts li{display:contents}.score .parts .k{color:var(--muted)}.score .parts .w{grid-column:2;color:var(--muted);font-size:.8125rem;margin-top:-2px}
+.score .mini{align-self:flex-start}
 
 /* hero */
 .hero{background:var(--hero-a);color:var(--hero-fg);border-radius:26px;padding:22px 20px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow)}
@@ -497,6 +504,15 @@ body{overflow-x:clip}
   </div>
 </dialog>
 
+<dialog class="sheet" id="betterDlg" aria-labelledby="betterH">
+  <div class="pad">
+    <div class="grab"></div>
+    <h2 id="betterH">Better options</h2>
+    <p class="sub" id="betterSub"></p>
+    <div id="betterList"></div>
+    <button type="button" class="btn block" data-close>Done</button>
+  </div>
+</dialog>
 <dialog class="sheet" id="nudgeDlg" aria-labelledby="nudgeH">
   <div class="pad">
     <div class="grab"></div>
@@ -759,6 +775,9 @@ body{overflow-x:clip}
     <h3 id="secHouse">House rules</h3>
     <div class="wrapchips" id="profHouse" role="group" aria-label="House rules"></div>
     <p class="sub">What your home chooses to keep to. When you scan a pack, I read its label for these, including the names they hide under. I only report what the label says.</p>
+    <h3 id="secScores">Health scores</h3>
+    <div class="wrapchips" id="profScores" role="group" aria-label="Health scores"></div>
+    <p class="sub">A score out of 100 on food you scan: its Nutri-Score, how processed it is, and additives with an official warning. From Open Food Facts. Off unless you turn it on.</p>
     <h3 id="secDiet">How you eat</h3>
     <div class="wrapchips" id="profDiet" role="group" aria-label="Diet"></div>
     <details class="fold" id="profMore">

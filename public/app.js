@@ -100,7 +100,7 @@
   function amount(q,u){var n=qtyText(q);return u==='pcs'?n:u==='pack'?n+(q<=1?' pack':' packs'):n+' '+u}
   function amt(it){return it.qty<=0?'Out':amount(it.qty,it.unit)}
 
-  var items=[],log=[],extras=[],waste=0,shelf=null,saved=null,shops=[],handoff=null,shop=null,moreLow=false,spend=null,profile=null,me='',owner=true,signup=false,pipe=false,tab='today',cat='All',query='',open={},turned=null,busy=false,pending=null,toastTimer=null;
+  var items=[],basket=null,log=[],extras=[],waste=0,shelf=null,saved=null,shops=[],handoff=null,shop=null,moreLow=false,spend=null,profile=null,me='',owner=true,signup=false,pipe=false,tab='today',cat='All',query='',open={},turned=null,busy=false,pending=null,toastTimer=null;
 
   /* why something failed, said truthfully: offline only when the phone really is offline */
   function why(e,what){var c=e&&e.code;return c==='offline'?what+' You seem to be offline, so nothing was changed.':c&&c!=='server'&&COPY[c]?COPY[c]:what+' Something went wrong on my side, and nothing was changed. Try again.'}
@@ -410,6 +410,7 @@
   function doneCard(v){if(!doneInfo||(!done.length&&!(doneInfo.doubts&&doneInfo.doubts.length)))return;
     var c=el('div','need'),hd=el('div','row'),g=el('div','grow');hd.append(g);g.append(el('h3','',doneInfo.title),el('div','sub',doneInfo.sub));c.append(hd);
     if(doneInfo.heard){var hp=el('p','heard',doneInfo.heard);c.append(hp)}
+    if(doneInfo.health)c.append(scoreBlock(doneInfo.health,true));
     shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function welcome(v){
@@ -422,6 +423,36 @@
       (async function(){try{await api('/api/agree',{method:'POST'})}catch(e){if(e.code==='locked')return}
         scan(async function(){return api('/api/scan/'+x[1],{method:'POST',body:JSON.stringify({image:await shrink(f)})})},x[1]==='shelf'?'Looking at the shelf':'Reading the bill')})()})});
     w.append(sn,terms,rt,row);v.append(w);starterCard(v)}
+  /* ---- health scores: a number out of 100 that always shows what it rests on. Neutral colours for every score: it reads the
+     label data, it does not judge the food or anyone who eats it. ---- */
+  var NOVA_SAY={1:'Unprocessed or minimally processed',2:'A cooking ingredient',3:'Processed',4:'Ultra-processed'};
+  function scoreBlock(h,big){var box=el('div','score');
+    if(!(h&&typeof h.score==='number')){box.append(el('p','sub',(h&&h.line)||'No health score for this.'));return box}
+    var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
+    g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));top.append(num,g);box.append(top);
+    var ul=el('ul','parts'),row=function(k,t,v){var li=el('li');li.append(el('span','k',k),el('span','v',t));if(v)li.append(el('span','w',v));ul.append(li)};
+    row('Nutrition','Nutri-Score '+String(h.grade||'').toUpperCase());
+    row('Processing',h.nova?NOVA_SAY[h.nova]+' (NOVA '+h.nova+')':'No NOVA group on file');
+    if(h.basis&&h.basis.indexOf('additives')<0)row('Additives','No ingredient list on file');
+    else if(!h.flagged||!h.flagged.length)row('Additives','No flagged additives listed');
+    else h.flagged.forEach(function(f,i){row(i?'':'Additives',f.code.toUpperCase()+' '+f.name,f.why)});
+    box.append(ul);
+    var foot=el('p','sub','Nutrition counts for 60, processing 30, flagged additives 10. From Open Food Facts; the pack can differ.');box.append(foot);
+    if(h.code&&h.score<75){var b=btn('mini','Better options',function(){return openBetter(h.code,h.from||'')});box.append(b)}
+    return box}
+  async function openBetter(code,name){var d=$('betterDlg'),ls=$('betterList');ls.textContent='';$('betterH').textContent=name?'Better options for '+name:'Better options';$('betterSub').textContent='Looking on the same shelf…';if(!d.open)d.showModal();
+    try{var r=await api('/api/health/better?code='+encodeURIComponent(code));
+      $('betterSub').textContent=(r.options.length?'Scored higher, on the same shelf. ':'I could not find a higher-scored one on the same shelf near you. ')+(r.note||'');
+      r.options.forEach(function(o){var li=el('div','nudge'),g=el('div'),bt=el('div','btns');
+        g.append(el('div','name',o.name+(o.brand?' · '+o.brand:'')+(o.size?' · '+o.size:'')),el('div','sub','Health score '+o.score+' of 100 ('+o.band+'), Nutri-Score '+String(o.grade).toUpperCase()+(o.nova?', NOVA '+o.nova:'')));
+        var add=btn('mini','Add to list',async function(){try{await api('/api/apply',{method:'POST',body:JSON.stringify({source:'hand',auto:true,actions:[{action:'list',name:o.name,quantity:1,unit:'pcs',note:(o.brand||'').replace(/[^\p{L}\p{N} ]/gu,'').slice(0,40),sure:true}]})});add.textContent='On your list';add.disabled=true;await refresh()}catch(er){if(er.code!=='locked')toast(why(er,'Could not add that.'))}});
+        bt.append(add);li.append(g,bt);ls.append(li)})}
+    catch(e){$('betterSub').textContent=e.code==='scores_off'?'Turn on health scores in your home settings first.':'I could not reach the product database just now. Try again later.'}}
+  function basketCard(v){if(!(profile&&profile.scores&&basket&&basket.show))return;
+    var c=el('div','card');c.append(el('h3','','Your last 7 days of food'));
+    c.append(el('p','sub',basket.scored+(basket.scored===1?' scanned food had':' scanned foods had')+' an average health score of '+basket.avg+' of 100.'+(basket.fresh?' Plus '+basket.fresh+' fresh fruit and vegetables.':'')+(basket.unscored?' '+basket.unscored+' more had no score.':'')));
+    if(basket.lower.length){var ul=el('ul','list');basket.lower.forEach(function(x){var li=el('li','row'),g=el('div','grow');g.append(el('div','name',x.name),el('div','sub','Health score '+x.score+' of 100'));li.append(g);if(x.code)li.append(btn('mini','Better options',function(){return openBetter(x.code,x.name)}));ul.append(li)});c.append(ul)}
+    v.append(c)}
   function renderToday(){
     var v=$('v-today');v.textContent='';
     var use=items.filter(needsUse).sort(function(a,b){return expiry(a).d-expiry(b).d}),buy=items.filter(needsBuy).sort(function(a,b){return plan(a).days-plan(b).days});
@@ -446,6 +477,7 @@
           catch(e){m.away=!m.away;render();if(e.code!=='locked')toast(why(e,'Could not save that.'))}};wc.append(b)});
       wh.append(wc);v.append(wh)}
     todayCards(use,buy).forEach(function(c){v.append(c)});
+    basketCard(v);
   }
 
   var stat='all';
@@ -471,6 +503,7 @@
     if(it.frozen)sub.append(el('span','pill plain','Frozen'));
     if(it.essential)sub.append(el('span','pill plain','Essential'));
     if(it.owner)sub.append(el('span','pill plain',it.owner+"'s"));
+    if(it.health&&profile&&profile.scores)sub.append(el('span','pill plain','Score '+it.health.score));
     g.append(el('span','name',fullName(it)),sub);
     head.append(iconFor(it),g,el('span','q',amt(it)),icon('M6 9l6 6 6-6'));
     if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.onclick=function(){open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null};wrap.append(head);
@@ -480,6 +513,7 @@
     var step=it.qty>=100?50:(it.unit==='kg'||it.unit==='L'||it.unit==='lb')?0.5:1;
     minus.onclick=function(){setQty(it,Math.max(0,it.qty-step))};plus.onclick=function(){setQty(it,it.qty+step)};
     q2.append(minus,el('span','',it.qty<=0?'0':amount(it.qty,it.unit)),plus);panel.append(q2);
+    if(it.health&&profile&&profile.scores)panel.append(scoreBlock(it.health,false));
     var acts=el('div','acts'),outB=el('button','mini','Ran out'),essB=el('button','mini',it.essential?'Essential':'Make essential');
     outB.type=essB.type='button';outB.disabled=it.qty<=0;essB.setAttribute('aria-pressed',it.essential?'true':'false');
     outB.onclick=async function(){try{var u=await useUp(it,true);toast(it.name+' is on your shopping list.','Undo',u)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -809,7 +843,7 @@
   var qtyTimer={};
   function setQty(it,q){it.qty=q;render();clearTimeout(qtyTimer[it.id]);
     qtyTimer[it.id]=setTimeout(function(){api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify({qty:q})}).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not save that change.'))})},500)}
-  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');items=d.items||[];log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();
+  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');items=d.items||[];basket=d.basket||null;log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();
     if(before>0&&items.filter(needsBuy).length+extras.length===0)say('List done. Nicely shopped.','party')}
 
   /* ---- sheets follow the finger ----
@@ -935,6 +969,7 @@
     chipBox($('profAll'),allergyChoices(),draft,'allergies',{show:9,add:'Add an allergy',ph:'Avocado, kiwi',rich:true});
     chipBox($('profRules'),RULES,draft,'rules',{add:'Add a rule',ph:'Low cholesterol'});
     chipBox($('profHouse'),HOUSE,draft,'house',{show:5,fixed:true});
+    var sc=$('profScores');sc.textContent='';var sb=el('button','chip',draft.scores?'Health scores on':'Show health scores');sb.type='button';sb.setAttribute('aria-pressed',draft.scores?'true':'false');sb.onclick=function(){draft.scores=!draft.scores;drawProfile()};sc.append(sb);
     chipBox($('profDiet'),dietChoices(),draft,'diet',{show:9,add:'Add your own',ph:'Whole30, no red meat',rich:true});
     chipBox($('profAvoid'),AVOID,draft,'avoid',{add:'Add your own',ph:'Bell peppers'});
     oneOf($('profGoal'),GOALS,draft,'goal',true);
@@ -963,8 +998,8 @@
   $('memDel').onclick=function(){if(memAt>-1)draft.members.splice(memAt,1);$('memDlg').close()};
   function newDraft(p){var cp=function(a){return (a||[]).slice()};
     return p?{had:true,counted:true,personas:cp(p.personas||[p.persona]),adults:p.adults,kids:p.kids,members:(p.members||[]).map(function(m){return {name:m.name,kind:m.kind,when:m.when,away:!!m.away,diet:cp(m.diet),allergies:cp(m.allergies),rules:cp(m.rules),avoid:cp(m.avoid),house:cp(m.house)}}),
-        pets:cp(p.pets),diet:cp(p.diet),allergies:cp(p.allergies),rules:cp(p.rules),avoid:cp(p.avoid),house:cp(p.house),cuisines:cp(p.cuisines),goal:p.goal||'',eatOut:p.eatOut||0,cook:p.cook||'any',shopDay:p.shopDay||'',stores:cp(p.stores)}:
-      {personas:[],adults:2,kids:0,members:[],pets:[],diet:[],allergies:[],rules:[],avoid:[],house:[],cuisines:[],goal:'',eatOut:0,cook:'any',shopDay:'',stores:[]}}
+        pets:cp(p.pets),diet:cp(p.diet),allergies:cp(p.allergies),rules:cp(p.rules),avoid:cp(p.avoid),house:cp(p.house),scores:!!p.scores,cuisines:cp(p.cuisines),goal:p.goal||'',eatOut:p.eatOut||0,cook:p.cook||'any',shopDay:p.shopDay||'',stores:cp(p.stores)}:
+      {personas:[],adults:2,kids:0,members:[],pets:[],diet:[],allergies:[],rules:[],avoid:[],house:[],scores:false,cuisines:[],goal:'',eatOut:0,cook:'any',shopDay:'',stores:[]}}
   function openProfile(sec,key){sortBack='';document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});var p=profile;ui={more:{},adding:''};draft=newDraft(p);sec=typeof sec==='string'?sec:'';
     $('profBuddy').value=p&&p.buddy||'';$('profBudget').value=p&&p.budget?p.budget:'';$('profAbout').value=p&&p.about||'';
     $('profMore').open=!!(p&&(p.avoid&&p.avoid.length||p.goal||p.eatOut||p.buddy||p.cuisines&&p.cuisines.length||p.cook!=='any'||p.shopDay||p.stores&&p.stores.length||p.budget));
@@ -1441,7 +1476,7 @@
     var title=parts.join(', ')||'Done';
     if(d.empty)title='On your list: '+r.changes[0].name+(d.pack?' ('+d.pack+')':'');
     doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+(r.priceNote?' '+r.priceNote:'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
-      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:''};
+      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null};
     go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
 

@@ -192,6 +192,18 @@ CREATE TABLE IF NOT EXISTS saves (
   currency TEXT
 );
 
+-- Health scores of scanned food, by the name it went in under: the score out of 100 and its parts (in data), from the label data
+-- in Open Food Facts. Kept for every scan; shown only in a home that turned scores on.
+CREATE TABLE IF NOT EXISTS scores (
+  name_key TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  code TEXT,
+  score INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  shelf TEXT,
+  at TEXT NOT NULL
+);
+
 -- Homes other than the owner's. A friend's home is opened by a personal code (only its hash is kept); a signed-up home is opened
 -- by its account (acct). Each has its own copy of every table above, named h_<id>_<table>. The owner's home uses the tables above.
 CREATE TABLE IF NOT EXISTS homes (
