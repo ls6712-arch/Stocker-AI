@@ -445,7 +445,7 @@
       $('betterSub').textContent=(r.options.length?'Scored higher, on the same shelf. ':'I could not find a higher-scored one on the same shelf near you. ')+(r.note||'');
       r.options.forEach(function(o){var li=el('div','nudge'),g=el('div'),bt=el('div','btns');
         g.append(el('div','name',o.name+(o.brand?' · '+o.brand:'')+(o.size?' · '+o.size:'')),el('div','sub','Health score '+o.score+' of 100 ('+o.band+'), Nutri-Score '+String(o.grade).toUpperCase()+(o.nova?', NOVA '+o.nova:'')));
-        var add=btn('mini','Add to list',async function(){try{await api('/api/apply',{method:'POST',body:JSON.stringify({source:'hand',auto:true,actions:[{action:'list',name:o.name,quantity:1,unit:'pcs',note:(o.brand||'').replace(/[^\p{L}\p{N} ]/gu,'').slice(0,40),sure:true}]})});add.textContent='On your list';add.disabled=true;await refresh()}catch(er){if(er.code!=='locked')toast(why(er,'Could not add that.'))}});
+        var add=btn('mini','Add to list',async function(){try{await api('/api/health/pick',{method:'POST',body:JSON.stringify({code:o.code})});add.textContent='On your list';add.disabled=true;await refresh()}catch(er){if(er.code!=='locked')toast(why(er,'Could not add that.'))}});
         bt.append(add);li.append(g,bt);ls.append(li)})}
     catch(e){$('betterSub').textContent=e.code==='scores_off'?'Turn on health scores in your home settings first.':'I could not reach the product database just now. Try again later.'}}
   function basketCard(v){if(!(profile&&profile.scores&&basket&&basket.show))return;

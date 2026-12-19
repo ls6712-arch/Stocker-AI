@@ -1,0 +1,355 @@
+{
+ "made": "2026-12-19T16:34:06.496Z",
+ "data": "made-up fixture for checking the bench, not a result",
+ "pulled": "",
+ "fixture": true,
+ "yukaNote": "Yuka numbers are Claude's estimate from Yuka's published method, not Yuka's own scores",
+ "yukaSources": [
+  [
+   "How are food products rated? (Yuka help)",
+   "https://help.yuka.io/l/en/article/ijzgfvi1jq"
+  ],
+  [
+   "Does the app take food preferences into account? (Yuka help)",
+   "https://help.yuka.io/l/en/article/qzr8gkygvp-food-preferences"
+  ],
+  [
+   "Premium features (Yuka help)",
+   "https://help.yuka.io/l/en/article/dop80j54bb"
+  ]
+ ],
+ "coverage": {
+  "products": 6,
+  "food": 5,
+  "babyAndFormula": 1,
+  "byCountry": {
+   "US": {
+    "food": 5,
+    "tote": 4,
+    "yuka": 4,
+    "toteFull": 4
+   },
+   "IN": {
+    "food": 0,
+    "tote": 0,
+    "yuka": 0,
+    "toteFull": 0
+   }
+  },
+  "toteScored": 4,
+  "yukaScored": 4,
+  "toteAllThreeParts": 4,
+  "toteSaysWhyNoScore": true,
+  "linesNameTheirParts": 4,
+  "linesWithVerdictWords": 0,
+  "babyScoredByTote": 0,
+  "babyScoredByEstimate": 1,
+  "bandAgreement": 50,
+  "meanGap": -8.5,
+  "meanAbsGap": 13.5,
+  "biggestGaps": [
+   {
+    "name": "Honey Flakes",
+    "brand": "Test",
+    "country": "US",
+    "tote": 40,
+    "yuka": 70,
+    "why": "the estimate gives 10 for an organic label; Tote gives nothing for organic; Tote takes off 30 for ultra-processed (NOVA 4); the estimate does not count processing"
+   },
+   {
+    "name": "Plain Oats",
+    "brand": "Test",
+    "country": "US",
+    "tote": 100,
+    "yuka": 90,
+    "why": "Tote gives 30 for unprocessed (NOVA 1)"
+   },
+   {
+    "name": "Choco Crunch Cereal",
+    "brand": "Test",
+    "country": "US",
+    "tote": 21,
+    "yuka": 30,
+    "why": "Tote takes off 30 for ultra-processed (NOVA 4); the estimate does not count processing"
+   },
+   {
+    "name": "Peanut Oat Clusters",
+    "brand": "Test",
+    "country": "US",
+    "tote": 85,
+    "yuka": 90,
+    "why": ""
+   }
+  ],
+  "kidsFlagged": 1
+ },
+ "allergies": [
+  {
+   "home": "Leo, 6, peanut allergy",
+   "yukaCanAlert": false,
+   "declared": 1,
+   "toteCaughtDeclared": 1,
+   "toteNamedThePerson": 1,
+   "yukaCaughtDeclared": 0,
+   "traces": 1,
+   "toteCaughtTraces": 1,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 0,
+   "toteSaidOkWithNoList": 0
+  },
+  {
+   "home": "Mia, 2, milk allergy",
+   "yukaCanAlert": true,
+   "declared": 1,
+   "toteCaughtDeclared": 1,
+   "toteNamedThePerson": 1,
+   "yukaCaughtDeclared": 1,
+   "traces": 0,
+   "toteCaughtTraces": 0,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 0,
+   "toteSaidOkWithNoList": 0
+  },
+  {
+   "home": "Ana, 8, egg and tree nut allergy",
+   "yukaCanAlert": false,
+   "declared": 0,
+   "toteCaughtDeclared": 0,
+   "toteNamedThePerson": 0,
+   "yukaCaughtDeclared": 0,
+   "traces": 0,
+   "toteCaughtTraces": 0,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 0,
+   "toteSaidOkWithNoList": 0
+  },
+  {
+   "home": "Sam, 10, sesame allergy",
+   "yukaCanAlert": false,
+   "declared": 0,
+   "toteCaughtDeclared": 0,
+   "toteNamedThePerson": 0,
+   "yukaCaughtDeclared": 0,
+   "traces": 0,
+   "toteCaughtTraces": 0,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 0,
+   "toteSaidOkWithNoList": 0
+  },
+  {
+   "home": "Ravi, a parent with coeliac disease",
+   "yukaCanAlert": true,
+   "declared": 1,
+   "toteCaughtDeclared": 1,
+   "toteNamedThePerson": 1,
+   "yukaCaughtDeclared": 1,
+   "traces": 0,
+   "toteCaughtTraces": 0,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 4,
+   "toteSaidOkWithNoList": 0
+  },
+  {
+   "home": "Two allergies in one home: Leo (peanuts) and Mia (milk)",
+   "yukaCanAlert": false,
+   "declared": 2,
+   "toteCaughtDeclared": 2,
+   "toteNamedThePerson": 2,
+   "yukaCaughtDeclared": 1,
+   "traces": 1,
+   "toteCaughtTraces": 1,
+   "yukaCaughtTraces": 0,
+   "toteCouldNotCheck": 1,
+   "toteWarnedFromIngredientWordsOnly": 0,
+   "toteSaidOkWithNoList": 0
+  }
+ ],
+ "better": [
+  {
+   "home": "No allergies",
+   "lowScored": 2,
+   "withAnOption": 2,
+   "options": 4,
+   "meanGain": 62,
+   "clashWithAllergy": 0,
+   "notHigher": 0,
+   "otherShelf": 0,
+   "otherCountry": 0
+  },
+  {
+   "home": "Leo, 6, peanut allergy",
+   "lowScored": 2,
+   "withAnOption": 2,
+   "options": 2,
+   "meanGain": 69.5,
+   "clashWithAllergy": 0,
+   "notHigher": 0,
+   "otherShelf": 0,
+   "otherCountry": 0
+  },
+  {
+   "home": "Two allergies in one home: Leo (peanuts) and Mia (milk)",
+   "lowScored": 2,
+   "withAnOption": 2,
+   "options": 2,
+   "meanGain": 69.5,
+   "clashWithAllergy": 0,
+   "notHigher": 0,
+   "otherShelf": 0,
+   "otherCountry": 0
+  }
+ ],
+ "e2e": [
+  {
+   "home": "No allergies",
+   "country": "US",
+   "tried": 2,
+   "scannedWithScore": 2,
+   "optionOffered": 2,
+   "optionSafeForHome": 2,
+   "onListWithBrandAndSize": 2,
+   "arrivedWithScore": 2,
+   "scoreRose": 2
+  },
+  {
+   "home": "Leo, 6, peanut allergy",
+   "country": "US",
+   "tried": 2,
+   "scannedWithScore": 2,
+   "optionOffered": 2,
+   "optionSafeForHome": 2,
+   "onListWithBrandAndSize": 2,
+   "arrivedWithScore": 2,
+   "scoreRose": 2
+  }
+ ],
+ "calibration": null,
+ "toScan": [
+  {
+   "code": "8901000002228",
+   "name": "Plain Oats",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals"
+  },
+  {
+   "code": "8901000003331",
+   "name": "Peanut Oat Clusters",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals"
+  }
+ ],
+ "searches": 5,
+ "products": [
+  {
+   "code": "8901000001115",
+   "name": "Choco Crunch Cereal",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "breakfast",
+   "baby": false,
+   "tote": 21,
+   "toteBand": "Poor",
+   "grade": "d",
+   "nova": 4,
+   "flagged": [
+    "e129"
+   ],
+   "yuka": 30,
+   "yukaBand": "Poor",
+   "organic": false
+  },
+  {
+   "code": "8901000002228",
+   "name": "Plain Oats",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "breakfast",
+   "baby": false,
+   "tote": 100,
+   "toteBand": "Excellent",
+   "grade": "a",
+   "nova": 1,
+   "flagged": [],
+   "yuka": 90,
+   "yukaBand": "Excellent",
+   "organic": false
+  },
+  {
+   "code": "8901000003331",
+   "name": "Peanut Oat Clusters",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "breakfast",
+   "baby": false,
+   "tote": 85,
+   "toteBand": "Excellent",
+   "grade": "a",
+   "nova": 3,
+   "flagged": [],
+   "yuka": 90,
+   "yukaBand": "Excellent",
+   "organic": false
+  },
+  {
+   "code": "8901000004444",
+   "name": "Honey Flakes",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "breakfast",
+   "baby": false,
+   "tote": 40,
+   "toteBand": "Fair",
+   "grade": "c",
+   "nova": 4,
+   "flagged": [],
+   "yuka": 70,
+   "yukaBand": "Good",
+   "organic": true
+  },
+  {
+   "code": "8901000005557",
+   "name": "Starter Formula",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "baby",
+   "baby": true,
+   "tote": null,
+   "toteBand": null,
+   "grade": null,
+   "nova": null,
+   "flagged": [],
+   "yuka": 75,
+   "yukaBand": "Excellent",
+   "organic": false
+  },
+  {
+   "code": "8901000006660",
+   "name": "Mystery Bar",
+   "brand": "Test",
+   "country": "US",
+   "shelf": "en:breakfast-cereals",
+   "use": "breakfast",
+   "baby": false,
+   "tote": null,
+   "toteBand": null,
+   "grade": null,
+   "nova": null,
+   "flagged": [],
+   "yuka": null,
+   "yukaBand": null,
+   "organic": false
+  }
+ ]
+}

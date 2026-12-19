@@ -903,6 +903,27 @@ async function rememberScore(env, names, s, product) {
   for (const k of keys) await env.DB.prepare('INSERT INTO scores (name_key, name, code, score, data, shelf, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO UPDATE SET name = excluded.name, code = excluded.code, score = excluded.score, data = excluded.data, shelf = excluded.shelf, at = excluded.at')
     .bind(k, String(product.name || '').slice(0, 60), product.code || '', s.score, data, product.shelf || '', at).run();
 }
+// A thing at home that went in under a longer name (an order screen's "Field Plain Oats 1 kg") carries the score of the product
+// it names, but only by the strict name rule: the product's whole name sits inside it, word for word, and both end on the same
+// word once sizes are set aside. "Plain Oats Cookies" is not "Plain Oats"; a one-word everyday name ("Milk") never matches.
+const SIZE_WORD = /^(?:\d+(?:[.,]\d+)?(?:g|gm|gms|kg|ml|l|ltr|oz|lb|lbs|ct|pc|pcs|pk|x)?|g|gm|gms|kg|ml|l|ltr|oz|fl|lb|lbs|ct|count|pack|pk|pcs|pieces|bottle|box|bag|jar|can|tub)$/;
+function scoreRowFor(key, byKey, rows) {
+  if (byKey[key]) return byKey[key];
+  const w = String(key || '').split(' ').filter(Boolean), core = w.slice();
+  while (core.length && SIZE_WORD.test(core[core.length - 1])) core.pop();
+  if (!core.length) return null;
+  let best = null;
+  for (const r of rows) {
+    const k = String(r.name_key || '').split(' ').filter(Boolean);
+    if (!k.length || k.length > core.length) continue;
+    if (k.length === 1 && (k[0].length < 5 || stapleFor(k[0]))) continue;
+    if (k[k.length - 1] !== core[core.length - 1]) continue;
+    const at = core.length - k.length;
+    if (at < 0 || core.slice(at).join(' ') !== k.join(' ')) continue;
+    if (!best || k.length > String(best.name_key).split(' ').length) best = r;
+  }
+  return best;
+}
 function healthOf(row) {
   try { const d = JSON.parse(row.data); const h = { ...d, score: row.score, from: row.name, code: row.code || '' }; h.line = scoreLine(h); return h; } catch (e) { return null; }
 }
@@ -4087,10 +4108,12 @@ async function api(request, env, url, ctx) {
       const [sc, bought] = await env.DB.batch([env.DB.prepare('SELECT * FROM scores ORDER BY at DESC LIMIT 3000'), env.DB.prepare('SELECT name_key, bought FROM purchases WHERE bought >= ?').bind(addDays(today, -6))]);
       const byKey = {};
       for (const r of sc.results) if (!byKey[r.name_key]) byKey[r.name_key] = r;
-      for (const it of items) { const r = byKey[it.name_key]; if (r) it.health = healthOf(r); }
+      const rows = Object.values(byKey), found = {};
+      for (const it of items) { const r = scoreRowFor(it.name_key, byKey, rows); if (r) { it.health = healthOf(r); found[it.name_key] = r; } }
+      for (const b of bought.results) if (!found[b.name_key]) { const r = scoreRowFor(b.name_key, byKey, rows); if (r) found[b.name_key] = r; }
       const itemsBy = {};
       for (const it of items) itemsBy[it.name_key] = { name: it.name, category: it.category, area: it.area };
-      basket = basketOf(bought.results, byKey, itemsBy, today);
+      basket = basketOf(bought.results, found, itemsBy, today);
     } catch (e) { console.error('scores not read', String((e && e.message) || e)); }
     const shops = shopsFor(profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', spend.currency || saved.currency);
     // how often this home shops, so the list can look ahead to the next shop; the app must still open if this cannot be read
@@ -4328,6 +4351,21 @@ async function api(request, env, url, ctx) {
     if (!r) return json({ error: 'unknown_product' }, 404);
     if (r.error) return json({ error: 'server' }, 502);
     return json(r);
+  }
+  // a better option chosen: it goes on the list under its own name, with its brand and size, and its score is kept under that
+  // name, so the same product arriving on an order screen or receipt later goes in with its score
+  if (path === '/api/health/pick' && method === 'POST') {
+    const code = String(((await request.json().catch(() => null)) || {}).code || '');
+    if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
+    const profile = await getProfile(env);
+    if (!profile || !profile.scores) return json({ error: 'scores_off' }, 403);
+    const p = await lookupBarcode(code).catch(() => null);
+    if (!p) return json({ error: 'unknown_product' }, 404);
+    const name = (/[a-z]/.test(p.name) ? p.name : titleCase(String(p.name).toLowerCase())).slice(0, 60);
+    const s = healthScore(p);
+    if (s) await rememberScore(env, [name], s, p);
+    const note = [p.brand, p.size].filter(Boolean).join(' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return json(await apply(env, { auto: true, actions: [{ action: 'list', name, quantity: 1, unit: 'pcs', note, sure: true }] }, today, 'hand', me));
   }
   if (path === '/api/profile' && method === 'POST') {
     const p = cleanProfile(await request.json().catch(() => null));

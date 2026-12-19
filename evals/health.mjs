@@ -22,7 +22,7 @@ const tryIt = async (name, fn) => { try { await fn(); } catch (e) { check(name +
 const DAY = '2026-12-19';
 
 let A = null;
-try { A = await loadAgent(['productFrom', 'healthScore', 'scoreLine', 'basketOf', 'cleanProfile', 'scopeSql', 'WATCH']); }
+try { A = await loadAgent(['productFrom', 'healthScore', 'scoreLine', 'basketOf', 'cleanProfile', 'scopeSql', 'WATCH', 'scoreRowFor']); }
 catch (e) { A = await loadAgent(['productFrom', 'cleanProfile', 'scopeSql']); }
 const has = (k) => typeof A[k] === 'function' || (A[k] && typeof A[k] === 'object');
 
@@ -111,6 +111,21 @@ await tryIt('basket', async () => {
   check('the lower ones are listed, lowest first, only below 50', b && b.lower.map((x) => x.name).join() === 'Choco Crunch Cereal,Honey Flakes', b && b.lower);
   check('opposite: a home with nothing scored has no basket to show', A.basketOf([{ name_key: 'milk', bought: DAY }], scores, items, DAY).show === false);
   check('a basket is shown once three things count', b.show === true);
+});
+
+// ---------- a longer name on an order screen ----------
+await tryIt('names', async () => {
+  if (!has('scoreRowFor')) return check('a longer name finds its product by the strict name rule', false, 'scoreRowFor is missing');
+  const rows = [{ name_key: 'plain oats', score: 100 }, { name_key: 'nutella', score: 10 }, { name_key: 'milk', score: 60 }, { name_key: 'choco crunch cereal', score: 21 }];
+  const by = Object.fromEntries(rows.map((r) => [r.name_key, r]));
+  const m = (k) => (A.scoreRowFor(k, by, rows) || {}).name_key || '';
+  check('an order line with the brand and size in front and behind finds its product', m('field plain oats 1 kg') === 'plain oats', m('field plain oats 1 kg'));
+  check('a one-word product name finds its line ("Ferrero Nutella 750 g")', m('ferrero nutella 750 g') === 'nutella', m('ferrero nutella 750 g'));
+  check('opposite: a different thing that starts with the name is not it ("Plain Oats Cookies")', m('plain oats cookies') === '', m('plain oats cookies'));
+  check('opposite: "Nutella Biscuits" is not Nutella', m('nutella biscuits') === '');
+  check('opposite: an everyday one-word name never lends its score ("Whole Milk")', m('whole milk') === '', m('whole milk'));
+  check('opposite: a shorter name never takes a longer product\'s score ("Oats", "Cereal")', m('oats') === '' && m('cereal') === '');
+  check('opposite: "Choco Crunch Cereal Bars" is not the cereal', m('choco crunch cereal bars') === '');
 });
 
 // ---------- the whole way through, on the real Worker ----------
@@ -212,7 +227,19 @@ await tryIt('worker', async () => {
   const noAllergy = await call('GET', '/api/health/better?code=8901000001115');
   check('opposite: with no allergy at home, the peanut option is offered', (noAllergy.data.options || []).some((o) => o.name === 'Peanut Oat Clusters'), noAllergy.data);
   check('opposite: no allergy, no allergy note', !/allerg/i.test(noAllergy.data.note || ''), noAllergy.data.note);
+  // a better option chosen, then bought: it arrives with its score
+  const pick = await call('POST', '/api/health/pick', { code: '8901000003331' });
+  const ex = db.prepare('SELECT text FROM extras').all().map((r) => r.text);
+  check('choosing a better option puts it on the list with its brand and size', pick.status === 200 && ex.some((t) => /peanut oat clusters/i.test(t) && /field/i.test(t) && /400/.test(t)), [pick.status, ex]);
+  check('and keeps its score under that name', db.prepare("SELECT score FROM scores WHERE name_key = 'peanut oat clusters'").get()?.score === 85, db.prepare('SELECT name_key, score FROM scores').all());
+  await call('POST', '/api/apply', { source: 'bill', auto: true, actions: [{ action: 'add', name: 'Field Peanut Oat Clusters 400 g', quantity: 1, unit: 'pcs', sure: true }, { action: 'add', name: 'Peanut Oat Clusters Bar', quantity: 1, unit: 'pcs', sure: true }] });
+  const home2 = (await call('GET', '/api/items')).data.items;
+  const arrived = home2.find((i) => /^field peanut oat clusters/i.test(i.name)), bar = home2.find((i) => /clusters bar/i.test(i.name));
+  check('when it arrives on an order screen under a longer name, it carries its score', arrived && arrived.health && arrived.health.score > 50, arrived);
+  check('opposite: a different product with the same start does not', bar && !bar.health, bar && bar.health);
+  check('opposite: choosing needs scores on and a real code', (await call('POST', '/api/health/pick', { code: 'x' })).status === 400);
   await setProfile({ scores: false });
+  check('opposite: with scores off nothing can be chosen this way', (await call('POST', '/api/health/pick', { code: '8901000002228' })).status === 403);
   check('opposite: with scores off there are no better options', (await call('GET', '/api/health/better?code=8901000001115')).status === 403);
   const saved = cookie; cookie = ''; check('opposite: nobody signed in cannot ask for better options', (await call('GET', '/api/health/better?code=8901000001115')).status === 401); cookie = saved;
   check('opposite: a made-up code is refused', (await call('GET', '/api/health/better?code=abc')).status === 400);
