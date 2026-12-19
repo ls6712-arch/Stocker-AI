@@ -714,7 +714,7 @@ async function hearAudio(env, base64) {
 }
 
 // what Tote asks the product database for: the label, the nutrition figures, and what the health score rests on
-const OFF_FIELDS = 'code,product_name,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags';
+const OFF_FIELDS = 'code,product_name,generic_name,generic_name_en,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags';
 async function lookupBarcode(code) {
   const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + OFF_FIELDS, {
     headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' },
@@ -735,6 +735,8 @@ function productFrom(d) {
   put('sugar', num(n.sugars_100g)); put('fat', num(n.fat_100g)); put('sat', num(n['saturated-fat_100g']));
   const sodium = num(n.sodium_100g);
   put('salt', num(n.salt_100g) !== undefined ? num(n.salt_100g) : sodium !== undefined ? num(sodium * 2.5) : undefined);
+  put('sodium', sodium !== undefined ? sodium : num(n.salt_100g) !== undefined ? Math.round((num(n.salt_100g) / 2.5) * 1000) / 1000 : undefined);
+  put('fibre', num(n.fiber_100g)); put('trans', num(n['trans-fat_100g']));
   return {
     name: String(p.product_name).replace(/\s+/g, ' ').trim().slice(0, 60),
     brand: word(String(p.brands || '').split(',')[0], 24), size: word(p.quantity, 16),
@@ -748,6 +750,8 @@ function productFrom(d) {
     nova: [1, 2, 3, 4].includes(Number(p.nova_group)) && String(p.nova_group).trim() !== '' ? Number(p.nova_group) : 0,
     additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e\d{3,4}[a-z]?$/.test(t)).slice(0, 40),
     cats: tags(p.categories_tags).slice(0, 40),
+    // what the front of the pack says, as far as the database has it: its name, its common name and its claim labels
+    says: [p.product_name, p.generic_name_en || p.generic_name].filter(Boolean).join(' . ').toLowerCase().replace(/\s+/g, ' ').slice(0, 300),
     shelf: /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(String(p.compared_to_category || '')) ? String(p.compared_to_category) : (tags(p.categories_hierarchy).filter((t) => /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(t)).pop() || ''),
   };
 }
@@ -899,7 +903,7 @@ function basketOf(bought, scores, items, today) {
 // kept for every scan, scores on or off, so turning them on later shows what was already scanned
 async function rememberScore(env, names, s, product) {
   const keys = [...new Set(names.map((n) => keyOf(String(n || '')).slice(0, 60)).filter(Boolean))].slice(0, 3);
-  const at = new Date().toISOString(), data = JSON.stringify({ score: s.score, band: s.band, grade: s.grade, nova: s.nova, parts: s.parts, basis: s.basis, flagged: s.flagged });
+  const at = new Date().toISOString(), data = JSON.stringify({ score: s.score, band: s.band, grade: s.grade, nova: s.nova, parts: s.parts, basis: s.basis, flagged: s.flagged, claims: packCheck(product), additives: additivesOf(product) });
   for (const k of keys) await env.DB.prepare('INSERT INTO scores (name_key, name, code, score, data, shelf, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO UPDATE SET name = excluded.name, code = excluded.code, score = excluded.score, data = excluded.data, shelf = excluded.shelf, at = excluded.at')
     .bind(k, String(product.name || '').slice(0, 60), product.code || '', s.score, data, product.shelf || '', at).run();
 }
@@ -963,6 +967,108 @@ async function betterFor(env, code, profile, cc, today) {
   }
   out.options = out.options.sort((a, b) => b.score - a.score).slice(0, 3);
   return out;
+}
+
+// ---------- what the pack says against what is in it ----------
+// Transparency, by code and for free. A claim is read only from what the pack itself says (its name, its common name and the
+// claim labels the database records); it is then set beside the pack's own ingredient list and figures, and FSSAI's own line for
+// that claim (Food Safety and Standards (Advertising and Claims) Regulations, 2018, Schedule I and regulation 6; descriptor words
+// in Schedule V). Tote states both sides and the rule. It never calls a claim false or a brand misleading, and a missing figure is
+// never read as passing or failing.
+const ADDITIVES = {
+  e100: ['curcumin', 'colour'], e101: ['riboflavin', 'colour'], e102: ['tartrazine', 'synthetic colour'], e104: ['quinoline yellow', 'synthetic colour'], e110: ['sunset yellow', 'synthetic colour'],
+  e120: ['carmine', 'colour from insects'], e122: ['carmoisine', 'synthetic colour'], e124: ['ponceau 4R', 'synthetic colour'], e127: ['erythrosine', 'synthetic colour'], e129: ['allura red', 'synthetic colour'],
+  e131: ['patent blue', 'synthetic colour'], e132: ['indigo carmine', 'synthetic colour'], e133: ['brilliant blue', 'synthetic colour'], e140: ['chlorophyll', 'colour'], e141: ['copper chlorophyll', 'colour'],
+  e142: ['green S', 'synthetic colour'], e143: ['fast green', 'synthetic colour'], e150a: ['plain caramel', 'colour'], e150b: ['caustic sulphite caramel', 'colour'], e150c: ['ammonia caramel', 'colour'], e150d: ['sulphite ammonia caramel', 'colour'],
+  e151: ['brilliant black', 'synthetic colour'], e153: ['vegetable carbon', 'colour'], e155: ['brown HT', 'synthetic colour'], e160a: ['beta-carotene', 'colour'], e160b: ['annatto', 'colour'], e160c: ['paprika extract', 'colour'],
+  e162: ['beetroot red', 'colour'], e163: ['anthocyanins', 'colour'], e170: ['calcium carbonate', 'colour or firming agent'], e171: ['titanium dioxide', 'colour'],
+  e200: ['sorbic acid', 'preservative'], e202: ['potassium sorbate', 'preservative'], e210: ['benzoic acid', 'preservative'], e211: ['sodium benzoate', 'preservative'], e212: ['potassium benzoate', 'preservative'],
+  e220: ['sulphur dioxide', 'preservative'], e223: ['sodium metabisulphite', 'preservative'], e224: ['potassium metabisulphite', 'preservative'], e234: ['nisin', 'preservative'], e249: ['potassium nitrite', 'preservative'],
+  e250: ['sodium nitrite', 'preservative'], e251: ['sodium nitrate', 'preservative'], e252: ['potassium nitrate', 'preservative'], e260: ['acetic acid', 'acidity regulator'], e270: ['lactic acid', 'acidity regulator'],
+  e280: ['propionic acid', 'preservative'], e281: ['sodium propionate', 'preservative'], e282: ['calcium propionate', 'preservative'], e290: ['carbon dioxide', 'gas for fizz or packing'], e296: ['malic acid', 'acidity regulator'],
+  e300: ['ascorbic acid (vitamin C)', 'antioxidant'], e301: ['sodium ascorbate', 'antioxidant'], e306: ['tocopherols (vitamin E)', 'antioxidant'], e307: ['alpha-tocopherol', 'antioxidant'], e319: ['TBHQ', 'antioxidant'],
+  e320: ['BHA', 'antioxidant'], e321: ['BHT', 'antioxidant'], e322: ['lecithins', 'emulsifier'], e325: ['sodium lactate', 'acidity regulator'], e330: ['citric acid', 'acidity regulator'],
+  e331: ['sodium citrates', 'acidity regulator'], e332: ['potassium citrates', 'acidity regulator'], e333: ['calcium citrates', 'acidity regulator'], e334: ['tartaric acid', 'acidity regulator'], e338: ['phosphoric acid', 'acidity regulator'],
+  e339: ['sodium phosphates', 'acidity regulator or raising agent'], e340: ['potassium phosphates', 'acidity regulator'], e341: ['calcium phosphates', 'raising agent'], e392: ['rosemary extract', 'antioxidant'], e400: ['alginic acid', 'thickener'],
+  e401: ['sodium alginate', 'thickener'], e406: ['agar', 'thickener'], e407: ['carrageenan', 'thickener'], e410: ['locust bean gum', 'thickener'], e412: ['guar gum', 'thickener'], e414: ['gum arabic', 'thickener'],
+  e415: ['xanthan gum', 'thickener'], e416: ['karaya gum', 'thickener'], e418: ['gellan gum', 'thickener'], e420: ['sorbitol', 'sweetener or humectant'], e422: ['glycerol', 'humectant'], e440: ['pectins', 'thickener'],
+  e450: ['diphosphates', 'raising agent'], e451: ['triphosphates', 'stabiliser'], e452: ['polyphosphates', 'stabiliser'], e460: ['cellulose', 'thickener'], e466: ['carboxymethyl cellulose', 'thickener'],
+  e471: ['mono- and diglycerides of fatty acids', 'emulsifier'], e472e: ['DATEM', 'emulsifier'], e476: ['PGPR', 'emulsifier'], e481: ['sodium stearoyl lactylate', 'emulsifier'], e491: ['sorbitan monostearate', 'emulsifier'],
+  e500: ['sodium carbonates (baking soda)', 'raising agent'], e501: ['potassium carbonates', 'raising agent'], e503: ['ammonium carbonates', 'raising agent'], e508: ['potassium chloride', 'salt substitute'], e509: ['calcium chloride', 'firming agent'],
+  e551: ['silicon dioxide', 'anti-caking agent'], e552: ['calcium silicate', 'anti-caking agent'], e621: ['monosodium glutamate (MSG)', 'flavour enhancer'], e627: ['disodium guanylate', 'flavour enhancer'], e631: ['disodium inosinate', 'flavour enhancer'],
+  e635: ['disodium ribonucleotides', 'flavour enhancer'], e901: ['beeswax', 'glazing agent'], e903: ['carnauba wax', 'glazing agent'], e904: ['shellac', 'glazing agent'], e920: ['L-cysteine', 'flour treatment agent'],
+  e924: ['potassium bromate', 'flour treatment agent'], e941: ['nitrogen', 'packing gas'], e950: ['acesulfame K', 'sweetener'], e951: ['aspartame', 'sweetener'], e952: ['cyclamate', 'sweetener'], e954: ['saccharin', 'sweetener'],
+  e955: ['sucralose', 'sweetener'], e960: ['steviol glycosides (stevia)', 'sweetener'], e965: ['maltitol', 'sweetener'], e967: ['xylitol', 'sweetener'], e968: ['erythritol', 'sweetener'], e1100: ['amylase', 'enzyme'],
+  e1400: ['dextrin', 'modified starch'], e1404: ['oxidised starch', 'modified starch'], e1412: ['distarch phosphate', 'modified starch'], e1414: ['acetylated distarch phosphate', 'modified starch'], e1422: ['acetylated distarch adipate', 'modified starch'],
+  e1442: ['hydroxypropyl distarch phosphate', 'modified starch'], e1450: ['starch sodium octenyl succinate', 'modified starch'], e1520: ['propylene glycol', 'carrier'],
+};
+// every additive on the pack in plain words, by its E or INS number, from the database's list or from the ingredient list
+function additivesOf(prod) {
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
+  const found = new Set((prod.additives || []).map((e) => e.toLowerCase()));
+  for (const m of listed.matchAll(/\b(?:e|ins)[ -]?(\d{3,4}[a-d]?)\b/g)) found.add('e' + m[1]);
+  return [...found].sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)).slice(0, 24).map((e) => {
+    const a = ADDITIVES[e];
+    return { code: e, ins: 'INS ' + e.slice(1).toUpperCase(), name: a ? a[0] : '', role: a ? a[1] : '', watch: !!WATCH[e] };
+  });
+}
+const ADDED_SUGAR = /\b(?:(?:cane |brown |raw |invert |icing |castor |powdered |coconut |palm |date )?sugars?|jaggery|\bgur\b|honey|glucose(?: syrup)?|dextrose|fructose|sucrose|maltose|corn syrup|rice syrup|malt extract|maltodextrin|maple syrup|agave(?: syrup| nectar)?|golden syrup|molasses|treacle|date (?:paste|syrup)|(?:fruit )?juice concentrate|concentrated (?:fruit )?juice|condensed milk)\b/;
+const CLAIMS = [
+  { id: 'no-added-sugar', says: 'no added sugar', rx: /\bno (?:added|extra) sugars?\b|\bwithout added sugars?\b/, tag: /^en:no-added-sugars?$/ },
+  { id: 'sugar-free', says: 'sugar free', rx: /\bsugar[- ]free\b|\bzero sugar\b|\bno sugar\b/, tag: /^en:(?:sugar-free|no-sugar|without-sugar)$/ },
+  { id: 'low-sugar', says: 'low sugar', rx: /\blow (?:in )?sugar\b/, tag: /^en:low-sugar$/ },
+  { id: 'fat-free', says: 'fat free', rx: /\bfat[- ]free\b|\bzero fat\b|\b0 ?% fat\b/, tag: /^en:(?:fat-free|no-fat)$/ },
+  { id: 'low-fat', says: 'low fat', rx: /\blow[- ]fat\b|\blow in fat\b/, tag: /^en:low-fat$/ },
+  { id: 'low-sat', says: 'low in saturated fat', rx: /\blow (?:in )?saturated fat\b/, tag: /^en:low-saturated-fat$/ },
+  { id: 'low-salt', says: 'low salt', rx: /\blow[- ](?:salt|sodium)\b|\blow in (?:salt|sodium)\b/, tag: /^en:(?:low-salt|low-sodium)$/ },
+  { id: 'high-fibre', says: 'high fibre', rx: /\bhigh[- ](?:in )?fib(?:re|er)\b|\brich in fib(?:re|er)\b/, tag: /^en:high-fib(?:re|er)s?$/ },
+  { id: 'source-fibre', says: 'source of fibre', rx: /\bsource of fib(?:re|er)\b/, tag: /^en:source-of-fib(?:re|er)s?$/ },
+  { id: 'no-preservatives', says: 'no preservatives', rx: /\bno (?:added |artificial )?preservatives?\b|\bpreservative[- ]free\b/, tag: /^en:no-preservatives?$/ },
+  { id: 'no-colours', says: 'no artificial colours', rx: /\bno (?:artificial |synthetic |added )?colou?r(?:s|ing|ings)?\b/, tag: /^en:no-(?:artificial-)?colou?r(?:s|ings?)$/ },
+  { id: 'no-palm', says: 'no palm oil', rx: /\bno palm oil\b|\bpalm oil[- ]free\b/, tag: /^en:(?:no-palm-oil|palm-oil-free)$/ },
+  { id: 'no-msg', says: 'no added MSG', rx: /\bno (?:added )?msg\b|\bmsg[- ]free\b/, tag: /^en:no-(?:added-)?msg$/ },
+  { id: 'natural', says: 'natural', rx: /\b(?:100 ?% )?natural\b(?! (?:flavou?r|colou?r|identical))/, tag: /^en:(?:natural|100-natural)$/ },
+  { id: 'pure', says: 'pure', rx: /\b(?:100 ?% )?pure\b/, tag: null },
+  { id: 'grain', says: '', rx: /\b(multi[- ]?grain|whole[- ]?wheat|whole[- ]?grain|atta|wholemeal|millet|ragi|jowar|bajra|oats?)\b/, tag: null },
+];
+const REFINED_FIRST = /^\s*(?:refined (?:wheat )?flour|maida|wheat flour(?! \(?(?:whole|atta|wholemeal))|enriched (?:wheat )?flour|all[- ]purpose flour)/;
+function packCheck(prod) {
+  const says = String(prod.says || '').replace(/contains naturally occurring sugars?/g, ' '), labels = prod.labels || [];
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ').replace(/\b(?:sugar|fat|salt)[- ]free\b|\bno added sugars?\b|\bsugar alcohols?\b/g, ' ');
+  const v = prod.per100 || {}, drink = !!prod.drink, unit = drink ? '100 ml' : '100 g', fig = (n) => String(Math.round(n * 100) / 100);
+  const out = [];
+  const add = (says, found, rule) => out.push({ says, found, rule, text: 'The pack says ' + says + '. ' + found + ' ' + rule });
+  const claimed = (c) => c.rx.test(says) || (c.tag && labels.some((l) => c.tag.test(l)));
+  const firstOf = () => (listed.split(/,|;|\./)[0] || '').trim();
+  const over = (key, line, says, name, rule) => {
+    if (typeof v[key] !== 'number') return;
+    if (v[key] > line) add(says, 'Its own figures give ' + fig(v[key]) + ' g of ' + name + ' per ' + unit + '.', rule);
+  };
+  for (const c of CLAIMS) {
+    if (!claimed(c)) continue;
+    if (c.id === 'no-added-sugar' && listed) { const m = listed.match(ADDED_SUGAR); if (m) add(c.says, 'The ingredient list shows ' + m[0] + '.', 'FSSAI allows "no added sugar" only when no sugar is added in any form, including jaggery, honey, glucose and juice concentrate.'); }
+    if (c.id === 'sugar-free') { over('sugar', 0.5, c.says, 'sugars', 'FSSAI allows "sugar free" only up to 0.5 g per ' + unit + '.'); if (listed && typeof v.sugar !== 'number') { const m = listed.match(ADDED_SUGAR); if (m) add(c.says, 'The ingredient list shows ' + m[0] + '.', 'FSSAI allows "sugar free" only up to 0.5 g of sugars per ' + unit + '; check the nutrition table.'); } }
+    if (c.id === 'low-sugar') over('sugar', drink ? 2.5 : 5, c.says, 'sugars', 'FSSAI allows "low sugar" only up to ' + (drink ? '2.5' : '5') + ' g per ' + unit + '.');
+    if (c.id === 'fat-free') over('fat', 0.5, c.says, 'fat', 'FSSAI allows "fat free" only up to 0.5 g per ' + unit + '.');
+    if (c.id === 'low-fat') over('fat', drink ? 1.5 : 3, c.says, 'fat', 'FSSAI allows "low fat" only up to ' + (drink ? '1.5' : '3') + ' g per ' + unit + '.');
+    if (c.id === 'low-sat') over('sat', drink ? 0.75 : 1.5, c.says, 'saturated fat', 'FSSAI allows "low saturated fat" only up to ' + (drink ? '0.75' : '1.5') + ' g per ' + unit + '.');
+    if (c.id === 'low-salt') over('sodium', 0.12, c.says, 'sodium', 'FSSAI allows "low sodium" only up to 0.12 g of sodium per ' + unit + '.');
+    if (c.id === 'high-fibre' && typeof v.fibre === 'number' && v.fibre < (drink ? 3 : 6)) add(c.says, 'Its own figures give ' + fig(v.fibre) + ' g of fibre per ' + unit + '.', 'FSSAI asks for at least ' + (drink ? '3' : '6') + ' g per ' + unit + ' for "high fibre".');
+    if (c.id === 'source-fibre' && typeof v.fibre === 'number' && v.fibre < (drink ? 1.5 : 3)) add(c.says, 'Its own figures give ' + fig(v.fibre) + ' g of fibre per ' + unit + '.', 'FSSAI asks for at least ' + (drink ? '1.5' : '3') + ' g per ' + unit + ' for "source of fibre".');
+    if (c.id === 'no-preservatives' && listed) { const m = listed.match(HOUSE['Fewer preservatives'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-colours' && listed) { const m = listed.match(HOUSE['No artificial colours'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-palm' && listed) { const m = listed.match(HOUSE['No palm oil'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-msg' && listed) { const m = listed.match(HOUSE['No MSG'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if ((c.id === 'natural' || c.id === 'pure') && listed) {
+      const parts = listed.split(/,|;/).map((x) => x.trim()).filter((x) => x.length > 1);
+      if (parts.length > 1) add('"' + c.says + '"', 'The ingredient list has ' + parts.length + ' ingredients.', 'FSSAI keeps "' + c.says + '" for a single food with nothing added; for a mix, "made from natural ingredients" is the allowed wording.');
+    }
+    if (c.id === 'grain' && listed) {
+      const w = says.match(c.rx)[1].replace(/-/g, ' '), first = firstOf();
+      if (REFINED_FIRST.test(listed)) add(w, 'Its first ingredient, the largest by weight, is ' + first.slice(0, 40) + '.', 'Ingredients are listed from most to least.');
+    }
+  }
+  return out.slice(0, 4);
 }
 
 // ---------- picture ----------
@@ -4695,7 +4801,9 @@ async function api(request, env, url, ctx) {
         if (hs) { if (!product.code) product.code = String(url.searchParams.get('code') || '').replace(/\D/g, ''); await rememberScore(env, out.actions.filter((a) => a.action === 'add').map((a) => a.name), hs, product).catch((e) => console.error('score not kept', String((e && e.message) || e))); }
         if (profile && profile.scores && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
       }
-      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
+      // what the pack says against what is in it, and every additive in plain words: by code, for every scan
+      const pack = product ? { claims: packCheck(product), additives: additivesOf(product) } : null;
+      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, pack, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
     } catch (e) {
       const msg = String((e && e.message) || e);
       if (/agree/i.test(msg)) return json({ error: 'licence' }, 409);

@@ -411,6 +411,7 @@
     var c=el('div','need'),hd=el('div','row'),g=el('div','grow');hd.append(g);g.append(el('h3','',doneInfo.title),el('div','sub',doneInfo.sub));c.append(hd);
     if(doneInfo.heard){var hp=el('p','heard',doneInfo.heard);c.append(hp)}
     if(doneInfo.health)c.append(scoreBlock(doneInfo.health,true));
+    if(doneInfo.pack){var pb=packBlock(doneInfo.pack.claims,doneInfo.pack.additives);if(pb)c.append(pb)}
     shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function welcome(v){
@@ -448,6 +449,12 @@
         var add=btn('mini','Add to list',async function(){try{await api('/api/health/pick',{method:'POST',body:JSON.stringify({code:o.code})});add.textContent='On your list';add.disabled=true;await refresh()}catch(er){if(er.code!=='locked')toast(why(er,'Could not add that.'))}});
         bt.append(add);li.append(g,bt);ls.append(li)})}
     catch(e){$('betterSub').textContent=e.code==='scores_off'?'Turn on health scores in your home settings first.':'I could not reach the product database just now. Try again later.'}}
+  /* what the pack says beside what is in it, and every additive in plain words: both sides and FSSAI's line, never a verdict */
+  function packBlock(claims,adds){claims=claims||[];adds=adds||[];if(!claims.length&&!adds.length)return null;var box=el('div','score');
+    if(claims.length){box.append(el('div','name','What the pack says'));var ul=el('ul','claims');claims.forEach(function(f){var li=el('li');li.append(el('b','',cap(f.says)+'. '),document.createTextNode(f.found+' '),el('span','sub',f.rule));ul.append(li)});box.append(ul)}
+    if(adds.length){var d=el('details','fold'),sm=el('summary','',adds.length===1?'1 additive, in plain words':adds.length+' additives, in plain words');d.append(sm);var al=el('ul','parts');
+      adds.forEach(function(a){var li=el('li');li.append(el('span','k',a.ins),el('span','v',a.name?cap(a.name)+(a.role?', '+a.role:''):'Not in my list yet'));al.append(li)});d.append(al);box.append(d)}
+    return box}
   function basketCard(v){if(!(profile&&profile.scores&&basket&&basket.show))return;
     var c=el('div','card');c.append(el('h3','','Your last 7 days of food'));
     c.append(el('p','sub',basket.scored+(basket.scored===1?' scanned food had':' scanned foods had')+' an average health score of '+basket.avg+' of 100.'+(basket.fresh?' Plus '+basket.fresh+' fresh fruit and vegetables.':'')+(basket.unscored?' '+basket.unscored+' more had no score.':'')));
@@ -513,7 +520,7 @@
     var step=it.qty>=100?50:(it.unit==='kg'||it.unit==='L'||it.unit==='lb')?0.5:1;
     minus.onclick=function(){setQty(it,Math.max(0,it.qty-step))};plus.onclick=function(){setQty(it,it.qty+step)};
     q2.append(minus,el('span','',it.qty<=0?'0':amount(it.qty,it.unit)),plus);panel.append(q2);
-    if(it.health&&profile&&profile.scores)panel.append(scoreBlock(it.health,false));
+    if(it.health&&profile&&profile.scores){panel.append(scoreBlock(it.health,false));var ipb=packBlock(it.health.claims,it.health.additives);if(ipb)panel.append(ipb)}
     var acts=el('div','acts'),outB=el('button','mini','Ran out'),essB=el('button','mini',it.essential?'Essential':'Make essential');
     outB.type=essB.type='button';outB.disabled=it.qty<=0;essB.setAttribute('aria-pressed',it.essential?'true':'false');
     outB.onclick=async function(){try{var u=await useUp(it,true);toast(it.name+' is on your shopping list.','Undo',u)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -1476,7 +1483,7 @@
     var title=parts.join(', ')||'Done';
     if(d.empty)title='On your list: '+r.changes[0].name+(d.pack?' ('+d.pack+')':'');
     doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+(r.priceNote?' '+r.priceNote:'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
-      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null};
+      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null};
     go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
 

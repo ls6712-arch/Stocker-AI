@@ -666,3 +666,18 @@ Checks: `evals/health.mjs` (`npm run test:health`, part of `npm test`), 71 check
 Not built, on purpose: Yuck's blood-sugar and energy timeline and its "AI dietitian" (health claims Tote does not make), cosmetics scanning, and scores for loose produce (a number would be made up). Not measured: the live app, the real product database (how many scanned products, and how many Indian ones, carry a Nutri-Score or NOVA group: the workspace cannot reach Open Food Facts), the real search's ranking, a real phone.
 
 Choices to confirm: the weights (60/30/10, 4 points per flagged additive) and the bands; the `WATCH` list; off by default; better options only at 50 or more and 15 points up; the basket shows from three things; no score for baby food, formula, alcohol and supplements.
+
+### What the pack says, against what is in it (19 Dec 2026, same branch)
+
+Sushmitha's roadmap for Tote lists FSSAI intelligence and food transparency first. Round 1, by code and for every barcode scan (scores on or off):
+
+- **`packCheck`**: a claim is read only from what the pack itself says (`says`: its name and common name from Open Food Facts, plus the claim labels the database records) and set beside the pack's own ingredient list and figures and FSSAI's line (Advertising and Claims Regulations 2018: Schedule I, regulation 6 for "no added sugar", Schedule V for "natural" and "pure"). Claims checked: no added sugar (any sugar in any form, `ADDED_SUGAR`, including jaggery, honey, glucose, juice concentrate, date paste; whole dates are not added sugar), sugar free (0.5 g), low sugar (5 g, 2.5 g per 100 ml), fat free (0.5 g), low fat (3 g, 1.5 g per 100 ml), low saturated fat (1.5 g, 0.75 g), low sodium (0.12 g sodium), high fibre (6 g, 3 g per 100 ml), source of fibre (3 g, 1.5 g), no preservatives, no artificial colours, no palm oil, no MSG (by the `HOUSE` names), "natural" and "pure" on a mix of ingredients, and a grain word (multigrain, atta, whole wheat, oats, millets) with refined flour first. Each finding states both sides and the rule: "The pack says multigrain. Its first ingredient, the largest by weight, is refined wheat flour (maida). Ingredients are listed from most to least." It never calls a claim false or a brand misleading, a missing figure never passes or fails, at most four findings.
+- **`additivesOf`**: every additive by its E and INS number, from the database's list or the ingredient text ("INS 211", "E102", "stabiliser (412)" inside a bracket is not read; a bare number is not an additive), in plain words from `ADDITIVES` (about 150 common ones: name and what it does). One Tote does not know keeps its number with no made-up name. The `WATCH` ones are marked.
+- `productFrom` now also keeps `says`, fibre, sodium and trans fat per 100 g; `OFF_FIELDS` asks for `generic_name`. The scan returns `pack: { claims, additives }`; both are also kept with a score, so the item's panel at home shows them.
+- In the app: "What the pack says" and "N additives, in plain words" (folded) on the scan card, and in an item's panel at home with scores on.
+
+Checks: `evals/pack.mjs` (`npm run test:pack`, in `npm test`): 16 of 31 on the code before (the opposites pass by doing nothing), 39 of 39 after. Browser walk `evals/health-audit.cjs` 26 of 26.
+
+Not measured: how often real packs carry a claim in their name or claim labels in Open Food Facts (front-of-pack text is often not recorded), and Indian packs in particular. A photo of the front and the label is the next step for that.
+
+Choices to confirm: claims checked only from the pack's own words; the grain words; at most four findings; "natural" and "pure" judged on the ingredient count.

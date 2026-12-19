@@ -6,13 +6,14 @@ const PORT = 8816, URL = 'http://127.0.0.1:' + PORT + '/';
 const P = {
   8901000001115: { code: '8901000001115', product_name: 'Choco Crunch Cereal', brands: 'Crunchy', quantity: '375 g', nutriscore_grade: 'd', nova_group: 4, additives_tags: ['en:e129'], ingredients_text_en: 'sugar, wheat flour, cocoa, colour (allura red e129)', allergens_tags: ['en:gluten'], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   8901000002228: { code: '8901000002228', product_name: 'Plain Oats', brands: 'Field', quantity: '1 kg', nutriscore_grade: 'a', nova_group: 1, additives_tags: [], ingredients_text_en: 'whole grain oats', allergens_tags: [], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
+  8901000007773: { code: '8901000007773', product_name: 'Multigrain Crunch Biscuits', brands: 'Bake', quantity: '200 g', nutriscore_grade: 'd', nova_group: 4, additives_tags: [], ingredients_text_en: 'refined wheat flour (maida), sugar, oats, ragi, preservative (ins 211)', allergens_tags: ['en:gluten'], categories_tags: ['en:biscuits'], compared_to_category: 'en:biscuits' },
   8901000003331: { code: '8901000003331', product_name: 'Peanut Oat Clusters', brands: 'Field', quantity: '400 g', nutriscore_grade: 'a', nova_group: 3, additives_tags: [], ingredients_text_en: 'oats, peanuts, honey', allergens_tags: ['en:peanuts'], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
 };
 const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 'POST', body: JSON.stringify(body) });
 (async () => {
   await post('/__off', { products: P });
   const plan = (name) => ({ actions: [{ action: 'add', name, quantity: 1, unit: 'pcs', area: 'Kitchen', category: 'Pantry', sure: true }] });
-  await post('/__script', { rules: [{ when: 'Choco', plan: plan('Choco Crunch Cereal') }, { when: 'Plain Oats', plan: plan('Plain Oats') }] });
+  await post('/__script', { rules: [{ when: 'Choco', plan: plan('Choco Crunch Cereal') }, { when: 'Plain Oats', plan: plan('Plain Oats') }, { when: 'Multigrain', plan: plan('Multigrain Crunch Biscuits') }] });
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const c = await b.newContext({ viewport: { width: 390, height: 844 } });
   await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -30,8 +31,14 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   // off by default: a scan shows no score
   await scanCode('8901000001115');
   check('a scan works with scores off', await p.locator('.need h3').count() > 0, await p.locator('#v-today').innerText());
-  check('opposite: with scores off, no score is shown', (await p.locator('.score').count()) === 0);
+  check('opposite: with scores off, no score is shown', (await p.locator('.scorenum').count()) === 0);
+  check('the additives are named in plain words, scores on or off', (await p.locator('.need .score summary', { hasText: 'in plain words' }).count()) === 1);
 
+  await scanCode('8901000007773');
+  const said = await p.locator('.need .score', { hasText: 'What the pack says' }).innerText().catch(() => '');
+  check('a "multigrain" pack with maida first shows both sides', /multigrain/i.test(said) && /maida/i.test(said) && /most to least/i.test(said), said);
+  check('opposite: no word that accuses', !/\b(false|fake|misleading|lie)\b/i.test(said), said);
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/pack-claims.png' : '/dev/null' }).catch(() => {});
   // turn them on
   await p.click('#menuBtn'); await p.waitForTimeout(450); await p.click('#menuEdit'); await p.waitForSelector('#profDlg[open]', { timeout: 8000 });
   const chip = p.locator('#profScores .chip');
@@ -58,7 +65,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   const choco = p.locator('.it', { hasText: 'Choco Crunch Cereal' });
   check('a thing at home shows its score', /Score 21/.test(await choco.innerText()), await choco.innerText());
   await choco.locator('.ihead').click(); await p.waitForTimeout(400);
-  const panel = choco.locator('.score');
+  const panel = choco.locator('.score').first();
   check('opened, it shows the flagged additive and the body behind the flag', /E129 Allura red/.test(await panel.innerText()) && /\bEU\b/.test(await panel.innerText()), await panel.innerText());
   check('opposite: no verdict words', !/\b(unhealthy|junk|safe|bad for|toxic|calorie)\b/i.test(await panel.innerText()), await panel.innerText());
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/health-item.png' : '/dev/null' }).catch(() => {});
@@ -83,7 +90,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   await p.evaluate(() => { location.hash = 'today'; }); await p.reload(); await p.waitForTimeout(1200);
   const card = p.locator('.card', { hasText: 'Your last 7 days of food' });
   check('Today shows the last 7 days once three things count', (await card.count()) === 1 && /average health score of \d+ of 100/.test(await card.innerText()) && /1 fresh fruit/.test(await card.innerText()), await p.locator('#v-today').innerText());
-  check('the lower one is listed with better options', /Choco Crunch Cereal/.test(await card.innerText()) && (await card.locator('button', { hasText: 'Better options' }).count()) === 1, await card.innerText());
+  check('the lower ones are listed with better options', /Choco Crunch Cereal/.test(await card.innerText()) && (await card.locator('button', { hasText: 'Better options' }).count()) >= 1, await card.innerText());
   check('no sideways scroll on Today', await noScroll());
 
   // turned off again: everything goes quiet

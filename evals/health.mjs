@@ -179,6 +179,7 @@ await tryIt('worker', async () => {
   const offScan = await scanApply('8901000001115');
   check('a scan still works with scores off', offScan.scan.status === 200 && offScan.apply && offScan.apply.status === 200, offScan.scan.data);
   check('opposite: with scores off, the scan says nothing about a score', !offScan.scan.data.health, offScan.scan.data.health);
+  check('every scan names its additives in plain words, scores on or off', offScan.scan.data.pack && offScan.scan.data.pack.additives.some((a) => a.code === 'e129' && a.name === 'allura red'), offScan.scan.data.pack);
   const kept = db.prepare('SELECT * FROM scores').all();
   check('the label data is kept either way, so turning scores on later shows what was scanned', kept.length >= 1 && kept.some((r) => r.score === 21 && r.code === '8901000001115'), kept);
   const offItems = await call('GET', '/api/items');
