@@ -54,6 +54,9 @@ try { entry.suites.homes = JSON.parse(sh(['evals/homes.mjs', '--json']).stdout.t
 try { entry.suites.signup = JSON.parse(sh(['evals/signup.mjs', '--json']).stdout.trim().split('\n').pop()); } catch (e) {}
 // allergies a household types in: its own word, and what it hides in (code list, or the model asked once)
 try { entry.suites.learn = JSON.parse(sh(['evals/learn.mjs', '--json']).stdout.trim().split('\n').pop()); } catch (e) {}
+// health scores (19 Dec 2026): a score out of 100 for scanned food, the week's basket and better options on the same shelf
+try { entry.suites.pack = JSON.parse(sh(['evals/pack.mjs', '--json']).stdout.trim().split('\n').pop()); } catch (e) {}
+try { entry.suites.health = JSON.parse(sh(['evals/health.mjs', '--json']).stdout.trim().split('\n').pop()); } catch (e) {}
 const p = await paceRun(await loadPace(), 2, 1000);
 entry.suites.pace = { reminderOnTime: p.reminderOnTime, reminderLate: p.reminderLate, reminderEarly: p.reminderEarly, errorDays: p.errorDays, within2: p.within2, livingAlone: p.byHome['works alone'].onTime, student: p.byHome['student alone'].onTime };
 

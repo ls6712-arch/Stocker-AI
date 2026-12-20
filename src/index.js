@@ -151,6 +151,7 @@ function cleanProfile(p) {
     rules: chipList(p.rules, Object.keys(RULES), 8),
     avoid: chipList(p.avoid, [], 16),
     house: houseList(p.house),
+    scores: p.scores !== false, // health scores on scanned food: on unless the home turns them off
     cuisines: chipList(p.cuisines, CUISINES, 12),
     goal: Object.prototype.hasOwnProperty.call(GOALS, p.goal) ? p.goal : '',
     buddy: word(p.buddy, 16),
@@ -330,7 +331,7 @@ const sessionToken = async (env) => sha('stocker:v2:' + (await saltOf(env)) + ':
 // The owner's home uses the tables as they are. Every other home has the same tables under its own prefix, and everything it
 // does goes through a database handle that points each query at that prefix. Code written for one home therefore cannot reach
 // another: there is no query a forgotten "WHERE home = ?" could leak through. The list of homes and codes is the owner's alone.
-const HOME_TABLES = ['items', 'purchases', 'log', 'extras', 'pics', 'spend', 'settings', 'feedback', 'push_subs', 'reminders', 'turns', 'cases', 'eval_runs', 'eval_trials', 'facts', 'memo', 'prices', 'saves'];
+const HOME_TABLES = ['items', 'purchases', 'log', 'extras', 'pics', 'spend', 'settings', 'feedback', 'push_subs', 'reminders', 'turns', 'cases', 'eval_runs', 'eval_trials', 'facts', 'memo', 'prices', 'saves', 'scores'];
 const SCOPE_RE = new RegExp('\\b(FROM|INTO|UPDATE|JOIN|TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|ON)(\\s+)(' + HOME_TABLES.join('|') + ')\\b', 'gi'); // any letter case: a query can never slip past by how it is typed
 const homePrefix = (id) => { if (!/^[a-z0-9]{6,16}$/.test(String(id))) throw new Error('bad home'); return 'h_' + id + '_'; };
 function scopeSql(sql, id) {
@@ -712,8 +713,10 @@ async function hearAudio(env, base64) {
   return String((r && r.text) || '').trim();
 }
 
+// what Tote asks the product database for: the label, the nutrition figures, and what the health score rests on
+const OFF_FIELDS = 'code,product_name,generic_name,generic_name_en,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags';
 async function lookupBarcode(code) {
-  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags', {
+  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + OFF_FIELDS, {
     headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' },
   });
   if (!r.ok) return null;
@@ -732,6 +735,8 @@ function productFrom(d) {
   put('sugar', num(n.sugars_100g)); put('fat', num(n.fat_100g)); put('sat', num(n['saturated-fat_100g']));
   const sodium = num(n.sodium_100g);
   put('salt', num(n.salt_100g) !== undefined ? num(n.salt_100g) : sodium !== undefined ? num(sodium * 2.5) : undefined);
+  put('sodium', sodium !== undefined ? sodium : num(n.salt_100g) !== undefined ? Math.round((num(n.salt_100g) / 2.5) * 1000) / 1000 : undefined);
+  put('fibre', num(n.fiber_100g)); put('trans', num(n['trans-fat_100g']));
   return {
     name: String(p.product_name).replace(/\s+/g, ' ').trim().slice(0, 60),
     brand: word(String(p.brands || '').split(',')[0], 24), size: word(p.quantity, 16),
@@ -739,6 +744,15 @@ function productFrom(d) {
     allergens: tags(p.allergens_tags), traces: tags(p.traces_tags), labels: tags(p.labels_tags),
     ingredients: String(p.ingredients_text_en || p.ingredients_text || '').toLowerCase().slice(0, 4000),
     per100: Object.keys(per100).length ? per100 : null, drink: tags(p.categories_tags).includes('en:beverages'),
+    // what the health score rests on; a value the database marks unknown or not applicable is left out, never read as a grade
+    code: /^\d{6,14}$/.test(String(p.code || '')) ? String(p.code) : '',
+    grade: /^[a-e]$/i.test(String(p.nutriscore_grade || '')) ? String(p.nutriscore_grade).toLowerCase() : '',
+    nova: [1, 2, 3, 4].includes(Number(p.nova_group)) && String(p.nova_group).trim() !== '' ? Number(p.nova_group) : 0,
+    additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e\d{3,4}[a-z]?$/.test(t)).slice(0, 40),
+    cats: tags(p.categories_tags).slice(0, 40),
+    // what the front of the pack says, as far as the database has it: its name, its common name and its claim labels
+    says: [p.product_name, p.generic_name_en || p.generic_name].filter(Boolean).join(' . ').toLowerCase().replace(/\s+/g, ' ').slice(0, 300),
+    shelf: /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(String(p.compared_to_category || '')) ? String(p.compared_to_category) : (tags(p.categories_hierarchy).filter((t) => /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(t)).pop() || ''),
   };
 }
 
@@ -814,6 +828,248 @@ function labelCheck(prod, p) {
   if (found.length) return { status: 'warn', warn: found.slice(0, 3).join(', ').slice(0, 70), text: 'From the ingredient list: ' + found.join('; ') + '. Check the label before anyone eats it.' + (notes.length ? ' For your house rules: ' + notes.join('; ') + '.' : '') + more };
   if (notes.length) return { status: 'note', warn: '', text: 'Good to know for your house rules: ' + notes.join('; ') + '.' + more };
   return { status: 'ok', warn: '', text: 'I checked the listed ingredients and declared allergens against everyone at home and found no match. Recipes change, so still glance at the pack.' + more };
+}
+
+// ---------- health scores ----------
+// A score out of 100 for a scanned food: Tote's own sum of three published inputs, each shown beside it, so the number always
+// explains itself. Nutrition (60): the Nutri-Score letter from Open Food Facts. Processing (30): the NOVA group. Additives (10):
+// 4 off for each additive that carries an official warning or ban somewhere (WATCH, with the body behind each). A part the
+// database does not have is left out and the rest scaled to 100; with no Nutri-Score there is no score at all. Baby food, formula,
+// alcohol and supplements are never scored. The score reads the label data; it is not a verdict on the food or on the person,
+// so it never says healthy, unhealthy, safe or junk, and never counts calories. On unless the home turns it off (scoresOn).
+const scoresOn = (profile) => !profile || profile.scores !== false;
+const WATCH = {
+  e102: { name: 'Tartrazine', why: 'EU: must carry a warning about activity and attention in children', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
+  e104: { name: 'Quinoline yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /quinoline yellow/ },
+  e110: { name: 'Sunset yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /sunset yellow|\byellow (?:no\.? ?|# ?)?6\b/ },
+  e122: { name: 'Carmoisine', why: 'EU: must carry a warning about activity and attention in children', rx: /carmoisine|azorubine/ },
+  e124: { name: 'Ponceau 4R', why: 'EU: must carry a warning about activity and attention in children', rx: /ponceau/ },
+  e129: { name: 'Allura red', why: 'EU: must carry a warning about activity and attention in children', rx: /allura red|\bred (?:no\.? ?|# ?)?40\b/ },
+  e127: { name: 'Erythrosine', why: 'FDA: no longer allowed in US food from 2027', rx: /erythrosine?|\bred (?:no\.? ?|# ?)?3\b/ },
+  e171: { name: 'Titanium dioxide', why: 'EU: no longer allowed in food since 2022', rx: /titanium dioxide/ },
+  e249: { name: 'Potassium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /potassium nitrite/ },
+  e250: { name: 'Sodium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /sodium nitrite/ },
+  e320: { name: 'BHA', why: 'IARC: possibly carcinogenic (group 2B)', rx: /\bbha\b|butylated hydroxyanisole/ },
+  e443: { name: 'Brominated vegetable oil', why: 'FDA: no longer allowed in US food since 2024', rx: /brominated vegetable oil|\bbvo\b/ },
+  e924: { name: 'Potassium bromate', why: 'EU, UK and FSSAI: not allowed in food', rx: /potassium bromate/ },
+  e951: { name: 'Aspartame', why: 'IARC: possibly carcinogenic (group 2B, 2023)', rx: /aspartame/ },
+};
+const NUTRI_PTS = { a: 60, b: 45, c: 30, d: 15, e: 0 };
+const NOVA_PTS = { 1: 30, 2: 20, 3: 15, 4: 0 };
+const NOVA_SAY = { 1: 'unprocessed or minimally processed', 2: 'a cooking ingredient', 3: 'processed', 4: 'ultra-processed' };
+const NOT_SCORED = /^[a-z]{2}:(?:baby-|infant-|follow-on-|toddler-|growing-up-milk|alcoholic-beverages$|dietary-supplements$|food-supplements$|vitamins$|medicines?$)/;
+const bandOf = (n) => (n >= 75 ? 'Excellent' : n >= 50 ? 'Good' : n >= 25 ? 'Fair' : 'Poor');
+function healthScore(prod) {
+  if (!prod || !prod.grade || !(prod.grade in NUTRI_PTS)) return null;
+  if ((prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
+  const found = new Set((prod.additives || []).filter((e) => WATCH[e]));
+  for (const [e, w] of Object.entries(WATCH)) if (listed && (w.rx.test(listed) || new RegExp('\\b(?:e|ins)[ -]?' + e.slice(1) + '\\b').test(listed))) found.add(e);
+  const addKnown = (prod.additives || []).length > 0 || !!listed.trim();
+  const parts = { nutrition: NUTRI_PTS[prod.grade], processing: prod.nova ? NOVA_PTS[prod.nova] : null, additives: addKnown ? Math.max(0, 10 - 4 * found.size) : null };
+  const basis = ['nutrition'].concat(prod.nova ? ['processing'] : [], addKnown ? ['additives'] : []);
+  const max = 60 + (prod.nova ? 30 : 0) + (addKnown ? 10 : 0);
+  const score = Math.round(((parts.nutrition || 0) + (parts.processing || 0) + (parts.additives || 0)) / max * 100);
+  const flagged = [...found].sort().map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why }));
+  return { score, band: bandOf(score), grade: prod.grade, nova: prod.nova || 0, parts, basis, flagged };
+}
+// What Tote says about a score: the number, the band, what it rests on, and where the data is from. Never a verdict.
+function scoreLine(s) {
+  if (!s) return 'I could not find a Nutri-Score for this, so there is no health score.';
+  const bits = ['Nutri-Score ' + s.grade.toUpperCase()];
+  if (s.nova) bits.push(NOVA_SAY[s.nova] + ' (NOVA ' + s.nova + ')');
+  if (s.flagged.length) bits.push('lists ' + s.flagged.slice(0, 2).map((f) => f.code.toUpperCase() + ' (' + f.name + ')').join(' and ') + (s.flagged.length > 2 ? ' and ' + (s.flagged.length - 2) + ' more' : ''));
+  else if (s.basis.includes('additives')) bits.push('no flagged additives listed');
+  const gaps = [s.nova ? '' : 'no NOVA group on file', s.basis.includes('additives') ? '' : 'no ingredient list on file'].filter(Boolean);
+  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') : '') + '. From Open Food Facts; the pack can differ.';
+}
+// The last 7 days of buying: the average of what had a score, fresh fruit and vegetables counted on their own (no number is made
+// up for them), food with no score counted, things that are not food left out, and the lower ones (below 50) lowest first.
+function basketOf(bought, scores, items, today) {
+  const keys = [...new Set(bought.filter((b) => isDate(b.bought) && dayGap(b.bought, today) >= 0 && dayGap(b.bought, today) <= 6).map((b) => b.name_key))];
+  const out = { days: 7, scored: 0, avg: null, fresh: 0, unscored: 0, lower: [], show: false };
+  let sum = 0;
+  for (const k of keys) {
+    const s = scores[k], it = items[k];
+    if (s && typeof s.score === 'number') { out.scored++; sum += s.score; if (s.score < 50) out.lower.push({ name: s.name, score: s.score, code: s.code || '' }); continue; }
+    if (!it) continue;
+    if (it.category === 'Produce') out.fresh++;
+    else if ((it.area || 'Kitchen') === 'Kitchen' && ROOM_CATS.Kitchen.includes(it.category || 'Pantry')) out.unscored++;
+  }
+  if (out.scored) out.avg = Math.round(sum / out.scored);
+  out.lower = out.lower.sort((a, b) => a.score - b.score).slice(0, 3);
+  out.show = out.scored + out.fresh >= 3 && out.scored > 0;
+  return out;
+}
+// kept for every scan, scores on or off, so turning them on later shows what was already scanned
+async function rememberScore(env, names, s, product) {
+  const keys = [...new Set(names.map((n) => keyOf(String(n || '')).slice(0, 60)).filter(Boolean))].slice(0, 3);
+  const at = new Date().toISOString(), data = JSON.stringify({ score: s.score, band: s.band, grade: s.grade, nova: s.nova, parts: s.parts, basis: s.basis, flagged: s.flagged, claims: packCheck(product), additives: additivesOf(product) });
+  for (const k of keys) await env.DB.prepare('INSERT INTO scores (name_key, name, code, score, data, shelf, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name_key) DO UPDATE SET name = excluded.name, code = excluded.code, score = excluded.score, data = excluded.data, shelf = excluded.shelf, at = excluded.at')
+    .bind(k, String(product.name || '').slice(0, 60), product.code || '', s.score, data, product.shelf || '', at).run();
+}
+// A thing at home that went in under a longer name (an order screen's "Field Plain Oats 1 kg") carries the score of the product
+// it names, but only by the strict name rule: the product's whole name sits inside it, word for word, and both end on the same
+// word once sizes are set aside. "Plain Oats Cookies" is not "Plain Oats"; a one-word everyday name ("Milk") never matches.
+const SIZE_WORD = /^(?:\d+(?:[.,]\d+)?(?:g|gm|gms|kg|ml|l|ltr|oz|lb|lbs|ct|pc|pcs|pk|x)?|g|gm|gms|kg|ml|l|ltr|oz|fl|lb|lbs|ct|count|pack|pk|pcs|pieces|bottle|box|bag|jar|can|tub)$/;
+function scoreRowFor(key, byKey, rows) {
+  if (byKey[key]) return byKey[key];
+  const w = String(key || '').split(' ').filter(Boolean), core = w.slice();
+  while (core.length && SIZE_WORD.test(core[core.length - 1])) core.pop();
+  if (!core.length) return null;
+  let best = null;
+  for (const r of rows) {
+    const k = String(r.name_key || '').split(' ').filter(Boolean);
+    if (!k.length || k.length > core.length) continue;
+    if (k.length === 1 && (k[0].length < 5 || stapleFor(k[0]))) continue;
+    if (k[k.length - 1] !== core[core.length - 1]) continue;
+    const at = core.length - k.length;
+    if (at < 0 || core.slice(at).join(' ') !== k.join(' ')) continue;
+    if (!best || k.length > String(best.name_key).split(' ').length) best = r;
+  }
+  return best;
+}
+function healthOf(row) {
+  try { const d = JSON.parse(row.data); const h = { ...d, score: row.score, from: row.name, code: row.code || '' }; h.line = scoreLine(h); return h; } catch (e) { return null; }
+}
+// Better options: the most popular products on the same shelf of the product database, in the person's country, that score at
+// least 15 more and at least 50. In a home with allergies, diet rules or foods nobody eats, an option whose label data clashes, or
+// that has no ingredient list to check, is never offered. One search per shelf and country a day; no model call.
+const COUNTRY_TAG = { IN: 'en:india', US: 'en:united-states', GB: 'en:united-kingdom', CA: 'en:canada', AU: 'en:australia', AE: 'en:united-arab-emirates', SG: 'en:singapore', DE: 'en:germany', FR: 'en:france', NZ: 'en:new-zealand', IE: 'en:ireland' };
+async function betterFor(env, code, profile, cc, today) {
+  let row = await env.DB.prepare('SELECT * FROM scores WHERE code = ? ORDER BY at DESC LIMIT 1').bind(code).first();
+  let base = row ? { name: row.name, score: row.score, shelf: row.shelf } : null;
+  if (!base) { const p = await lookupBarcode(code); if (!p) return null; const s = healthScore(p); base = { name: p.name, score: s ? s.score : null, shelf: p.shelf }; }
+  const strict = !!profile && [{ allergies: profile.allergies, rules: profile.rules, avoid: profile.avoid }].concat(profile.members || []).some((w) => (w.allergies || []).length || (w.rules || []).length || (w.avoid || []).length);
+  const note = (strict ? 'Checked against the allergies and rules at home from each label\'s data. Check the label before anyone eats it. ' : '') + 'Scores from Open Food Facts.';
+  const out = { for: { name: base.name, score: base.score }, options: [], note };
+  if (!base.shelf) return out;
+  const country = COUNTRY_TAG[String(cc || '').toUpperCase()] || '';
+  const ck = 'better:' + base.shelf + ':' + (country || 'world');
+  let list = null;
+  const hit = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(ck).first();
+  if (hit) { try { const v = JSON.parse(hit.v); if (v.day === today) list = v.list; } catch (e) {} }
+  if (!list) {
+    const u = 'https://world.openfoodfacts.org/api/v2/search?categories_tags=' + encodeURIComponent(base.shelf) + (country ? '&countries_tags=' + encodeURIComponent(country) : '') + '&fields=' + OFF_FIELDS + '&sort_by=popularity_key&page_size=24';
+    const r = await fetch(u, { headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' } });
+    if (!r.ok) return out;
+    const d = await r.json().catch(() => null);
+    list = (d && Array.isArray(d.products) ? d.products : []).map((p) => productFrom({ status: 1, product: p })).filter(Boolean).map((p) => ({ ...p, ingredients: p.ingredients.slice(0, 1500) }));
+    await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(ck, JSON.stringify({ day: today, list })).run();
+  }
+  const floor = Math.max((base.score || 0) + 15, 50), seen = new Set();
+  for (const p of list) {
+    if (!p.code || p.code === code || seen.has(p.code)) continue;
+    const s = healthScore(p);
+    if (!s || s.score < floor) continue;
+    if (strict) { const c = labelCheck(p, profile); if (c && (c.status === 'warn' || c.status === 'unknown')) continue; }
+    seen.add(p.code);
+    out.options.push({ code: p.code, name: p.name, brand: p.brand, size: p.size, score: s.score, band: s.band, grade: s.grade, nova: s.nova, line: scoreLine(s) });
+  }
+  out.options = out.options.sort((a, b) => b.score - a.score).slice(0, 3);
+  return out;
+}
+
+// ---------- what the pack says against what is in it ----------
+// Transparency, by code and for free. A claim is read only from what the pack itself says (its name, its common name and the
+// claim labels the database records); it is then set beside the pack's own ingredient list and figures, and FSSAI's own line for
+// that claim (Food Safety and Standards (Advertising and Claims) Regulations, 2018, Schedule I and regulation 6; descriptor words
+// in Schedule V). Tote states both sides and the rule. It never calls a claim false or a brand misleading, and a missing figure is
+// never read as passing or failing.
+const ADDITIVES = {
+  e100: ['curcumin', 'colour'], e101: ['riboflavin', 'colour'], e102: ['tartrazine', 'synthetic colour'], e104: ['quinoline yellow', 'synthetic colour'], e110: ['sunset yellow', 'synthetic colour'],
+  e120: ['carmine', 'colour from insects'], e122: ['carmoisine', 'synthetic colour'], e124: ['ponceau 4R', 'synthetic colour'], e127: ['erythrosine', 'synthetic colour'], e129: ['allura red', 'synthetic colour'],
+  e131: ['patent blue', 'synthetic colour'], e132: ['indigo carmine', 'synthetic colour'], e133: ['brilliant blue', 'synthetic colour'], e140: ['chlorophyll', 'colour'], e141: ['copper chlorophyll', 'colour'],
+  e142: ['green S', 'synthetic colour'], e143: ['fast green', 'synthetic colour'], e150a: ['plain caramel', 'colour'], e150b: ['caustic sulphite caramel', 'colour'], e150c: ['ammonia caramel', 'colour'], e150d: ['sulphite ammonia caramel', 'colour'],
+  e151: ['brilliant black', 'synthetic colour'], e153: ['vegetable carbon', 'colour'], e155: ['brown HT', 'synthetic colour'], e160a: ['beta-carotene', 'colour'], e160b: ['annatto', 'colour'], e160c: ['paprika extract', 'colour'],
+  e162: ['beetroot red', 'colour'], e163: ['anthocyanins', 'colour'], e170: ['calcium carbonate', 'colour or firming agent'], e171: ['titanium dioxide', 'colour'],
+  e200: ['sorbic acid', 'preservative'], e202: ['potassium sorbate', 'preservative'], e210: ['benzoic acid', 'preservative'], e211: ['sodium benzoate', 'preservative'], e212: ['potassium benzoate', 'preservative'],
+  e220: ['sulphur dioxide', 'preservative'], e223: ['sodium metabisulphite', 'preservative'], e224: ['potassium metabisulphite', 'preservative'], e234: ['nisin', 'preservative'], e249: ['potassium nitrite', 'preservative'],
+  e250: ['sodium nitrite', 'preservative'], e251: ['sodium nitrate', 'preservative'], e252: ['potassium nitrate', 'preservative'], e260: ['acetic acid', 'acidity regulator'], e270: ['lactic acid', 'acidity regulator'],
+  e280: ['propionic acid', 'preservative'], e281: ['sodium propionate', 'preservative'], e282: ['calcium propionate', 'preservative'], e290: ['carbon dioxide', 'gas for fizz or packing'], e296: ['malic acid', 'acidity regulator'],
+  e300: ['ascorbic acid (vitamin C)', 'antioxidant'], e301: ['sodium ascorbate', 'antioxidant'], e306: ['tocopherols (vitamin E)', 'antioxidant'], e307: ['alpha-tocopherol', 'antioxidant'], e319: ['TBHQ', 'antioxidant'],
+  e320: ['BHA', 'antioxidant'], e321: ['BHT', 'antioxidant'], e322: ['lecithins', 'emulsifier'], e325: ['sodium lactate', 'acidity regulator'], e330: ['citric acid', 'acidity regulator'],
+  e331: ['sodium citrates', 'acidity regulator'], e332: ['potassium citrates', 'acidity regulator'], e333: ['calcium citrates', 'acidity regulator'], e334: ['tartaric acid', 'acidity regulator'], e338: ['phosphoric acid', 'acidity regulator'],
+  e339: ['sodium phosphates', 'acidity regulator or raising agent'], e340: ['potassium phosphates', 'acidity regulator'], e341: ['calcium phosphates', 'raising agent'], e392: ['rosemary extract', 'antioxidant'], e400: ['alginic acid', 'thickener'],
+  e401: ['sodium alginate', 'thickener'], e406: ['agar', 'thickener'], e407: ['carrageenan', 'thickener'], e410: ['locust bean gum', 'thickener'], e412: ['guar gum', 'thickener'], e414: ['gum arabic', 'thickener'],
+  e415: ['xanthan gum', 'thickener'], e416: ['karaya gum', 'thickener'], e418: ['gellan gum', 'thickener'], e420: ['sorbitol', 'sweetener or humectant'], e422: ['glycerol', 'humectant'], e440: ['pectins', 'thickener'],
+  e450: ['diphosphates', 'raising agent'], e451: ['triphosphates', 'stabiliser'], e452: ['polyphosphates', 'stabiliser'], e460: ['cellulose', 'thickener'], e466: ['carboxymethyl cellulose', 'thickener'],
+  e471: ['mono- and diglycerides of fatty acids', 'emulsifier'], e472e: ['DATEM', 'emulsifier'], e476: ['PGPR', 'emulsifier'], e481: ['sodium stearoyl lactylate', 'emulsifier'], e491: ['sorbitan monostearate', 'emulsifier'],
+  e500: ['sodium carbonates (baking soda)', 'raising agent'], e501: ['potassium carbonates', 'raising agent'], e503: ['ammonium carbonates', 'raising agent'], e508: ['potassium chloride', 'salt substitute'], e509: ['calcium chloride', 'firming agent'],
+  e551: ['silicon dioxide', 'anti-caking agent'], e552: ['calcium silicate', 'anti-caking agent'], e621: ['monosodium glutamate (MSG)', 'flavour enhancer'], e627: ['disodium guanylate', 'flavour enhancer'], e631: ['disodium inosinate', 'flavour enhancer'],
+  e635: ['disodium ribonucleotides', 'flavour enhancer'], e901: ['beeswax', 'glazing agent'], e903: ['carnauba wax', 'glazing agent'], e904: ['shellac', 'glazing agent'], e920: ['L-cysteine', 'flour treatment agent'],
+  e924: ['potassium bromate', 'flour treatment agent'], e941: ['nitrogen', 'packing gas'], e950: ['acesulfame K', 'sweetener'], e951: ['aspartame', 'sweetener'], e952: ['cyclamate', 'sweetener'], e954: ['saccharin', 'sweetener'],
+  e955: ['sucralose', 'sweetener'], e960: ['steviol glycosides (stevia)', 'sweetener'], e965: ['maltitol', 'sweetener'], e967: ['xylitol', 'sweetener'], e968: ['erythritol', 'sweetener'], e1100: ['amylase', 'enzyme'],
+  e1400: ['dextrin', 'modified starch'], e1404: ['oxidised starch', 'modified starch'], e1412: ['distarch phosphate', 'modified starch'], e1414: ['acetylated distarch phosphate', 'modified starch'], e1422: ['acetylated distarch adipate', 'modified starch'],
+  e1442: ['hydroxypropyl distarch phosphate', 'modified starch'], e1450: ['starch sodium octenyl succinate', 'modified starch'], e1520: ['propylene glycol', 'carrier'],
+};
+// every additive on the pack in plain words, by its E or INS number, from the database's list or from the ingredient list
+function additivesOf(prod) {
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
+  const found = new Set((prod.additives || []).map((e) => e.toLowerCase()));
+  for (const m of listed.matchAll(/\b(?:e|ins)[ -]?(\d{3,4}[a-d]?)\b/g)) found.add('e' + m[1]);
+  return [...found].sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)).slice(0, 24).map((e) => {
+    const a = ADDITIVES[e];
+    return { code: e, ins: 'INS ' + e.slice(1).toUpperCase(), name: a ? a[0] : '', role: a ? a[1] : '', watch: !!WATCH[e] };
+  });
+}
+const ADDED_SUGAR = /\b(?:(?:cane |brown |raw |invert |icing |castor |powdered |coconut |palm |date )?sugars?|jaggery|\bgur\b|honey|glucose(?: syrup)?|dextrose|fructose|sucrose|maltose|corn syrup|rice syrup|malt extract|maltodextrin|maple syrup|agave(?: syrup| nectar)?|golden syrup|molasses|treacle|date (?:paste|syrup)|(?:fruit )?juice concentrate|concentrated (?:fruit )?juice|condensed milk)\b/;
+const CLAIMS = [
+  { id: 'no-added-sugar', says: 'no added sugar', rx: /\bno (?:added|extra) sugars?\b|\bwithout added sugars?\b/, tag: /^en:no-added-sugars?$/ },
+  { id: 'sugar-free', says: 'sugar free', rx: /\bsugar[- ]free\b|\bzero sugar\b|\bno sugar\b/, tag: /^en:(?:sugar-free|no-sugar|without-sugar)$/ },
+  { id: 'low-sugar', says: 'low sugar', rx: /\blow (?:in )?sugar\b/, tag: /^en:low-sugar$/ },
+  { id: 'fat-free', says: 'fat free', rx: /\bfat[- ]free\b|\bzero fat\b|\b0 ?% fat\b/, tag: /^en:(?:fat-free|no-fat)$/ },
+  { id: 'low-fat', says: 'low fat', rx: /\blow[- ]fat\b|\blow in fat\b/, tag: /^en:low-fat$/ },
+  { id: 'low-sat', says: 'low in saturated fat', rx: /\blow (?:in )?saturated fat\b/, tag: /^en:low-saturated-fat$/ },
+  { id: 'low-salt', says: 'low salt', rx: /\blow[- ](?:salt|sodium)\b|\blow in (?:salt|sodium)\b/, tag: /^en:(?:low-salt|low-sodium)$/ },
+  { id: 'high-fibre', says: 'high fibre', rx: /\bhigh[- ](?:in )?fib(?:re|er)\b|\brich in fib(?:re|er)\b/, tag: /^en:high-fib(?:re|er)s?$/ },
+  { id: 'source-fibre', says: 'source of fibre', rx: /\bsource of fib(?:re|er)\b/, tag: /^en:source-of-fib(?:re|er)s?$/ },
+  { id: 'no-preservatives', says: 'no preservatives', rx: /\bno (?:added |artificial )?preservatives?\b|\bpreservative[- ]free\b/, tag: /^en:no-preservatives?$/ },
+  { id: 'no-colours', says: 'no artificial colours', rx: /\bno (?:artificial |synthetic |added )?colou?r(?:s|ing|ings)?\b/, tag: /^en:no-(?:artificial-)?colou?r(?:s|ings?)$/ },
+  { id: 'no-palm', says: 'no palm oil', rx: /\bno palm oil\b|\bpalm oil[- ]free\b/, tag: /^en:(?:no-palm-oil|palm-oil-free)$/ },
+  { id: 'no-msg', says: 'no added MSG', rx: /\bno (?:added )?msg\b|\bmsg[- ]free\b/, tag: /^en:no-(?:added-)?msg$/ },
+  { id: 'natural', says: 'natural', rx: /\b(?:100 ?% )?natural\b(?! (?:flavou?r|colou?r|identical))/, tag: /^en:(?:natural|100-natural)$/ },
+  { id: 'pure', says: 'pure', rx: /\b(?:100 ?% )?pure\b/, tag: null },
+  { id: 'grain', says: '', rx: /\b(multi[- ]?grain|whole[- ]?wheat|whole[- ]?grain|atta|wholemeal|millet|ragi|jowar|bajra|oats?)\b/, tag: null },
+];
+const REFINED_FIRST = /^\s*(?:refined (?:wheat )?flour|maida|wheat flour(?! \(?(?:whole|atta|wholemeal))|enriched (?:wheat )?flour|all[- ]purpose flour)/;
+function packCheck(prod) {
+  const says = String(prod.says || '').replace(/contains naturally occurring sugars?/g, ' '), labels = prod.labels || [];
+  const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ').replace(/\b(?:sugar|fat|salt)[- ]free\b|\bno added sugars?\b|\bsugar alcohols?\b/g, ' ');
+  const v = prod.per100 || {}, drink = !!prod.drink, unit = drink ? '100 ml' : '100 g', fig = (n) => String(Math.round(n * 100) / 100);
+  const out = [];
+  const add = (says, found, rule) => out.push({ says, found, rule, text: 'The pack says ' + says + '. ' + found + ' ' + rule });
+  const claimed = (c) => c.rx.test(says) || (c.tag && labels.some((l) => c.tag.test(l)));
+  const firstOf = () => (listed.split(/,|;|\./)[0] || '').trim();
+  const over = (key, line, says, name, rule) => {
+    if (typeof v[key] !== 'number') return;
+    if (v[key] > line) add(says, 'Its own figures give ' + fig(v[key]) + ' g of ' + name + ' per ' + unit + '.', rule);
+  };
+  for (const c of CLAIMS) {
+    if (!claimed(c)) continue;
+    if (c.id === 'no-added-sugar' && listed) { const m = listed.match(ADDED_SUGAR); if (m) add(c.says, 'The ingredient list shows ' + m[0] + '.', 'FSSAI allows "no added sugar" only when no sugar is added in any form, including jaggery, honey, glucose and juice concentrate.'); }
+    if (c.id === 'sugar-free') { over('sugar', 0.5, c.says, 'sugars', 'FSSAI allows "sugar free" only up to 0.5 g per ' + unit + '.'); if (listed && typeof v.sugar !== 'number') { const m = listed.match(ADDED_SUGAR); if (m) add(c.says, 'The ingredient list shows ' + m[0] + '.', 'FSSAI allows "sugar free" only up to 0.5 g of sugars per ' + unit + '; check the nutrition table.'); } }
+    if (c.id === 'low-sugar') over('sugar', drink ? 2.5 : 5, c.says, 'sugars', 'FSSAI allows "low sugar" only up to ' + (drink ? '2.5' : '5') + ' g per ' + unit + '.');
+    if (c.id === 'fat-free') over('fat', 0.5, c.says, 'fat', 'FSSAI allows "fat free" only up to 0.5 g per ' + unit + '.');
+    if (c.id === 'low-fat') over('fat', drink ? 1.5 : 3, c.says, 'fat', 'FSSAI allows "low fat" only up to ' + (drink ? '1.5' : '3') + ' g per ' + unit + '.');
+    if (c.id === 'low-sat') over('sat', drink ? 0.75 : 1.5, c.says, 'saturated fat', 'FSSAI allows "low saturated fat" only up to ' + (drink ? '0.75' : '1.5') + ' g per ' + unit + '.');
+    if (c.id === 'low-salt') over('sodium', 0.12, c.says, 'sodium', 'FSSAI allows "low sodium" only up to 0.12 g of sodium per ' + unit + '.');
+    if (c.id === 'high-fibre' && typeof v.fibre === 'number' && v.fibre < (drink ? 3 : 6)) add(c.says, 'Its own figures give ' + fig(v.fibre) + ' g of fibre per ' + unit + '.', 'FSSAI asks for at least ' + (drink ? '3' : '6') + ' g per ' + unit + ' for "high fibre".');
+    if (c.id === 'source-fibre' && typeof v.fibre === 'number' && v.fibre < (drink ? 1.5 : 3)) add(c.says, 'Its own figures give ' + fig(v.fibre) + ' g of fibre per ' + unit + '.', 'FSSAI asks for at least ' + (drink ? '1.5' : '3') + ' g per ' + unit + ' for "source of fibre".');
+    if (c.id === 'no-preservatives' && listed) { const m = listed.match(HOUSE['Fewer preservatives'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-colours' && listed) { const m = listed.match(HOUSE['No artificial colours'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-palm' && listed) { const m = listed.match(HOUSE['No palm oil'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if (c.id === 'no-msg' && listed) { const m = listed.match(HOUSE['No MSG'].rx); if (m) add(c.says, 'The ingredient list shows ' + m[0].replace(/\s+/g, ' ').trim().slice(0, 40) + '.', 'Ingredients are listed by law; read the list, not the front.'); }
+    if ((c.id === 'natural' || c.id === 'pure') && listed) {
+      const parts = listed.split(/,|;/).map((x) => x.trim()).filter((x) => x.length > 1);
+      if (parts.length > 1) add('"' + c.says + '"', 'The ingredient list has ' + parts.length + ' ingredients.', 'FSSAI keeps "' + c.says + '" for a single food with nothing added; for a mix, "made from natural ingredients" is the allowed wording.');
+    }
+    if (c.id === 'grain' && listed) {
+      const w = says.match(c.rx)[1].replace(/-/g, ' '), first = firstOf();
+      if (REFINED_FIRST.test(listed)) add(w, 'Its first ingredient, the largest by weight, is ' + first.slice(0, 40) + '.', 'Ingredients are listed from most to least.');
+    }
+  }
+  return out.slice(0, 4);
 }
 
 // ---------- picture ----------
@@ -3123,7 +3379,7 @@ async function mcp(request, env) {
 // ---------- storage that newer versions need ----------
 // Run once per start-up and per home: adds what is missing and never touches what is there. A new home starts with no tables
 // at all, so the first step makes every table from the same list schema.sql is written from.
-const SCHEMA = 11;
+const SCHEMA = 12;
 const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
   "CREATE UNIQUE INDEX IF NOT EXISTS items_name_key ON items(name_key)",
@@ -3145,6 +3401,8 @@ const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS prices (id INTEGER PRIMARY KEY AUTOINCREMENT, name_key TEXT NOT NULL, day TEXT NOT NULL, unit_price REAL NOT NULL, unit TEXT NOT NULL, qty REAL, amount REAL NOT NULL, currency TEXT, store TEXT)",
   "CREATE INDEX IF NOT EXISTS prices_key ON prices(name_key, day)",
   "CREATE TABLE IF NOT EXISTS saves (id INTEGER PRIMARY KEY AUTOINCREMENT, name_key TEXT NOT NULL, name TEXT NOT NULL, day TEXT NOT NULL, left_days INTEGER, amount REAL, currency TEXT)",
+  // health scores of scanned food, by the name it went in under (the score and its parts, from the label data)
+  "CREATE TABLE IF NOT EXISTS scores (name_key TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT, score INTEGER NOT NULL, data TEXT NOT NULL, shelf TEXT, at TEXT NOT NULL)",
 ];
 // what only the owner's database holds: the list of homes, who signed up, codes on their way by email, and who is waiting for a place
 const ROOT_SCHEMA = [
@@ -3951,6 +4209,19 @@ async function api(request, env, url, ctx) {
       const ho = await env.DB.prepare("SELECT v FROM settings WHERE k = 'handoff'").first();
       if (ho) { const v = JSON.parse(ho.v); if (v && isDate(v.day) && dayGap(v.day, today) >= 0 && dayGap(v.day, today) <= 3) handoff = { store: String(v.store), day: v.day }; }
     } catch (e) { console.error('extras not read', String((e && e.message) || e)); }
+    // health scores, in a home that turned them on: each thing's last scanned score, and the week's basket
+    let basket = null;
+    if (scoresOn(profile)) try {
+      const [sc, bought] = await env.DB.batch([env.DB.prepare('SELECT * FROM scores ORDER BY at DESC LIMIT 3000'), env.DB.prepare('SELECT name_key, bought FROM purchases WHERE bought >= ?').bind(addDays(today, -6))]);
+      const byKey = {};
+      for (const r of sc.results) if (!byKey[r.name_key]) byKey[r.name_key] = r;
+      const rows = Object.values(byKey), found = {};
+      for (const it of items) { const r = scoreRowFor(it.name_key, byKey, rows); if (r) { it.health = healthOf(r); found[it.name_key] = r; } }
+      for (const b of bought.results) if (!found[b.name_key]) { const r = scoreRowFor(b.name_key, byKey, rows); if (r) found[b.name_key] = r; }
+      const itemsBy = {};
+      for (const it of items) itemsBy[it.name_key] = { name: it.name, category: it.category, area: it.area };
+      basket = basketOf(bought.results, found, itemsBy, today);
+    } catch (e) { console.error('scores not read', String((e && e.message) || e)); }
     const shops = shopsFor(profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', spend.currency || saved.currency);
     // how often this home shops, so the list can look ahead to the next shop; the app must still open if this cannot be read
     let shop = { days: 1, known: false };
@@ -3959,7 +4230,7 @@ async function api(request, env, url, ctx) {
       const homes = await homeList(env);
       if (homes.length) misses = ((await env.DB.prepare('SELECT COUNT(DISTINCT lower(said)) AS n FROM (' + everyHome(homes, 'turns', 'said, label, outcome, at', '') + ") WHERE label IS NULL AND outcome IN ('down','undo','rejected','corrected','repeated','missed') AND at >= ?1").bind(addDays(today, -27)).first().catch(() => null)) || { n: misses }).n;
     }
-    return json({ items, log, extras, me, spend, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
+    return json({ items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
   }
   // The list was handed to a store (the person tapped a store's link). Only the store's name and the day are kept, so Today can ask
   // for the order screen when it arrives. Nothing is sent anywhere by this.
@@ -4176,6 +4447,33 @@ async function api(request, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // better options for a scanned food, on the same shelf of the product database; only in a home that turned scores on
+  if (path === '/api/health/better' && method === 'GET') {
+    const code = String(url.searchParams.get('code') || '');
+    if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
+    const profile = await getProfile(env);
+    if (!scoresOn(profile)) return json({ error: 'scores_off' }, 403);
+    if (!(await allow(env, 'better', 60, 30))) return json({ error: 'slow_down' }, 429);
+    const r = await betterFor(env, code, profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', today).catch((e) => { console.error('better failed', String((e && e.message) || e)); return { error: true }; });
+    if (!r) return json({ error: 'unknown_product' }, 404);
+    if (r.error) return json({ error: 'server' }, 502);
+    return json(r);
+  }
+  // a better option chosen: it goes on the list under its own name, with its brand and size, and its score is kept under that
+  // name, so the same product arriving on an order screen or receipt later goes in with its score
+  if (path === '/api/health/pick' && method === 'POST') {
+    const code = String(((await request.json().catch(() => null)) || {}).code || '');
+    if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
+    const profile = await getProfile(env);
+    if (!scoresOn(profile)) return json({ error: 'scores_off' }, 403);
+    const p = await lookupBarcode(code).catch(() => null);
+    if (!p) return json({ error: 'unknown_product' }, 404);
+    const name = (/[a-z]/.test(p.name) ? p.name : titleCase(String(p.name).toLowerCase())).slice(0, 60);
+    const s = healthScore(p);
+    if (s) await rememberScore(env, [name], s, p);
+    const note = [p.brand, p.size].filter(Boolean).join(' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return json(await apply(env, { auto: true, actions: [{ action: 'list', name, quantity: 1, unit: 'pcs', note, sure: true }] }, today, 'hand', me));
+  }
   if (path === '/api/profile' && method === 'POST') {
     const p = cleanProfile(await request.json().catch(() => null));
     if (!p) return json({ error: 'bad_profile' }, 400);
@@ -4497,7 +4795,16 @@ async function api(request, env, url, ctx) {
       // a barcode gives real label data, which beats a guess from the product name
       const label = product ? labelCheck(product, profile) : null;
       if (label) out.actions.forEach((a) => { if (a.action === 'add') a.warn = label.warn; });
-      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
+      // the health score is worked out and kept for every scan; it is shown only in a home that turned scores on
+      let health = null;
+      if (product) {
+        const hs = healthScore(product);
+        if (hs) { if (!product.code) product.code = String(url.searchParams.get('code') || '').replace(/\D/g, ''); await rememberScore(env, out.actions.filter((a) => a.action === 'add').map((a) => a.name), hs, product).catch((e) => console.error('score not kept', String((e && e.message) || e))); }
+        if (scoresOn(profile) && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
+      }
+      // what the pack says against what is in it, and every additive in plain words: by code, for every scan
+      const pack = product ? { claims: packCheck(product), additives: additivesOf(product) } : null;
+      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, pack, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
     } catch (e) {
       const msg = String((e && e.message) || e);
       if (/agree/i.test(msg)) return json({ error: 'licence' }, 409);
