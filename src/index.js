@@ -873,6 +873,12 @@ function healthScore(prod) {
   const flagged = [...found].sort().map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why }));
   return { score, band: bandOf(score), grade: prod.grade, nova: prod.nova || 0, parts, basis, flagged };
 }
+// The points behind a score: what each part gave, and out of how many, from the stored parts and what the score rests on
+function pointsOf(s) {
+  const basis = s.basis || ['nutrition'].concat(s.nova ? ['processing'] : [], ['additives']), parts = s.parts || {};
+  const got = basis.reduce((t, k) => t + (Number(parts[k]) || 0), 0), max = basis.reduce((t, k) => t + ({ nutrition: 60, processing: 30, additives: 10 })[k], 0);
+  return { got, max };
+}
 // What Tote says about a score: the number, the band, what it rests on, and where the data is from. Never a verdict.
 function scoreLine(s) {
   if (!s) return 'I could not find a Nutri-Score for this, so there is no health score.';
@@ -881,7 +887,9 @@ function scoreLine(s) {
   if (s.flagged.length) bits.push('lists ' + s.flagged.slice(0, 2).map((f) => f.code.toUpperCase() + ' (' + f.name + ')').join(' and ') + (s.flagged.length > 2 ? ' and ' + (s.flagged.length - 2) + ' more' : ''));
   else if (s.basis.includes('additives')) bits.push('no flagged additives listed');
   const gaps = [s.nova ? '' : 'no NOVA group on file', s.basis.includes('additives') ? '' : 'no ingredient list on file'].filter(Boolean);
-  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') : '') + '. From Open Food Facts; the pack can differ.';
+  // with a part missing, the points that could be counted are scaled up to 100: said in so many words, so the number adds up
+  const p = pointsOf(s), scaled = gaps.length ? ', so ' + p.got + ' of ' + p.max + ' points were counted and scaled to 100' : '';
+  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') + scaled : '') + '. From Open Food Facts; the pack can differ.';
 }
 // The last 7 days of buying: the average of what had a score, fresh fruit and vegetables counted on their own (no number is made
 // up for them), food with no score counted, things that are not food left out, and the lower ones (below 50) lowest first.

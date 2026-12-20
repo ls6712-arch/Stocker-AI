@@ -694,3 +694,25 @@ Sushmitha asked for the interface to be clearer, easier and smoother, in the sty
 - **First-run tour** (`tourCard`): three cards on Today (snap a receipt or an order; scan a pack; it keeps itself up to date), in place rather than a modal, skippable, shown once (`stocker.tour` in local storage).
 
 Checks, all in a phone-sized browser on the e2e harness: health and Food tab 30 of 30 (new checks: on by default, one switch off, the Food tab turns them on again and lists scans lowest first); app audit 23 of 24, with the one failure (the app-icon badge) the same on the code before; acceptance walk-through 38 of 38, separate homes 28 of 28, checklist page 13 of 13 and sign-up 36 of 36 after their steps were moved to Owner tools, the learned sheet and the list; fit and finish 24 of 24; welcome 57 of 57; competitor 35 of 35; house rules 13 of 13; needing less 20 of 20; subscriber 8 of 8; journey 37 of 37; shelf scan 22 of 22; motion 38 of 38; photo pipeline 16 of 16. `npm test` passes. Not checked: a real phone, and the brand typefaces (the test browser cannot load them).
+
+## Health scores on real products, and a card that adds up (20 Dec 2026, branch `tote-health-clear-1`)
+
+`evals/health/real-products.json` holds 28 real products read from their Open Food Facts pages on 20 Dec (US, India, UK/EU;
+baby food, formula, beer and a supplement that must not score). The workspace cannot reach the database itself, so each was
+read from its product page; 18 have only the start of their ingredient list, and their additives come from the page's own list.
+`evals/health/real.mjs` (`npm run test:health:real`) checks three things:
+- Scoring, against a second scorer written from the published method: 19 of 20 scored products agree. The one that does not
+  (Heinz Beanz) has its only additive tagged "E14xx", which Tote drops, so with the shortened ingredient list Tote counts no
+  additives part; with the full list from the database the two agree. 8 products get no score, all rightly: three popular
+  Indian packs (both Maggi packs, Good Day) have no Nutri-Score in the database, plus baby food, formula, beer and a supplement.
+- Storage, on the real Worker: what is stored is exactly what was shown (score, parts, what it rests on, the flagged additives
+  with who says so), one row per product, nothing for a product with no score, and only product data (name_key, name, code,
+  score, data, shelf, at), in each home's own table. Found: the row is keyed by the product's name, so a second brand with the
+  same name ("Greek Yogurt Nonfat Plain", 55) replaces the first (Chobani, 100) and the thing at home shows the newer score.
+  Not changed; the brand and the data's date are not stored either.
+- Transparency: before, the card said "Nutrition counts for 60, processing 30, flagged additives 10" but showed no points, and
+  when a part was missing the number was scaled up without a word: Quaker oats showed 100 (Excellent) with no NOVA group on
+  file, and Cheerios 57 where its parts add to 40. Now each row shows its points ("Nutri-Score C · 30 of 60", "No NOVA group
+  on file · not counted", "E951 Aspartame (4 off)"), the card adds them up ("30 + 10 = 40 of the 70 points that could be
+  counted, scaled to 57 of 100") with the points per letter and group, and the line says it too. No score changed.
+  Before: 16 of 20 scored products added up from the card; after: every card adds up from what it shows.

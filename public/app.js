@@ -432,13 +432,17 @@
     var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
     g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));top.append(num,g);box.append(top);
     var ul=el('ul','parts'),row=function(k,t,v){var li=el('li');li.append(el('span','k',k),el('span','v',t));if(v)li.append(el('span','w',v));ul.append(li)};
-    row('Nutrition','Nutri-Score '+String(h.grade||'').toUpperCase());
-    row('Processing',h.nova?NOVA_SAY[h.nova]+' (NOVA '+h.nova+')':'No NOVA group on file');
-    if(h.basis&&h.basis.indexOf('additives')<0)row('Additives','No ingredient list on file');
-    else if(!h.flagged||!h.flagged.length)row('Additives','No flagged additives listed');
-    else h.flagged.forEach(function(f,i){row(i?'':'Additives',f.code.toUpperCase()+' '+f.name,f.why)});
+    /* every row says what it gave, so the number can be added up from the card itself */
+    var pt=h.parts||{},has=function(k){return !h.basis||h.basis.indexOf(k)>=0},pts=function(k,max){return has(k)?' \u00b7 '+(Number(pt[k])||0)+'\u00a0of\u00a0'+max:' \u00b7 not\u00a0counted'};
+    row('Nutrition','Nutri-Score '+String(h.grade||'').toUpperCase()+pts('nutrition',60));
+    row('Processing',(h.nova?NOVA_SAY[h.nova]+' (NOVA '+h.nova+')':'No NOVA group on file')+pts('processing',30));
+    if(!has('additives'))row('Additives','No ingredient list on file'+pts('additives',10));
+    else if(!h.flagged||!h.flagged.length)row('Additives','No flagged additives listed'+pts('additives',10));
+    else{h.flagged.forEach(function(f,i){row(i?'':'Additives',f.code.toUpperCase()+' '+f.name+' (4 off)',f.why)});row('','Additives in all'+pts('additives',10))}
     box.append(ul);
-    var foot=el('p','sub','Nutrition counts for 60, processing 30, flagged additives 10. From Open Food Facts; the pack can differ.');box.append(foot);
+    var keys=['nutrition','processing','additives'].filter(has),got=keys.reduce(function(t,k){return t+(Number(pt[k])||0)},0),max=keys.reduce(function(t,k){return t+{nutrition:60,processing:30,additives:10}[k]},0);
+    var sum=keys.map(function(k){return Number(pt[k])||0}).join(' + ')+' = '+got+(max<100?' of the '+max+' points that could be counted, scaled to '+h.score+' of 100.':' of 100.');
+    var foot=el('p','sub','Points: '+sum+' Nutri-Score A 60, B 45, C 30, D 15, E 0; NOVA 1 30, 2 20, 3 15, 4 0; 4 off for each flagged additive. From Open Food Facts; the pack can differ.');box.append(foot);
     if(h.code&&h.score<75){var b=btn('mini','Better options',function(){return openBetter(h.code,h.from||'')});box.append(b)}
     return box}
   async function openBetter(code,name){var d=$('betterDlg'),ls=$('betterList');ls.textContent='';$('betterH').textContent=name?'Better options for '+name:'Better options';$('betterSub').textContent='Looking on the same shelf…';if(!d.open)d.showModal();

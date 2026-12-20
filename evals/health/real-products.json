@@ -1,0 +1,989 @@
+[
+  {
+    "label": "Skittles Original (US)",
+    "url": "https://world.openfoodfacts.org/product/0058496896577/original-candy-skittles",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0058496896577",
+    "product_name": "Original candy",
+    "brands": "Skittles, Wrigley's",
+    "quantity": "191 g",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e102",
+      "en:e1400",
+      "en:e330",
+      "en:e331",
+      "en:e903"
+    ],
+    "ingredients_text": "sugar, corn syrup, hydrogenated palm kernel oil, citric acid, tapioca dextrin, modified corn starch, natural and artificial flavours, colours (with tartrazine), sodium citrate, carnauba wax",
+    "categories_tags": [
+      "en:snacks",
+      "en:sweet-snacks",
+      "en:confectioneries",
+      "en:candies"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "page_snapshot_retrieved_at": null,
+    "notes": "Ingredients returned in two verbatim passages (split after 'modified corn starch,'), joined with a space; assumed contiguous. Allergens/traces not shown on page. E102 = tartrazine."
+  },
+  {
+    "label": "Froot Loops (US)",
+    "url": "https://world.openfoodfacts.org/product/0038000635304/froot-loops-kellogg-s",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0038000635304",
+    "product_name": "Froot Loops",
+    "brands": "Kellogg's",
+    "quantity": "42 g",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e110",
+      "en:e129",
+      "en:e133"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:breakfasts",
+      "en:cereals-and-potatoes",
+      "en:cereals-and-their-products",
+      "en:breakfast-cereals"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:peanuts",
+      "en:soybeans"
+    ],
+    "traces_tags": [
+      "en:gluten"
+    ],
+    "ingredients_excerpt": "corn flour blend (whole grain yellow corn flour, degerminated yellow corn flour), sugar, wheat flour,",
+    "ingredients_count": 28,
+    "page_snapshot_retrieved_at": "2026-09-28T02:06Z",
+    "notes": "ingredients_text null: page list (28 ingredients) longer than fetch tool's quote limit. Verbatim start in ingredients_excerpt; per tool summary it continues with oat flour, modified food starch, vitamins and minerals, etc. Peanuts listed as allergen on page (odd for this product, recorded as shown)."
+  },
+  {
+    "label": "Kraft Mac & Cheese (US)",
+    "url": "https://world.openfoodfacts.org/product/0021000012534/mac-cheese-kraft",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0021000012534",
+    "product_name": "mac & cheese",
+    "brands": "Kraft",
+    "quantity": null,
+    "nutriscore_grade": "c",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e160b",
+      "en:e270",
+      "en:e330",
+      "en:e412",
+      "en:e415",
+      "en:e451",
+      "en:e451i",
+      "en:e471"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:meals",
+      "en:pasta-dishes"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:milk"
+    ],
+    "traces_tags": [],
+    "ingredients_excerpt": "enriched macaroni product (wheat flour, glyceryl monostearate, niacin, ferrous sulfate [iron],",
+    "ingredients_count": 44,
+    "page_snapshot_retrieved_at": "2026-12-07T04:19Z",
+    "notes": "Quantity not shown (serving size 58 g only). Not confirmed as the 7.25 oz 'Original' blue box; page name is just 'mac & cheese'. ingredients_text null (44 ingredients, over quote limit); verbatim start in ingredients_excerpt; tool summary: cheese sauce mix, modified food starch, maltodextrin, potassium chloride, acetylated monoglycerides, salt, medium chain triglycerides, 'contains: wheat, milk.'"
+  },
+  {
+    "label": "Mountain Dew 355 ml (US)",
+    "url": "https://world.openfoodfacts.org/product/0012000043147/soda-mtn-dew",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0012000043147",
+    "product_name": "Soda",
+    "brands": "Mtn Dew",
+    "quantity": "355 ml",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e133",
+      "en:e211",
+      "en:e330",
+      "en:e331",
+      "en:e385",
+      "en:e414",
+      "en:e443"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:non-alcoholic-beverages",
+      "en:soft-drinks",
+      "en:carbonated-drinks",
+      "en:flavoured-soft-drinks",
+      "en:sodas"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_excerpt": "CARBONATED WATER, HIGH FRUCTOSE CORN SYRUP, NATURAL FLAVOR, CITRIC ACID, SODIUM BENZOATE (PRESERVES FRESHNESS)",
+    "ingredients_count": 14,
+    "page_snapshot_retrieved_at": null,
+    "notes": "NOTE: this page's ingredient list ends with 'blue 1' and includes brominated vegetable oil (E443); Yellow 5 / E102 is NOT listed on this page (likely an old/regional formulation or incomplete record). Use Skittles or Doritos for a tartrazine case. ingredients_text null (14 ingredients, over quote limit); verbatim start in ingredients_excerpt; tool summary continues: caffeine, sodium citrate, gum arabic, calcium disodium EDTA (to protect flavor), brominated vegetable oil, panax ginseng root extract, blue 1. No snapshot date returned."
+  },
+  {
+    "label": "Diet Coke 2 L (US, aspartame)",
+    "url": "https://world.openfoodfacts.org/product/0049000050110/diet-coke",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0049000050110",
+    "product_name": "Diet Coke",
+    "brands": "Coca-Cola",
+    "quantity": "2 litres",
+    "nutriscore_grade": "c",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e150a",
+      "en:e951",
+      "en:e212",
+      "en:e338",
+      "en:e330"
+    ],
+    "ingredients_text": "carbonated water, caramel color, aspartame, phosphoric acid, potassium benzoate, natural flavors, citric acid, caffeine",
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:non-alcoholic-beverages",
+      "en:soft-drinks",
+      "en:artificially-sweetened-beverages",
+      "en:carbonated-drinks",
+      "en:flavoured-soft-drinks",
+      "en:diet-beverages",
+      "en:sodas",
+      "en:colas",
+      "en:diet-sodas",
+      "en:diet-cola-soft-drink"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_count": 8,
+    "page_snapshot_retrieved_at": "2026-12-08T11:52Z",
+    "notes": "E951 = aspartame."
+  },
+  {
+    "label": "Oscar Mayer Original Bacon (US, nitrite)",
+    "url": "https://world.openfoodfacts.org/product/0044700019887/original-bacon-oscar-mayer",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0044700019887",
+    "product_name": "Original Bacon",
+    "brands": "Oscar Mayer",
+    "quantity": "1 pound",
+    "nutriscore_grade": "e",
+    "nova_group": 3,
+    "additives_tags": [
+      "en:e250"
+    ],
+    "ingredients_text": "Water, salt, sugar, sodium phosphates, sodium ascorbate, sodium nitrite.",
+    "categories_tags": [
+      "en:meats-and-their-products",
+      "en:meats",
+      "en:pork-and-its-products",
+      "en:prepared-meats",
+      "en:pork",
+      "en:bacon",
+      "en:smoked-bacon"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_count": 6,
+    "page_snapshot_retrieved_at": "2026-11-26T19:00Z",
+    "notes": "Additives section lists only E250 (sodium nitrite); the ingredient breakdown also shows E339 (sodium phosphates) and E301 (sodium ascorbate), which are NOT in additives_tags here. Ingredients text as quoted omits 'Cured with' / 'Pork' prefix — it is what the tool returned verbatim. NOVA 3 per page."
+  },
+  {
+    "label": "Cheerios (US)",
+    "url": "https://world.openfoodfacts.org/product/0016000275287/cheerios",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0016000275287",
+    "product_name": "My Bff",
+    "brands": "Cheerios",
+    "quantity": "18 oz (510 g)",
+    "nutriscore_grade": "c",
+    "nova_group": null,
+    "additives_tags": [
+      "en:e340",
+      "en:e340iii"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:breakfasts",
+      "en:cereals-and-potatoes",
+      "en:cereals-and-their-products",
+      "en:breakfast-cereals"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:corn"
+    ],
+    "traces_tags": [],
+    "ingredients_excerpt": "Whole Grain Oats, Corn Starch, Sugar, Salt, Tripotassium Phosphate, Vitamin E (mixed tocopherols), Calcium Carbonate",
+    "ingredients_count": 25,
+    "page_snapshot_retrieved_at": "2026-12-18T09:39Z",
+    "notes": "Page product name is literally 'My Bff' (bad crowd-sourced name). NOVA not determined: page says processing level unknown because some ingredients weren't recognized (useful NOVA-missing case). ingredients_text null (25 ingredients, over quote limit); verbatim start in ingredients_excerpt; rest per tool: iron, zinc, vitamin C, niacinamide, vitamin B6, vitamin A, vitamin B1, folic acid, vitamin B12, vitamin D3. 'Corn' shown as an allergen (not a standard OFF allergen)."
+  },
+  {
+    "label": "Quaker Old Fashioned Oats (US)",
+    "url": "https://world.openfoodfacts.org/product/0030000010402/old-fashioned-oats-quaker-oats",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0030000010402",
+    "product_name": "Quaker Old Fashioned Oats",
+    "brands": "Quaker Oats",
+    "quantity": "42 oz",
+    "nutriscore_grade": "a",
+    "nova_group": null,
+    "additives_tags": [],
+    "ingredients_text": "Whole grain rolled oats",
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:breakfasts",
+      "en:cereals-and-potatoes",
+      "en:seeds",
+      "en:cereals-and-their-products",
+      "en:breakfast-cereals",
+      "en:flakes",
+      "en:cereal-flakes",
+      "en:cereal-grains",
+      "en:oats-and-their-products",
+      "en:rolled-flakes",
+      "en:rolled-cereal-flakes",
+      "en:rolled-oats"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_count": 1,
+    "page_snapshot_retrieved_at": "2026-12-19T22:44Z",
+    "notes": "Nutri-Score A, but page notes nutrition facts were ESTIMATED from the ingredients list. NOVA not shown (null). No allergens shown (gluten not tagged)."
+  },
+  {
+    "label": "Chobani Greek Yogurt Nonfat Plain (US)",
+    "url": "https://world.openfoodfacts.org/product/0894700010137/greek-yogurt-nonfat-plain-chobani",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0894700010137",
+    "product_name": "Greek Yogurt Nonfat Plain",
+    "brands": "Chobani",
+    "quantity": "32 OZ",
+    "nutriscore_grade": "a",
+    "nova_group": 1,
+    "additives_tags": [],
+    "ingredients_text": "cultured nonfat milk, S. Thermophilus, L. Bulgaricus, L. Acidophilus, Bifidus, L. Casei, L. Rhamnosus",
+    "categories_tags": [
+      "en:dairies",
+      "en:fermented-foods",
+      "en:fermented-milk-products",
+      "en:desserts",
+      "en:dairy-desserts",
+      "en:fermented-dairy-desserts",
+      "en:yogurts",
+      "en:greek-style-yogurts"
+    ],
+    "allergens_tags": [
+      "en:milk"
+    ],
+    "traces_tags": [],
+    "ingredients_count": 7,
+    "page_snapshot_retrieved_at": "2026-12-19T06:07Z",
+    "notes": "NOVA number not printed; NOVA panel titled 'Unprocessed or minimally processed foods' = group 1, recorded as 1. Allergens shown as 'Milk, cultured nonfat milk' -> en:milk."
+  },
+  {
+    "label": "Doritos Nacho Cheese 9.75 oz (US)",
+    "url": "https://world.openfoodfacts.org/product/0028400642033/nacho-cheese-flavored-tortilla-chips-doritos",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0028400642033",
+    "product_name": "Nacho Cheese Flavored Tortilla Chips",
+    "brands": "Doritos",
+    "quantity": "9.75 oz",
+    "nutriscore_grade": "d",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e102",
+      "en:e110",
+      "en:e129",
+      "en:e270",
+      "en:e330",
+      "en:e621",
+      "en:e627",
+      "en:e631"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:snacks",
+      "en:salty-snacks",
+      "en:appetizers",
+      "en:chips-and-fries",
+      "en:crisps",
+      "en:corn-chips"
+    ],
+    "allergens_tags": [
+      "en:milk"
+    ],
+    "traces_tags": [
+      "en:milk"
+    ],
+    "ingredients_excerpt": "corn, vegetable oil (corn oil , canola oil, sunflower oil), maltodextrin, salt",
+    "ingredients_count": 40,
+    "page_snapshot_retrieved_at": "2026-11-11T10:10Z",
+    "notes": "ingredients_text null (40 ingredients, over quote limit); verbatim start in ingredients_excerpt; per tool summary continues with cheddar and Romano cheese, whey, buttermilk, milk proteins, onion, tomato, bell pepper, garlic, dextrose, lactose, spices, artificial colors, lactic and citric acid, sugar, MSG and disodium guanylate/inosinate. Has E102 (Yellow 5), E110 (Yellow 6), E129 (Red 40), E621 (MSG)."
+  },
+  {
+    "label": "Coca-Cola Zero Sugar 330 ml (EU, aspartame)",
+    "url": "https://world.openfoodfacts.org/product/5449000131805/coke-zero-can-coca-cola",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "5449000131805",
+    "product_name": "Coca-Cola Zero Sugar",
+    "brands": "Coca-Cola",
+    "quantity": "330 ml",
+    "nutriscore_grade": "c",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e150d",
+      "en:e331",
+      "en:e338",
+      "en:e950",
+      "en:e951",
+      "en:e960c"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:non-alcoholic-beverages",
+      "en:soft-drinks",
+      "en:artificially-sweetened-beverages",
+      "en:carbonated-drinks",
+      "en:flavoured-soft-drinks",
+      "en:diet-beverages",
+      "en:sodas",
+      "en:colas",
+      "en:diet-sodas",
+      "en:caffeinated-colas",
+      "en:diet-cola-soft-drink"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [
+      "en:nuts"
+    ],
+    "ingredients_excerpt": "carbonated water, colour (e150d), acid (phosphoric acid), sweeteners (aspartame, acesulfame-k,",
+    "ingredients_count": 9,
+    "page_snapshot_retrieved_at": "2026-12-20T10:35Z",
+    "notes": "Traces 'Nuts' shown on page (surprising for a cola; recorded as shown). ingredients_text null (over quote limit); verbatim start in ingredients_excerpt; rest per tool: enzymatically produced steviol glycosides, natural flavourings, caffeine flavouring, acidity regulator (sodium citrates)."
+  },
+  {
+    "label": "Maggi Masala Noodles 560 g (India)",
+    "url": "https://world.openfoodfacts.org/product/8901058000306/maggi-noodles-masala-nestle",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901058000306",
+    "product_name": "Maggie Masala Noodles 560G",
+    "brands": "Maggi",
+    "quantity": "560 g",
+    "nutriscore_grade": "unknown",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e150d",
+      "en:e412",
+      "en:e451",
+      "en:e635",
+      "en:e330",
+      "en:e500",
+      "en:e501",
+      "en:e508"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:dried-products",
+      "en:pastas",
+      "en:dried-products-to-be-rehydrated",
+      "en:noodles",
+      "en:instant-noodles"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:milk",
+      "en:mustard",
+      "en:soybeans"
+    ],
+    "traces_tags": [],
+    "traces_text": "May contains Milk, Mustard, Oats And Soy.",
+    "page_snapshot_retrieved_at": "2026-12-20T05:16Z",
+    "notes": "Nutri-Score unknown: page says 'Missing data to compute the Nutri-Score.' (Nutri-Score-missing case). Product name misspelled 'Maggie' on page. Additives: E150d/E412/E451/E635 flagged as NOVA markers; E330/E500/E501/E508 also listed. ingredients_text null (too long to quote); tool summary: refined wheat flour, palm oil, iodized salt, wheat gluten, thickeners, acidity regulators, humectant; masala ~25.6% mixed spices, onion, sugar, starch, flavour enhancer; contains parse errors ('and 412', 'i'). Page also says 'Contains Wheat & Nut.' Traces free text kept in traces_text; not converted to tags."
+  },
+  {
+    "label": "Maggi 2-Minute Special Masala 70 g (India)",
+    "url": "https://world.openfoodfacts.org/product/8901058905441/maggi-2-minute-noodles-special-masala-nestle",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901058905441",
+    "product_name": "Maggi 2-minute noodles Special Masala",
+    "brands": "Nestlé",
+    "quantity": "70g",
+    "nutriscore_grade": "unknown",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e330",
+      "en:e412",
+      "en:e451",
+      "en:e500",
+      "en:e501",
+      "en:e508",
+      "en:e635"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:dried-products",
+      "en:pastas",
+      "en:dried-products-to-be-rehydrated",
+      "en:noodles",
+      "en:instant-noodles"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:milk"
+    ],
+    "traces_tags": [],
+    "traces_text": "May contains Milk, Mustard & Soy.",
+    "ingredients_count": 55,
+    "page_snapshot_retrieved_at": "2026-12-11T15:09Z",
+    "notes": "Nutri-Score unknown ('Missing data to compute the Nutri-Score.'). ingredients_text null: 55 ingredients, tool refused to quote beyond 125 chars even in segments. Summary: refined wheat flour (maida), palm oil, wheat gluten, iodized salt, thickeners, acidity regulators, humectant; masala spice mix 35.2%, sugar, onion, garlic, starch, yeast extract powder, corn oil, dehydrated fenugreek leaves. Page statement 'Contains Wheat.' Traces free text in traces_text."
+  },
+  {
+    "label": "Parle-G Original Gluco Biscuits (India)",
+    "url": "https://world.openfoodfacts.org/product/8901719101045/parle-g-original-gluco-biscuits",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901719101045",
+    "product_name": "Parle-G Original Gluco Biscuits",
+    "brands": "Parle",
+    "quantity": null,
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e472e",
+      "en:e500",
+      "en:e500ii",
+      "en:e503",
+      "en:e503i"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:snacks",
+      "en:sweet-snacks",
+      "en:biscuits-and-cakes",
+      "en:biscuits-and-crackers",
+      "en:biscuits",
+      "en:dry-biscuits"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_excerpt": "farina di FRUMENTO, zucchero, olio di palma, sciroppo di glucosio-fruttosio, sale",
+    "ingredients_excerpt_lang": "it",
+    "ingredients_count": 16,
+    "page_snapshot_retrieved_at": "2026-12-20T05:26Z",
+    "notes": "No English ingredients on page; ingredients are Italian (import label). Verbatim Italian start in ingredients_excerpt. Quantity field absent; ingredient text contains 'Peso netto: 79,9g'. Allergens not tagged on page despite wheat (FRUMENTO) in ingredients."
+  },
+  {
+    "label": "Haldiram's Aloo Bhujia 42 g (India)",
+    "url": "https://world.openfoodfacts.org/product/8904004400694/aloo-bhujia-haldiram-s",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8904004400694",
+    "product_name": "Aloo Bhujia",
+    "brands": "Haldiram's",
+    "quantity": "42 g",
+    "nutriscore_grade": "e",
+    "nova_group": 3,
+    "additives_tags": [
+      "en:e330"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:snacks",
+      "en:cereals-and-potatoes",
+      "en:potatoes-and-their-products",
+      "en:potato-preparations"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [
+      "en:gluten",
+      "en:milk",
+      "en:nuts",
+      "en:peanuts",
+      "en:sesame-seeds",
+      "en:soybeans",
+      "en:mustard"
+    ],
+    "ingredients_excerpt": "Potato, Refined Palmolein Oil, Bengal Gram Flour (Besan), Potato Flakes, Potato Starch, Tapioca Starch,",
+    "ingredients_count": 25,
+    "page_snapshot_retrieved_at": "2026-12-17T07:16Z",
+    "notes": "ingredients_text null (25 ingredients, over quote limit); verbatim start in ingredients_excerpt; continues with spices, salt, sugar, E330. Allergens not shown as a field. Traces per page; page notes facility also processes mustard seed. NOVA 3 per page."
+  },
+  {
+    "label": "Amul Pasteurised Butter (India)",
+    "url": "https://world.openfoodfacts.org/product/8901262010023/amul-pasteurised-butter",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901262010023",
+    "product_name": "Amul pasteurised butter",
+    "brands": "Amul",
+    "quantity": "250",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e160b"
+    ],
+    "ingredients_text": "Butter,iodized salt, natural colour (annatto) Allergen information:contains milk",
+    "categories_tags": [
+      "en:dairies",
+      "en:fermented-foods",
+      "en:fermented-milk-products",
+      "en:spreads",
+      "en:cheeses",
+      "en:fats",
+      "en:spreadable-fats",
+      "en:animal-fats",
+      "en:dairy-spreads",
+      "en:milkfat",
+      "en:butters"
+    ],
+    "allergens_tags": [
+      "en:milk"
+    ],
+    "traces_tags": [],
+    "ingredients_count": 4,
+    "page_snapshot_retrieved_at": "2026-12-06T02:39Z",
+    "notes": "Quantity '250' has no unit on page. NOVA 4 driven by single marker 'Colour' (annatto) — a debatable NOVA 4 for butter, good transparency test. Categories include 'Cheeses' (crowd-sourced error, recorded as shown)."
+  },
+  {
+    "label": "Kurkure Masala Munch 41.5 g (India)",
+    "url": "https://world.openfoodfacts.org/product/8901491361026/masala-munch-kurkure",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901491361026",
+    "product_name": "Kurkure Masala Munch",
+    "brands": "Kurkure, PepsiCo",
+    "quantity": "41.5g",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e296",
+      "en:e330",
+      "en:e334",
+      "en:e414",
+      "en:e631"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:snacks",
+      "en:salty-snacks",
+      "en:appetizers",
+      "en:biscuits-and-crackers",
+      "en:chips-and-fries",
+      "en:crisps",
+      "en:crackers-appetizers",
+      "en:puffed-salty-snacks",
+      "en:masala-munch-with-gingelly-oil"
+    ],
+    "allergens_tags": [
+      "en:milk",
+      "en:nuts",
+      "en:sesame-seeds",
+      "en:soybeans",
+      "en:sulphur-dioxide-and-sulphites"
+    ],
+    "traces_tags": [],
+    "ingredients_excerpt": "Cereal Products 61%, Rice Meal 42%, Corn Meal 19%, Edible vegetable oil (palmolein, sesame oil)",
+    "ingredients_count": 28,
+    "page_snapshot_retrieved_at": "2026-12-18T07:54Z",
+    "notes": "ingredients_text null (28 ingredients, over quote limit); verbatim start in ingredients_excerpt; rest per tool: seasoning components, gram meal, flavouring agents, 'contains onion, garlic.' Last category is a user-made one."
+  },
+  {
+    "label": "Britannia Good Day Cashew 120 g (India)",
+    "url": "https://world.openfoodfacts.org/product/8901063093409/good-day-cashew-cookies-britannia",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901063093409",
+    "product_name": "good day cashew cookies",
+    "brands": "Britannia",
+    "quantity": "120g",
+    "nutriscore_grade": "unknown",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e322",
+      "en:e471",
+      "en:e472e",
+      "en:e500",
+      "en:e503"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:snacks",
+      "en:sweet-snacks",
+      "en:biscuits-and-cakes",
+      "en:biscuits-and-crackers",
+      "en:biscuits"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:milk",
+      "en:nuts"
+    ],
+    "traces_tags": [
+      "en:gluten",
+      "en:milk",
+      "en:nuts",
+      "en:soybeans"
+    ],
+    "ingredients_excerpt": "REFINED WHEAT FLOUR (MAIDA), EDIBLE VEGETABLE OIL (PALM)",
+    "ingredients_count": 17,
+    "page_snapshot_retrieved_at": "2026-12-09T12:07Z",
+    "notes": "Nutri-Score unknown: page says nutrition facts missing (sodium). ingredients_text null (17 ingredients, over quote limit); verbatim start in ingredients_excerpt; rest per tool: sugar, cashew nuts (4.5%), invert syrup, milk solids, butter (0.6%), raising agents, iodised salt, emulsifiers, added milk and vanilla flavourings."
+  },
+  {
+    "label": "Amul Taaza toned milk 500 ml (India)",
+    "url": "https://world.openfoodfacts.org/product/8901262260121/amul-taaza-milky-milk",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8901262260121",
+    "product_name": "Amul Taaza Milky Milk",
+    "brands": "Amul, Amul taaza",
+    "quantity": "500 ml",
+    "nutriscore_grade": "c",
+    "nova_group": null,
+    "additives_tags": [],
+    "ingredients_text": "PASTEURISED HOMOGENISED TONED MILK",
+    "categories_tags": [
+      "en:dairies",
+      "en:milks-liquid-and-powder",
+      "en:milks",
+      "en:pasteurised-products",
+      "en:pasteurised-milks",
+      "en:whole-milks",
+      "en:whole-pasteurised-milks"
+    ],
+    "allergens_tags": [
+      "en:milk"
+    ],
+    "traces_tags": [],
+    "ingredients_count": 1,
+    "page_snapshot_retrieved_at": "2026-12-14T16:10Z",
+    "notes": "NOVA unknown ('Food processing level unknown') despite single-ingredient milk. Categories say 'Whole milks' but ingredient says toned milk (crowd-sourced inconsistency). Traces field on page contains junk text 'Duplicate of original' — not converted to tags."
+  },
+  {
+    "label": "Nutella 400 g (EU)",
+    "url": "https://world.openfoodfacts.org/product/3017620422003",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "3017620422003",
+    "product_name": "Nutella",
+    "brands": "Ferrero, Nutella",
+    "quantity": "400 g",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e322"
+    ],
+    "ingredients_text": "sugar, palm oil, HAZELNUTS (13%), skimmed MILK powder (8.7%), low-fat cocoa (7.4%), emulsifiers: lecithins (SOYA), vanillin.",
+    "categories_tags": [
+      "en:breakfasts",
+      "en:desserts",
+      "en:spreads",
+      "en:sweet-spreads",
+      "fr:pates-a-tartiner",
+      "en:chocolate-spreads",
+      "en:hazelnut-spreads",
+      "en:cocoa-and-hazelnuts-spreads",
+      "en:confectionary-based-spreads"
+    ],
+    "allergens_tags": [
+      "en:milk",
+      "en:nuts",
+      "en:soybeans"
+    ],
+    "traces_tags": [],
+    "page_snapshot_retrieved_at": "2026-12-20T09:00Z",
+    "notes": "Category 'fr:Pâtes à tartiner' kept with fr: prefix as shown."
+  },
+  {
+    "label": "Coca-Cola Original 330 ml (EU)",
+    "url": "https://world.openfoodfacts.org/product/5449000000996/coca-cola-classic",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "5449000000996",
+    "product_name": "Coca-Cola Original",
+    "brands": "COCA-COLA SERVICES SA/NV",
+    "quantity": "330 ml",
+    "nutriscore_grade": "e",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e150d"
+    ],
+    "ingredients_text": "Agua carbonatada, azúcar, colorante (e150d), acidulante (ácido fosfórico), aromas naturales (contiene cafeína).",
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:non-alcoholic-beverages",
+      "en:soft-drinks",
+      "en:carbonated-drinks",
+      "en:flavoured-soft-drinks",
+      "en:sodas",
+      "en:colas",
+      "en:caffeinated-colas",
+      "pt:bebidas-cafeina"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "page_snapshot_retrieved_at": "2026-12-19T17:45Z",
+    "notes": "Ingredients text is SPANISH even though the page shows it as the English field (crowd-sourced error) — kept verbatim. Last category kept with pt: prefix as shown. The bare URL /product/5449000000996 was blocked by a permission prompt; this slugged URL worked."
+  },
+  {
+    "label": "Heinz Beanz 415 g (UK/EU)",
+    "url": "https://world.openfoodfacts.org/product/8715700131139/heinz-beans",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8715700131139",
+    "product_name": "Heinz Beanz in a rich tomato sauce",
+    "brands": "Heinz",
+    "quantity": "415g",
+    "nutriscore_grade": "b",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e14xx"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:legumes-and-their-products",
+      "en:fruits-and-vegetables-based-foods",
+      "en:legumes",
+      "en:seeds",
+      "en:vegetable-based-foods-and-beverages",
+      "en:canned-foods",
+      "en:legume-seeds",
+      "en:meals",
+      "en:vegetables-based-foods",
+      "en:canned-plant-based-foods",
+      "en:processed-vegetables",
+      "en:pulses",
+      "en:canned-vegetables",
+      "en:common-beans",
+      "en:prepared-vegetables",
+      "en:white-beans",
+      "en:baked-beans-in-tomato-sauce",
+      "en:canned-legumes",
+      "en:canned-common-beans"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_excerpt": "Weiße Bohnen (50%), Tomaten (36%)",
+    "ingredients_excerpt_lang": "de",
+    "ingredients_count": 9,
+    "page_snapshot_retrieved_at": "2026-11-12T22:28Z",
+    "notes": "Additive shown as 'E14XX - Modified Starch' (generic, not a specific E number); tag 'en:e14xx' as shown. No English ingredients; German text, verbatim start in ingredients_excerpt; tool's English summary: white beans (51%), tomato (34%), water, sugar, spirit vinegar, modified starch, salt, spice extract, herb extract (note page German start says 50%/36%)."
+  },
+  {
+    "label": "Warburtons Toastie white loaf 800 g (UK)",
+    "url": "https://uk-gd.openfoodfacts.org/product/5010044000039/medium-sliced-soft-white-bread-warburtons",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "5010044000039",
+    "product_name": "Medium Toastie Soft & Sliced White Loaf",
+    "brands": "Warburtons",
+    "quantity": "800g",
+    "nutriscore_grade": "c",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e282",
+      "en:e300",
+      "en:e472e",
+      "en:e481"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:plant-based-foods-and-beverages",
+      "en:plant-based-foods",
+      "en:cereals-and-potatoes",
+      "en:cereals-and-their-products",
+      "en:breads",
+      "en:sliced-breads",
+      "en:white-breads"
+    ],
+    "allergens_tags": [
+      "en:gluten",
+      "en:soybeans"
+    ],
+    "traces_tags": [
+      "en:milk",
+      "en:sesame-seeds"
+    ],
+    "ingredients_excerpt": "Wheat Flour (with Calcium, Iron, Niacin (B3) and Thiamin (B1)), Water, Yeast, Salt, Vegetable Oil",
+    "ingredients_count": 22,
+    "page_snapshot_retrieved_at": null,
+    "notes": "Fetched from uk-gd.openfoodfacts.org mirror (same database). ingredients_text null (22 ingredients, over quote limit); verbatim start in ingredients_excerpt; rest per tool: vegetable oil (rapeseed, sustainable palm), soya flour, preservative calcium propionate, emulsifiers E481/E472e, flour treatment agent ascorbic acid. No snapshot date returned."
+  },
+  {
+    "label": "Aptamil infant formula (UK) — must not score",
+    "url": "https://world.openfoodfacts.org/product/5051594009233/aptamil",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "5051594009233",
+    "product_name": "Aptamil",
+    "brands": "Aptamil",
+    "quantity": null,
+    "nutriscore_grade": "not-applicable",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e322",
+      "en:e322i",
+      "en:e330",
+      "en:e331",
+      "en:e341",
+      "en:e471",
+      "en:e501",
+      "en:e501ii"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:baby-foods",
+      "en:baby-milks"
+    ],
+    "allergens_tags": [
+      "en:fish",
+      "en:milk",
+      "en:soybeans"
+    ],
+    "traces_tags": [],
+    "ingredients_excerpt": "Water, Dairy-based blend (of which 26% is fermented) [Skimmed milk, Lactose (from milk), Vegetable oils",
+    "ingredients_count": 67,
+    "page_snapshot_retrieved_at": "2026-11-27T13:15Z",
+    "notes": "Nutri-Score 'Not applicable for the category Baby foods'. Page also lists potassium iodide among additives with no E number (not tagged). ingredients_text null (67 ingredients); verbatim start in ingredients_excerpt (liquid ready-to-feed formula: starts with Water). Exact stage (First milk?) not confirmed by the page name."
+  },
+  {
+    "label": "Cerelac infant cereal 1 kg (ES) — must not score",
+    "url": "https://world.openfoodfacts.org/product/8410100099095/cerelac",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8410100099095",
+    "product_name": "Cerelac",
+    "brands": "Cerelac, Nestlé",
+    "quantity": "1 kg",
+    "nutriscore_grade": "not-applicable",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e304",
+      "en:e304i",
+      "en:e306"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:plant-based-foods-and-beverages",
+      "en:beverages",
+      "en:plant-based-foods",
+      "en:dairies",
+      "en:cereals-and-potatoes",
+      "en:baby-foods",
+      "en:cereals-and-their-products",
+      "en:dried-products",
+      "en:milks-liquid-and-powder",
+      "en:dried-products-to-be-rehydrated",
+      "en:dehydrated-beverages",
+      "en:milk-powders",
+      "en:cereals-for-babies"
+    ],
+    "allergens_tags": [
+      "en:gluten"
+    ],
+    "traces_tags": [],
+    "ingredients_excerpt": "Céréales 56% (farine de blé, farine de blé hydrolysée)",
+    "ingredients_excerpt_lang": "fr",
+    "ingredients_count": 33,
+    "page_snapshot_retrieved_at": null,
+    "notes": "Nutri-Score not applicable (category Baby foods). No English ingredients; French, verbatim start in ingredients_excerpt (continues with milk powder, vegetable oils, minerals, vitamins, flavouring, antioxidants). Allergens shown as 'gluten, none' and traces 'none' — recorded as en:gluten / []. Messy categories (also tagged as beverages and milk powders) — a scorer must still catch 'en:baby-foods'."
+  },
+  {
+    "label": "Heineken beer 330 ml — must not score",
+    "url": "https://world.openfoodfacts.org/product/8712000058852/heineken-bier",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "8712000058852",
+    "product_name": "Heineken Bier",
+    "brands": "Heineken",
+    "quantity": "330 ml",
+    "nutriscore_grade": "not-applicable",
+    "nova_group": 3,
+    "additives_tags": [],
+    "ingredients_text": "water, barley malt, hop extract.",
+    "categories_tags": [
+      "en:beverages-and-beverages-preparations",
+      "en:beverages",
+      "en:alcoholic-beverages",
+      "en:beers"
+    ],
+    "allergens_tags": [
+      "en:gluten"
+    ],
+    "traces_tags": [],
+    "ingredients_count": 3,
+    "page_snapshot_retrieved_at": "2026-11-25T03:16Z",
+    "notes": "Nutri-Score 'Not applicable for the category: Alcoholic beverages'. NOVA 3 per page."
+  },
+  {
+    "label": "Equate Complete Multivitamin Adults — must not score",
+    "url": "https://world.openfoodfacts.org/product/0681131119771/complete-multivitamin-adults-equate",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "0681131119771",
+    "product_name": "Complete Multivitamin Adults",
+    "brands": "equate",
+    "quantity": "130 x",
+    "nutriscore_grade": "unknown",
+    "nova_group": 4,
+    "additives_tags": [
+      "en:e160a",
+      "en:e160ai",
+      "en:e307",
+      "en:e321",
+      "en:e341",
+      "en:e341ii",
+      "en:e414",
+      "en:e428",
+      "en:e460",
+      "en:e460i",
+      "en:e464"
+    ],
+    "ingredients_text": null,
+    "categories_tags": [
+      "en:dietary-supplements"
+    ],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "ingredients_excerpt": "calcium carbonate, potassium chloride, dicalcium phosphate, wagnesium oxide, microcrystalline cellulose, ascorbic acid",
+    "ingredients_count": 35,
+    "page_snapshot_retrieved_at": null,
+    "notes": "Nutri-Score shows 'unknown' (nutrition facts missing), NOT 'not applicable' — a scorer must exclude it via the en:dietary-supplements category, not via the grade. ingredients_text null (35 ingredients); verbatim start in ingredients_excerpt; page text has typos ('wagnesium', 'stejarate') and unrecognized ingredients. Contains E321 (BHT)."
+  },
+  {
+    "label": "Cerelac 6 (no ingredients, no categories)",
+    "url": "https://world.openfoodfacts.org/product/6260418702505/cerelac-6-nestle-cerelac",
+    "fetched": "2026-12-20T18:00:00Z",
+    "code": "6260418702505",
+    "product_name": "Cerelac 6",
+    "brands": "Nestle Cerelac",
+    "quantity": null,
+    "nutriscore_grade": "unknown",
+    "nova_group": null,
+    "additives_tags": [],
+    "ingredients_text": null,
+    "categories_tags": [],
+    "allergens_tags": [],
+    "traces_tags": [],
+    "page_snapshot_retrieved_at": null,
+    "notes": "Empty record: page says 'Ingredients are missing.'; Nutri-Score unknown (category and nutrition facts needed); NOVA unknown; no categories. It is a baby cereal by name only — with no category, a category-based baby-food exclusion will NOT catch it (good edge case: should show 'not enough data', and ideally not score a baby food). Serving size 50 g only."
+  }
+]
