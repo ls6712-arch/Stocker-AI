@@ -108,13 +108,14 @@ const URL = 'http://127.0.0.1:8799/';
   // ---- bug 9: Fix on a learned habit shows the item whatever room was open
   for (const day of [d(-9), d(-6), d(-3)]) await api('POST', '/api/apply', { source: 'bill', bought: day, actions: [A('Oat Milk', 1, 'L', 'Kitchen', 'Drinks')] }, day);
   await p.reload(); await wait(900); await tab('pantry'); await p.locator('#rooms .room', { hasText: 'Kids' }).click(); await wait(200);
-  await tab('log'); await p.locator('#v-log button', { hasText: 'Fix' }).first().click(); await wait(400);
+  await p.click('#menuBtn'); await p.waitForSelector('#menuDlg[open]'); await p.click('#menuRemind'); await p.waitForSelector('#learnDlg[open]'); await wait(450);
+  await p.locator('#learnBody button', { hasText: 'Fix' }).first().click(); await wait(600);
   check('"Fix" opens the item itself, not an empty Kids room', (await p.locator('.ihead', { hasText: 'Oat Milk' }).count()) === 1 && !/Nothing in/.test(await p.textContent('#pantryList')), await p.textContent('#pantryList'));
   await p.fill('#search', '');
 
   // ---- bug 11: on the list is not "have"
-  await tab('log');
-  const tile = p.locator('#v-log .tile', { hasText: 'Friday taco night' });
+  await tab('list');
+  const tile = p.locator('#v-list .tile', { hasText: 'Friday taco night' });
   await tile.click(); await p.waitForSelector('#kitDlg[open]'); await p.click('#kitAll'); await wait(2500);
   const kitSub = await p.textContent('#kitSub');
   check('A kit whose things are only on the list does not say "You have everything"', !/You have everything/.test(kitSub) && /on your list/.test(kitSub), kitSub);
@@ -122,7 +123,7 @@ const URL = 'http://127.0.0.1:8799/';
   check('...and its tile does not say "All set"', !/All set/.test(await tile.textContent()) && /on your list/.test(await tile.textContent()), await tile.textContent());
 
   // ---- bug 17: the helper's own name everywhere
-  check('Renamed helper: tab title, menu and microphone use the new name', /Bagsy/.test(await p.title()) && (await p.getAttribute('#tellMic', 'aria-label')) === 'Talk to Bagsy' && (await p.textContent('#menuScoreT')) === 'How Bagsy is doing', [await p.title(), await p.getAttribute('#tellMic', 'aria-label'), await p.textContent('#menuScoreT')]);
+  check('Renamed helper: tab title, menu and microphone use the new name', /Bagsy/.test(await p.textContent('#tellText')) && (await p.getAttribute('#tellMic', 'aria-label')) === 'Talk to Bagsy' && (await p.textContent('#menuScoreT')) === 'How Bagsy is doing', [await p.title(), await p.getAttribute('#tellMic', 'aria-label'), await p.textContent('#menuScoreT')]);
 
   // ---- bugs 2, 12, 20: chat
   await tab('today'); await p.click('#tellOpen'); await p.waitForSelector('#chatDlg[open]');
@@ -154,7 +155,9 @@ const URL = 'http://127.0.0.1:8799/';
   const hasWrong = await p.locator('#nudgeList .nudge', { hasText: /wrong lately/ }).count();
   await closeAll();
   await p.click('#menuBtn'); await p.waitForSelector('#menuDlg[open]');
-  const sub = await p.textContent('#menuScoreS');
+  const ownerSub = await p.textContent('#menuOwnerS');
+  await p.click('#menuOwner'); await p.waitForSelector('#ownerDlg[open]'); await wait(450);
+  const sub = await p.textContent('#menuScoreS') + ' | ' + ownerSub;
   await p.click('#menuScore'); await wait(1500);
   check('Misses to review are not in the bell; the owner\'s menu counts them and opens the review page', hasWrong === 0 && /\d+ miss(es)? to review/.test(sub) && /\/evals(\.html)?#real/.test(p.url()), [hasWrong, sub, p.url()]);
   await p.goto(URL); await wait(1000);

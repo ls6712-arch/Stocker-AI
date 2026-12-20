@@ -28,28 +28,41 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   await p.goto(URL); await p.fill('#who', 'Sush'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await p.waitForSelector('#helloDlg[open]', { timeout: 8000 });
   await p.click('#helloSkip'); await p.waitForTimeout(450);
 
-  // off by default: a scan shows no score
+  // on by default: the first scan already shows its score, with no setup
   await scanCode('8901000001115');
-  check('a scan works with scores off', await p.locator('.need h3').count() > 0, await p.locator('#v-today').innerText());
-  check('opposite: with scores off, no score is shown', (await p.locator('.scorenum').count()) === 0);
-  check('the additives are named in plain words, scores on or off', (await p.locator('.need .score summary', { hasText: 'in plain words' }).count()) === 1);
+  check('a scan works on a brand-new home', await p.locator('.need h3').count() > 0, await p.locator('#v-today').innerText());
+  check('scores are on by default: the first scan shows its score', (await p.locator('.need .scorenum').count()) === 1 && /21\s*of 100/.test(await p.locator('.need .scorenum').innerText()), await p.locator('#v-today').innerText());
+  check('the additives are named in plain words', (await p.locator('.need .score summary', { hasText: 'in plain words' }).count()) === 1);
 
   await scanCode('8901000007773');
   const said = await p.locator('.need .score', { hasText: 'What the pack says' }).innerText().catch(() => '');
   check('a "multigrain" pack with maida first shows both sides', /multigrain/i.test(said) && /maida/i.test(said) && /most to least/i.test(said), said);
   check('opposite: no word that accuses', !/\b(false|fake|misleading|lie)\b/i.test(said), said);
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/pack-claims.png' : '/dev/null' }).catch(() => {});
-  // turn them on
+
+  // one switch turns them off
   await p.click('#menuBtn'); await p.waitForTimeout(450); await p.click('#menuEdit'); await p.waitForSelector('#profDlg[open]', { timeout: 8000 });
   const chip = p.locator('#profScores .chip');
-  check('the household sheet offers health scores, off', (await chip.count()) === 1 && (await chip.getAttribute('aria-pressed')) === 'false', await chip.count());
+  check('the household sheet shows health scores as on', (await chip.count()) === 1 && (await chip.getAttribute('aria-pressed')) === 'true', await chip.count());
   await p.locator('#profHome button').first().click();
   await p.locator('#profAll .chip', { hasText: 'Peanuts' }).first().click();
   await chip.click();
-  check('tapping turns it on', (await chip.getAttribute('aria-pressed')) === 'true');
+  check('one tap turns them off', (await chip.getAttribute('aria-pressed')) === 'false');
   await p.click('#profSave'); await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(1200);
   const prof = await p.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).profile);
-  check('kept after a reload', prof && prof.scores === true, JSON.stringify(prof && prof.scores));
+  check('kept after a reload', prof && prof.scores === false, JSON.stringify(prof && prof.scores));
+  await scanCode('8901000002228');
+  check('opposite: turned off, a scan shows no score', (await p.locator('.need .scorenum').count()) === 0);
+
+  // the Food tab says they are off and turns them back on in one tap
+  await p.evaluate(() => { location.hash = 'log'; }); await p.waitForTimeout(700);
+  check('the Food tab says scores are off', /Scores are off/.test(await p.locator('#v-log').innerText()), await p.locator('#v-log').innerText());
+  await p.locator('#v-log button', { hasText: 'Turn on health scores' }).click(); await p.waitForTimeout(1200);
+  const prof2 = await p.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).profile);
+  check('one tap there turns them on again', prof2 && prof2.scores === true, JSON.stringify(prof2 && prof2.scores));
+  check('and the Food tab lists what was scanned, lowest first', /Scanned at home/.test(await p.locator('#v-log').innerText()) && (await p.locator('#v-log .scorepill').first().innerText()) === '21', await p.locator('#v-log').innerText());
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/food-tab.png' : '/dev/null' }).catch(() => {});
+  await p.evaluate(() => { location.hash = 'today'; }); await p.waitForTimeout(500);
 
   // a scan now shows the score with its parts
   await scanCode('8901000002228');
@@ -86,10 +99,10 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
 
   // the week's basket on Today, once three things count
   await post('/__sql', { sql: "INSERT INTO items (id, name, name_key, qty, unit, category, area, added) VALUES ('s1', 'Spinach', 'spinach', 1, 'pcs', 'Produce', 'Kitchen', '2026-12-18')" });
-  await post('/__sql', { sql: "INSERT INTO purchases (name_key, bought, qty, unit) VALUES ('spinach', date('now'), 1, 'pcs')" });
+  await post('/__sql', { sql: "INSERT INTO purchases (name_key, bought, qty, unit) VALUES ('spinach', date('now', '-1 day'), 1, 'pcs')" });
   await p.evaluate(() => { location.hash = 'today'; }); await p.reload(); await p.waitForTimeout(1200);
   const card = p.locator('.card', { hasText: 'Your last 7 days of food' });
-  check('Today shows the last 7 days once three things count', (await card.count()) === 1 && /average health score of \d+ of 100/.test(await card.innerText()) && /1 fresh fruit/.test(await card.innerText()), await p.locator('#v-today').innerText());
+  check('Today shows the last 7 days once three things count', (await card.count()) === 1 && /average health score of \d+ of 100/.test(await card.innerText()) && /1 fresh fruit/.test(await card.innerText()), await card.innerText());
   check('the lower ones are listed with better options', /Choco Crunch Cereal/.test(await card.innerText()) && (await card.locator('button', { hasText: 'Better options' }).count()) >= 1, await card.innerText());
   check('no sideways scroll on Today', await noScroll());
 

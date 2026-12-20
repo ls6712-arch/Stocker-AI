@@ -455,7 +455,22 @@
     if(adds.length){var d=el('details','fold'),sm=el('summary','',adds.length===1?'1 additive, in plain words':adds.length+' additives, in plain words');d.append(sm);var al=el('ul','parts');
       adds.forEach(function(a){var li=el('li');li.append(el('span','k',a.ins),el('span','v',a.name?cap(a.name)+(a.role?', '+a.role:''):'Not in my list yet'));al.append(li)});d.append(al);box.append(d)}
     return box}
-  function basketCard(v){if(!(profile&&profile.scores&&basket&&basket.show))return;
+  /* the first run: three short cards on Today that show what Stocker does, in place, never in the way. Skippable, shown once. */
+  var tourAt=0;
+  function tourDone(){try{return localStorage.getItem('stocker.tour')==='1'}catch(e){return false}}
+  function tourCard(v){if(tourDone())return;
+    var STEPS=[['Snap a receipt or an order','Everything on it goes in at home. No typing, and Undo on anything I get wrong.','M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
+      ['Scan a pack','A health score out of 100, what the pack claims against what is in it, and a check against everyone\u2019s allergies.','M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12'],
+      ['It keeps itself up to date','When something runs out it goes on your list. I remind you the day before, once a day at most.','M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0']];
+    var st=STEPS[tourAt],c=el('div','card tour'),top=el('div','row'),ic=el('span','ico');ic.style.setProperty('--h','165');ic.append(icon(st[2]));
+    var g=el('div','grow');g.append(el('p','kicker','How Stocker works \u00b7 '+(tourAt+1)+' of 3'),el('h3','',st[0]));top.append(ic,g);c.append(top,el('p','sub',st[1]));c.setAttribute('aria-live','polite');
+    var dots=el('div','dots');STEPS.forEach(function(x,i){dots.append(el('i',i===tourAt?'on':''))});
+    var acts=el('div','acts tourgo'),skip=el('button','link','Skip'),next=el('button','btn primary',tourAt<2?'Next':'Got it');skip.type=next.type='button';
+    var end=function(){try{localStorage.setItem('stocker.tour','1')}catch(e){}renderToday()};
+    skip.onclick=end;next.onclick=function(){if(tourAt<2){tourAt++;renderToday()}else end()};
+    acts.append(dots,skip,next);c.append(acts);v.append(c)}
+  function scoresOn(){return !profile||profile.scores!==false}
+  function basketCard(v){if(!(scoresOn()&&basket&&basket.show))return;
     var c=el('div','card');c.append(el('h3','','Your last 7 days of food'));
     c.append(el('p','sub',basket.scored+(basket.scored===1?' scanned food had':' scanned foods had')+' an average health score of '+basket.avg+' of 100.'+(basket.fresh?' Plus '+basket.fresh+' fresh fruit and vegetables.':'')+(basket.unscored?' '+basket.unscored+' more had no score.':'')));
     if(basket.lower.length){var ul=el('ul','list');basket.lower.forEach(function(x){var li=el('li','row'),g=el('div','grow');g.append(el('div','name',x.name),el('div','sub','Health score '+x.score+' of 100'));li.append(g);if(x.code)li.append(btn('mini','Better options',function(){return openBetter(x.code,x.name)}));ul.append(li)});c.append(ul)}
@@ -473,6 +488,7 @@
     if(window.Tote&&!$('chatDlg').open){Tote.onTap=openChat;Tote.mood(!items.length?'happy':use.some(function(i){return expiry(i).d<=0})||buy.some(function(i){return i.essential&&i.qty<=0})?'alert':'happy');Tote.mount(th,112,buddy()+', your helper. Tap to talk.')}
     v.append(hero);
     doneCard(v);
+    tourCard(v);
     if(handoff){var hc=el('div','card'),ha=el('div','acts'),hs=el('label','btn primary filebtn','Scan the order'),hi=el('input'),hn=btn('btn','Not now',async function(){handoff=null;renderToday();try{await api('/api/handoff',{method:'DELETE'})}catch(er){}});
       hi.type='file';hi.accept='image/*';hi.setAttribute('aria-label','Pick a screenshot of your '+handoff.store+' order');hs.append(hi);hs.style.flex=hn.style.flex='1';
       hi.addEventListener('change',function(){var f=hi.files&&hi.files[0];hi.value='';if(!f)return;scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order')});
@@ -510,7 +526,7 @@
     if(it.frozen)sub.append(el('span','pill plain','Frozen'));
     if(it.essential)sub.append(el('span','pill plain','Essential'));
     if(it.owner)sub.append(el('span','pill plain',it.owner+"'s"));
-    if(it.health&&profile&&profile.scores)sub.append(el('span','pill plain','Score '+it.health.score));
+    if(it.health&&scoresOn())sub.append(el('span','pill plain','Score '+it.health.score));
     g.append(el('span','name',fullName(it)),sub);
     head.append(iconFor(it),g,el('span','q',amt(it)),icon('M6 9l6 6 6-6'));
     if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.onclick=function(){open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null};wrap.append(head);
@@ -520,7 +536,7 @@
     var step=it.qty>=100?50:(it.unit==='kg'||it.unit==='L'||it.unit==='lb')?0.5:1;
     minus.onclick=function(){setQty(it,Math.max(0,it.qty-step))};plus.onclick=function(){setQty(it,it.qty+step)};
     q2.append(minus,el('span','',it.qty<=0?'0':amount(it.qty,it.unit)),plus);panel.append(q2);
-    if(it.health&&profile&&profile.scores){panel.append(scoreBlock(it.health,false));var ipb=packBlock(it.health.claims,it.health.additives);if(ipb)panel.append(ipb)}
+    if(it.health&&scoresOn()){panel.append(scoreBlock(it.health,false));var ipb=packBlock(it.health.claims,it.health.additives);if(ipb)panel.append(ipb)}
     var acts=el('div','acts'),outB=el('button','mini','Ran out'),essB=el('button','mini',it.essential?'Essential':'Make essential');
     outB.type=essB.type='button';outB.disabled=it.qty<=0;essB.setAttribute('aria-pressed',it.essential?'true':'false');
     outB.onclick=async function(){try{var u=await useUp(it,true);toast(it.name+' is on your shopping list.','Undo',u)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -688,6 +704,7 @@
         r.append(catIcon(x.kind||'Other'),g,tick('Mark '+x.text+' as bought',async function(){try{await api('/api/extras/'+x.id,{method:'DELETE'});await refresh();toast('Ticked off '+x.text+'.','Undo',putBack(x.text))}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}}));ce.append(r)});
       v.append(se)}
     if(count)v.append(el('p','sub','Tick something when you buy it. Tap its name to change or remove it. Tracked items are restocked at home.'));
+    starterCard(v);kitsSection(v);
   }
   /* one row of the list: rename it, change how many, or take it off. Every change can be undone. */
   function putBack(text){return async function(){try{await api('/api/extras',{method:'POST',body:JSON.stringify({text:text.replace(/ \u00d7\d+$/,''),whole:true})});var n=Number((text.match(/ \u00d7(\d+)$/)||[])[1]||1);
@@ -786,15 +803,52 @@
     }
     draw();$('kitDlg').showModal();
   }
+  /* Food: what the household's food adds up to, from the scans and receipts it already gave. Health scores, what packs say,
+     better options, and this month's money and waste. Everything here comes from the home's own data and the label data. */
   function renderLog(){
     var v=$('v-log');v.textContent='';
-    var ps=pers().map(function(k){return ALIAS[k]||k}),mine=function(k){if(k.solo&&profile&&profile.kids>0)return false;return k.p.some(function(x){return ps.indexOf(x)>-1})},kits=KITS.filter(function(k){return kitItems(k).length>=3&&(!k.p.length||!ps.length||mine(k)||ps.indexOf('other')>-1)})
-      .sort(function(a,b){return mine(b)-mine(a)});
+    var scored=items.filter(function(i){return i.health&&typeof i.health.score==='number'}).sort(function(a,b){return a.health.score-b.health.score});
+    var top=el('div','card hero2');
+    if(!scoresOn()){
+      top.append(el('p','kicker','Health scores'),el('h2','','Scores are off'),el('p','sub','Turn them on to see a score out of 100 for each food you scan, what it rests on, and better options on the same shelf.'));
+      top.append(btn('btn primary block','Turn on health scores',async function(){try{var p=JSON.parse(JSON.stringify(profile||{}));p.scores=true;var r=await api('/api/profile',{method:'POST',body:JSON.stringify(p)});profile=r.profile;await refresh();toast('Health scores are on.')}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}}));
+      v.append(top);
+    } else if(basket&&basket.show){
+      var row=el('div','bigscore'),num=el('div','scorenum big'),g=el('div');num.append(el('b','',String(basket.avg)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Average health score '+basket.avg+' of 100');
+      g.append(el('p','kicker','Your last 7 days'),el('h2','','Average health score'),el('p','sub',basket.scored+(basket.scored===1?' scanned food':' scanned foods')));row.append(num,g);top.append(row);
+      var fx=el('div','stats');[[basket.scored,'scored'],[basket.fresh,'fresh fruit and veg'],[basket.unscored,'no score']].forEach(function(x){var d=el('div');d.append(el('b','',String(x[0])),el('span','',x[1]));fx.append(d)});top.append(fx);
+      v.append(top);
+    } else {
+      top.append(el('p','kicker','Health scores'),el('h2','','Scan a pack to see its score'),el('p','sub','A score out of 100 from the label: nutrition, how processed it is, and additives with an official warning. Plus what the pack claims against what is in it.'));
+      top.append(btn('btn primary block','Scan a barcode',function(){$('capCode').click()}));
+      v.append(top);
+    }
+    if(scoresOn()&&scored.length){
+      var s1=el('div','sec'),c1=el('div','card tight');s1.append(el('h2','','Scanned at home'),el('p','sub','Lowest first. Tap one to see what its score rests on.'));
+      scored.slice(0,12).forEach(function(it){var r=el('div','row'),g=el('button','grow rowbtn');g.type='button';r.style.minHeight='64px';
+        g.append(el('div','name',it.name),el('div','sub','Nutri-Score '+String(it.health.grade||'').toUpperCase()+(it.health.nova?' \u00b7 NOVA '+it.health.nova:'')+(it.health.claims&&it.health.claims.length?' \u00b7 '+it.health.claims.length+(it.health.claims.length===1?' pack claim to read':' pack claims to read'):'')));
+        g.onclick=function(){showItem(it)};var pill=el('span','scorepill',String(it.health.score));pill.setAttribute('aria-label','Health score '+it.health.score+' of 100');
+        r.append(iconFor(it),g,pill);c1.append(r)});
+      s1.append(c1);v.append(s1);
+      var low=scored.filter(function(i){return i.health.score<50&&i.health.code});
+      if(low.length){var s2=el('div','sec'),c2=el('div','card tight');s2.append(el('h2','','Better options'),el('p','sub','Higher scores on the same shelf, checked against the allergies at home.'));
+        low.slice(0,4).forEach(function(it){var r=el('div','row'),g=el('div','grow');r.style.minHeight='64px';g.append(el('div','name',it.name),el('div','sub','Health score '+it.health.score+' of 100'));
+          r.append(g,btn('mini','See options',function(){return openBetter(it.health.code,it.name)}));c2.append(r)});s2.append(c2);v.append(s2)}
+    }
+    var mo=el('div','sec');mo.append(el('h2','','This month'));var before=mo.childNodes.length;
+    if(saved&&saved.n){var sv=el('div','card');sv.append(el('div','sub','Used in time this month'),el('div','name',saved.n+(saved.n===1?' thing':' things')+(saved.amount?', about '+cash(saved.amount,saved.currency):'')),el('p','sub','Food finished in its last three days instead of being thrown away'+(saved.names&&saved.names.length?': '+saved.names.slice(0,4).join(', ').toLowerCase()+'.':'.')));mo.append(sv)}
+    if(waste){var wc2=el('div','card');wc2.append(el('div','sub','Thrown away this month'),el('div','name',waste+(waste===1?' thing':' things')),el('p','sub','Tap Threw it away on anything you bin. I use it to suggest buying less of what gets wasted.'));mo.append(wc2)}
+    spendCard(mo);
+    if(mo.childNodes.length>before)v.append(mo);
+  }
+  /* Reminders and what I learned: a sheet from the household menu */
+  function renderLearn(){
+    var v=$('learnBody');v.textContent='';
     var kn=items.filter(function(i){return i.learned}).sort(function(a,b){return a.finish_days-b.finish_days}),sl=el('div','sec'),cl=el('div','card');
     sl.append(el('h2','','What I have learned'),el('p','sub','Only from what you do: what you buy, what runs out, and how you answer me. Tap Fix on a habit if I have it wrong.'));
     if(!kn.length&&!learnt.dishes.length)cl.append(el('p','sub','Nothing yet. Once you have bought the same thing twice I will know your pace, and remind you when it is due.'));
     kn.slice(0,8).forEach(function(i){var r=el('div','row'),g=el('div','grow'),fx=el('button','mini','Fix');fx.type='button';fx.setAttribute('aria-label','Fix what I learned about '+i.name);
-      fx.onclick=function(){showItem(i)};
+      fx.onclick=function(){afterClose($('learnDlg'),function(){showItem(i)})};
       g.append(el('div','name','You buy '+i.name.toLowerCase()+' about every '+every(i.finish_days)),el('div','sub',learnt.muted.indexOf(i.name_key)>-1?'Reminders off':'From your own shops'));r.append(iconFor(i),g,fx);cl.append(r)});
     if(kn.length>8)cl.append(el('p','sub','And '+(kn.length-8)+' more.'));
     if(learnt.dishes.length)cl.append(el('p','sub','Your dishes: '+learnt.dishes.slice(0,8).join(', ')+(learnt.dishes.length>8?' and '+(learnt.dishes.length-8)+' more':'')+'.'));
@@ -802,17 +856,6 @@
     rg.append(el('div','name','Reminders on this phone'),el('div','sub',pushOn?'On. Around '+hourText(learnt.hour)+(learnt.hourLearned?', when you usually answer me':'')+', once a day at most, and only when something is due.':pushWhy()||'Off. I can tell you when something you buy regularly is due.'));
     rb.onclick=async function(){rb.disabled=true;try{if(pushOn)await pushDisable();else await pushEnable()}catch(er){if(er.code!=='locked')toast(why(er,'Could not change reminders.'))}rb.disabled=false};
     rr.append(rg);if(pushOn||pushCan)rr.append(rb);cl.append(rr);var sc=el('div','row'),sg=el('div','grow'),sb=el('button','mini','Open');sb.type='button';sb.setAttribute('aria-label','Open how I am tested');sg.append(el('div','name','How I am doing'),el('div','sub','How I score on my tests, week by week, and where I still go wrong.'));sb.onclick=function(){location.href='/scorecard.html'};sc.append(sg,sb);if(owner)cl.append(sc);sl.append(cl);v.append(sl);
-    var sk=el('div','sec'),hd=el('div','sechead');hd.append(el('h2','',profile?(ps.length===1&&ps[0]!=='other'?'Curated for a '+PERSONA[ps[0]][0].toLowerCase():'Curated for your home'):'Curated kits'));
-    if(!profile){var mk=el('button','link','Make it yours');mk.type='button';mk.onclick=openProfile;hd.append(mk)}
-    sk.append(hd,el('p','sub','Checklists for real situations, checked against what you already have.'));
-    var grid=el('div','tiles');kits.forEach(function(k){var list=kitItems(k),have=list.filter(function(n){return kitState(n)==='home'}).length,onl=list.filter(function(n){return kitState(n)==='list'}).length,b=el('button','tile');b.type='button';b.style.minHeight='0';
-      if(mine(k))b.append(el('span','pill ok','For you'));
-      b.append(el('b','',k.t),el('span','',k.s));var bar=el('div','bar'),fill=el('i');bar.style.width='100%';fill.style.width=Math.round(have/list.length*100)+'%';bar.append(fill);
-      b.append(bar,el('span','',have===list.length?'All set':'Have '+have+' of '+list.length+(onl?', '+onl+' on your list':'')));b.onclick=function(){openKit(k)};grid.append(b)});
-    sk.append(grid);v.append(sk);
-    starterCard(v);spendCard(v);
-    if(saved&&saved.n){var sv=el('div','card');sv.append(el('div','sub','Used in time this month'),el('div','name',saved.n+(saved.n===1?' thing':' things')+(saved.amount?', about '+cash(saved.amount,saved.currency):'')),el('p','sub','Food finished in its last three days instead of being thrown away'+(saved.names&&saved.names.length?': '+saved.names.slice(0,4).join(', ').toLowerCase()+'.':'.')));v.append(sv)}
-    if(waste){var wc2=el('div','card');wc2.append(el('div','sub','Thrown away this month'),el('div','name',waste+(waste===1?' thing':' things')),el('p','sub','Tap Threw it away on anything you bin. I use it to suggest buying less of what gets wasted.'));v.append(wc2)}
     var sa=el('div','sec');sa.append(el('h2','','Recent activity'));
     if(!log.length){sa.append(el('p','sub','Every change is recorded here, with who made it and when.'));v.append(sa);return}
     var c=el('div','card'),ul=el('ul','tl');
@@ -822,17 +865,31 @@
       li.append(ic,g);ul.append(li)});
     c.append(ul);sa.append(c);v.append(sa);
   }
-  var TITLES={today:'Today',pantry:'At home',list:'Your list',log:'Tote'};
+  /* Ready-made lists, under the shopping list: checklists for real situations, checked against what the home already has */
+  function kitsSection(v){
+    var ps=pers().map(function(k){return ALIAS[k]||k}),mine=function(k){if(k.solo&&profile&&profile.kids>0)return false;return k.p.some(function(x){return ps.indexOf(x)>-1})},kits=KITS.filter(function(k){return kitItems(k).length>=3&&(!k.p.length||!ps.length||mine(k)||ps.indexOf('other')>-1)})
+      .sort(function(a,b){return mine(b)-mine(a)});
+    var sk=el('div','sec'),hd=el('div','sechead');hd.append(el('h2','',profile?(ps.length===1&&ps[0]!=='other'?'Curated for a '+PERSONA[ps[0]][0].toLowerCase():'Curated for your home'):'Curated kits'));
+    if(!profile){var mk=el('button','link','Make it yours');mk.type='button';mk.onclick=openProfile;hd.append(mk)}
+    sk.append(hd,el('p','sub','Checklists for real situations, checked against what you already have.'));
+    var grid=el('div','tiles');kits.forEach(function(k){var list=kitItems(k),have=list.filter(function(n){return kitState(n)==='home'}).length,onl=list.filter(function(n){return kitState(n)==='list'}).length,b=el('button','tile');b.type='button';b.style.minHeight='0';
+      if(mine(k))b.append(el('span','pill ok','For you'));
+      b.append(el('b','',k.t),el('span','',k.s));var bar=el('div','bar'),fill=el('i');bar.style.width='100%';fill.style.width=Math.round(have/list.length*100)+'%';bar.append(fill);
+      b.append(bar,el('span','',have===list.length?'All set':'Have '+have+' of '+list.length+(onl?', '+onl+' on your list':'')));b.onclick=function(){openKit(k)};grid.append(b)});
+    sk.append(grid);v.append(sk);
+  }
+
+  var TITLES={today:'Today',pantry:'At home',list:'Your list',log:'Food'};
   function render(){renderToday();renderPantry();renderList();renderLog();
-    $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=tab==='log'?buddy():TITLES[tab];
-    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy()+' what changed';$('toteTab').textContent=buddy();
+    $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=TITLES[tab];
+    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy()+' what changed';
     /* the helper's own name everywhere it is mentioned */
-    $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';if(tab==='log')document.title=buddy()+' \u00b7 Stocker AI';
+    $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';
     if($('nudgeDlg').open)drawNudges()}
-  var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Your list',log:'Tote'},scrollAt={},skipPop=0,byPop=false;
+  var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Your list',log:'Food'},scrollAt={},skipPop=0,byPop=false;
   function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-    document.title=(t==='log'?buddy():TITLE[t])+' \u00b7 Stocker AI';
+    document.title=TITLE[t]+' \u00b7 Stocker AI';
     try{if(how==='start'||same)history.replaceState({tab:t},'','#'+t);else if(how!=='pop')history.pushState({tab:t},'','#'+t)}catch(e){}
     render();window.scrollTo(0,how==='pop'||how==='start'?(scrollAt[t]||0):same?0:(scrollAt[t]||0))}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
@@ -1005,8 +1062,8 @@
   $('memDel').onclick=function(){if(memAt>-1)draft.members.splice(memAt,1);$('memDlg').close()};
   function newDraft(p){var cp=function(a){return (a||[]).slice()};
     return p?{had:true,counted:true,personas:cp(p.personas||[p.persona]),adults:p.adults,kids:p.kids,members:(p.members||[]).map(function(m){return {name:m.name,kind:m.kind,when:m.when,away:!!m.away,diet:cp(m.diet),allergies:cp(m.allergies),rules:cp(m.rules),avoid:cp(m.avoid),house:cp(m.house)}}),
-        pets:cp(p.pets),diet:cp(p.diet),allergies:cp(p.allergies),rules:cp(p.rules),avoid:cp(p.avoid),house:cp(p.house),scores:!!p.scores,cuisines:cp(p.cuisines),goal:p.goal||'',eatOut:p.eatOut||0,cook:p.cook||'any',shopDay:p.shopDay||'',stores:cp(p.stores)}:
-      {personas:[],adults:2,kids:0,members:[],pets:[],diet:[],allergies:[],rules:[],avoid:[],house:[],scores:false,cuisines:[],goal:'',eatOut:0,cook:'any',shopDay:'',stores:[]}}
+        pets:cp(p.pets),diet:cp(p.diet),allergies:cp(p.allergies),rules:cp(p.rules),avoid:cp(p.avoid),house:cp(p.house),scores:p.scores!==false,cuisines:cp(p.cuisines),goal:p.goal||'',eatOut:p.eatOut||0,cook:p.cook||'any',shopDay:p.shopDay||'',stores:cp(p.stores)}:
+      {personas:[],adults:2,kids:0,members:[],pets:[],diet:[],allergies:[],rules:[],avoid:[],house:[],scores:true,cuisines:[],goal:'',eatOut:0,cook:'any',shopDay:'',stores:[]}}
   function openProfile(sec,key){sortBack='';document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});var p=profile;ui={more:{},adding:''};draft=newDraft(p);sec=typeof sec==='string'?sec:'';
     $('profBuddy').value=p&&p.buddy||'';$('profBudget').value=p&&p.budget?p.budget:'';$('profAbout').value=p&&p.about||'';
     $('profMore').open=!!(p&&(p.avoid&&p.avoid.length||p.goal||p.eatOut||p.buddy||p.cuisines&&p.cuisines.length||p.cook!=='any'||p.shopDay||p.stores&&p.stores.length||p.budget));
@@ -1102,9 +1159,10 @@
   $('bigText').onclick=function(){var on=!document.documentElement.classList.contains('big');setBig(on);try{localStorage.setItem('stocker.big',on?'1':'0')}catch(e){}};
   function initial(){return (me||'?').trim().charAt(0).toUpperCase()||'?'}
   $('menuBtn').onclick=function(){$('menuMe').textContent=initial();$('menuH').textContent=me?me+'’s home':'Your home';$('menuSub').textContent=profileLine();
-    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuHomes').hidden=!owner;$('menuScore').hidden=!owner;$('menuChecks').hidden=!owner;$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner;var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=signup;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Stocker';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
+    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuOwner').hidden=!owner;$('menuOwnerS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, friends testing, test scores':'Friends testing, '+buddy()+'\u2019s answers, test scores';$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner;var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=signup;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Stocker';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
   $('menuEdit').onclick=openProfile;
-  $('menuRemind').onclick=function(){$('menuDlg').close();go('log')};
+  $('menuRemind').onclick=function(){afterClose($('menuDlg'),function(){renderLearn();$('learnDlg').showModal()})};
+  $('menuOwner').onclick=function(){afterClose($('menuDlg'),function(){$('ownerDlg').showModal()})};
   $('menuScore').onclick=function(){location.href=reviewN?'/evals.html#real':'/scorecard.html'};
   $('menuChecks').onclick=function(){location.href='/checks.html'};
   /* Friends testing (the owner only): a personal code per friend, and each code opens a home of its own */
@@ -1124,7 +1182,7 @@
       /* turning a code off deletes nothing; the row then says so, and the same button turns it back on */
       ob.onclick=async function(){ob.disabled=true;try{await api('/api/homes/off',{method:'POST',body:JSON.stringify({id:h.id,off:!h.off})});await loadHomes()}catch(er){ob.disabled=false;if(er.code!=='locked')sub.textContent=why(er,'Could not change that.')}};
       r.append(g,nb,ob);box.append(r)})}
-  $('menuHomes').onclick=async function(){$('menuDlg').close();$('homesNew').style.display='none';$('homesName').value='';homesSay('');$('homesDlg').showModal();try{await loadHomes()}catch(er){if(er.code!=='locked')homesSay(why(er,'Could not load that.'))}};
+  $('menuHomes').onclick=async function(){$('ownerDlg').close();$('homesNew').style.display='none';$('homesName').value='';homesSay('');$('homesDlg').showModal();try{await loadHomes()}catch(er){if(er.code!=='locked')homesSay(why(er,'Could not load that.'))}};
   $('homesForm').addEventListener('submit',async function(e){e.preventDefault();var b=$('homesMake');b.disabled=true;homesSay('');
     try{showInvite(await api('/api/homes',{method:'POST',body:JSON.stringify({name:$('homesName').value})}));$('homesName').value='';await loadHomes()}
     catch(er){if(er.code!=='locked'){$('homesNew').style.display='none';homesSay(er.code==='full'?'That is as many friends as I can keep apart for now.':why(er,'Could not make a code.'))}}b.disabled=false});

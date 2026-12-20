@@ -151,7 +151,7 @@ function cleanProfile(p) {
     rules: chipList(p.rules, Object.keys(RULES), 8),
     avoid: chipList(p.avoid, [], 16),
     house: houseList(p.house),
-    scores: p.scores === true, // health scores on scanned food: off until the home turns them on
+    scores: p.scores !== false, // health scores on scanned food: on unless the home turns them off
     cuisines: chipList(p.cuisines, CUISINES, 12),
     goal: Object.prototype.hasOwnProperty.call(GOALS, p.goal) ? p.goal : '',
     buddy: word(p.buddy, 16),
@@ -836,7 +836,8 @@ function labelCheck(prod, p) {
 // 4 off for each additive that carries an official warning or ban somewhere (WATCH, with the body behind each). A part the
 // database does not have is left out and the rest scaled to 100; with no Nutri-Score there is no score at all. Baby food, formula,
 // alcohol and supplements are never scored. The score reads the label data; it is not a verdict on the food or on the person,
-// so it never says healthy, unhealthy, safe or junk, and never counts calories. Off until the home turns it on (profile.scores).
+// so it never says healthy, unhealthy, safe or junk, and never counts calories. On unless the home turns it off (scoresOn).
+const scoresOn = (profile) => !profile || profile.scores !== false;
 const WATCH = {
   e102: { name: 'Tartrazine', why: 'EU: must carry a warning about activity and attention in children', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
   e104: { name: 'Quinoline yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /quinoline yellow/ },
@@ -4210,7 +4211,7 @@ async function api(request, env, url, ctx) {
     } catch (e) { console.error('extras not read', String((e && e.message) || e)); }
     // health scores, in a home that turned them on: each thing's last scanned score, and the week's basket
     let basket = null;
-    if (profile && profile.scores) try {
+    if (scoresOn(profile)) try {
       const [sc, bought] = await env.DB.batch([env.DB.prepare('SELECT * FROM scores ORDER BY at DESC LIMIT 3000'), env.DB.prepare('SELECT name_key, bought FROM purchases WHERE bought >= ?').bind(addDays(today, -6))]);
       const byKey = {};
       for (const r of sc.results) if (!byKey[r.name_key]) byKey[r.name_key] = r;
@@ -4451,7 +4452,7 @@ async function api(request, env, url, ctx) {
     const code = String(url.searchParams.get('code') || '');
     if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
     const profile = await getProfile(env);
-    if (!profile || !profile.scores) return json({ error: 'scores_off' }, 403);
+    if (!scoresOn(profile)) return json({ error: 'scores_off' }, 403);
     if (!(await allow(env, 'better', 60, 30))) return json({ error: 'slow_down' }, 429);
     const r = await betterFor(env, code, profile, request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '', today).catch((e) => { console.error('better failed', String((e && e.message) || e)); return { error: true }; });
     if (!r) return json({ error: 'unknown_product' }, 404);
@@ -4464,7 +4465,7 @@ async function api(request, env, url, ctx) {
     const code = String(((await request.json().catch(() => null)) || {}).code || '');
     if (!/^\d{6,14}$/.test(code)) return json({ error: 'bad_code' }, 400);
     const profile = await getProfile(env);
-    if (!profile || !profile.scores) return json({ error: 'scores_off' }, 403);
+    if (!scoresOn(profile)) return json({ error: 'scores_off' }, 403);
     const p = await lookupBarcode(code).catch(() => null);
     if (!p) return json({ error: 'unknown_product' }, 404);
     const name = (/[a-z]/.test(p.name) ? p.name : titleCase(String(p.name).toLowerCase())).slice(0, 60);
@@ -4799,7 +4800,7 @@ async function api(request, env, url, ctx) {
       if (product) {
         const hs = healthScore(product);
         if (hs) { if (!product.code) product.code = String(url.searchParams.get('code') || '').replace(/\D/g, ''); await rememberScore(env, out.actions.filter((a) => a.action === 'add').map((a) => a.name), hs, product).catch((e) => console.error('score not kept', String((e && e.message) || e))); }
-        if (profile && profile.scores && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
+        if (scoresOn(profile) && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
       }
       // what the pack says against what is in it, and every additive in plain words: by code, for every scan
       const pack = product ? { claims: packCheck(product), additives: additivesOf(product) } : null;

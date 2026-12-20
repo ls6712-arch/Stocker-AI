@@ -5,7 +5,7 @@
 //   - baby food, formula, alcohol and supplements get no score;
 //   - only additives with an official flag count, and a pack that says "no artificial colours" is not flagged;
 //   - a receipt line gets a score only when it is a thing this home scanned before; nothing is guessed from a name;
-//   - scores are off until the home turns them on; the data is kept either way;
+//   - scores are on unless the home turns them off (one switch); the data is kept either way;
 //   - better options come from the same shelf of the product database, score higher, and never clash with an allergy at home;
 //   - no calories, no "healthy" or "junk", no "safe".
 // Runs the Worker's real code and real SQL on an in-memory database, with stand-ins for Open Food Facts and the model.
@@ -91,9 +91,9 @@ await tryIt('line', async () => {
 // ---------- the profile ----------
 await tryIt('profile', async () => {
   const p = (o) => A.cleanProfile({ personas: ['couple'], adults: 2, ...o });
-  check('scores are off until the home turns them on', p({}).scores === false, p({}).scores);
-  check('a home can turn them on', p({ scores: true }).scores === true);
-  check('opposite: anything but true leaves them off', p({ scores: 'yes' }).scores === false && p({ scores: 1 }).scores === false);
+  check('scores are on unless the home turns them off', p({}).scores === true, p({}).scores);
+  check('a home can turn them off', p({ scores: false }).scores === false);
+  check('opposite: anything but false leaves them on', p({ scores: 'no' }).scores === true && p({ scores: 0 }).scores === true);
 });
 
 // ---------- the week's basket ----------
@@ -174,8 +174,11 @@ await tryIt('worker', async () => {
   const login = await call('POST', '/api/login', { pin: 'test1234', name: 'Sush' });
   cookie = login.res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
 
-  // scores off (the default)
-  await setProfile({ allergies: ['Peanuts'] });
+  // a new home with no profile yet: scores are on
+  const fresh = await call('GET', '/api/items');
+  check('a new home starts with no profile, which counts as scores on (the browser walk scans one)', fresh.status === 200 && fresh.data.profile === null, fresh.data.profile);
+  // scores turned off
+  await setProfile({ allergies: ['Peanuts'], scores: false });
   const offScan = await scanApply('8901000001115');
   check('a scan still works with scores off', offScan.scan.status === 200 && offScan.apply && offScan.apply.status === 200, offScan.scan.data);
   check('opposite: with scores off, the scan says nothing about a score', !offScan.scan.data.health, offScan.scan.data.health);
