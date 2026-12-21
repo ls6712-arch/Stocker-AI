@@ -1,6 +1,6 @@
 // Dinner ideas are never empty-handed while there is food to cook. Offline: node --no-warnings evals/screens.mjs
 import { loadAgent } from './load.mjs';
-const W = await loadAgent(['quickMeals']);
+const W = await loadAgent(['quickMeals', 'quickReceipt', 'sanitize', 'boughtCovers', 'remindText']);
 const row = (name, category = 'Pantry', unit = 'pack', qty = 1) => ({ name, category, unit, qty, area: 'Kitchen', expiry: null });
 const home = (x = {}) => ({ persona: 'couple', personas: ['couple'], adults: 2, kids: 0, members: [], pets: [], diet: [], allergies: [], rules: [], avoid: [], house: [], ...x });
 const ideas = (rows, p = home()) => W.quickMeals(rows, p, '2026-12-21').meals;
@@ -17,5 +17,15 @@ const dairy = ideas([row('Taco Shells'), row('Salsa')], home({ allergies: ['Milk
 check('a dairy allergy is never told to add cheese', dairy.every((m) => !m.missing.some((x) => /cheese/i.test(x))), dairy);
 const veg = ideas([row('Taco Shells'), row('Salsa')], home({ diet: ['Vegetarian'] }));
 check('a vegetarian home is never told to add meat', veg.every((m) => !m.missing.some((x) => /beef|chicken|meat/i.test(x))), veg);
+// receipts
+const read = (t) => W.quickReceipt(t, [], null).actions.map((a) => a.name);
+check('a voided line is not bought', !read('MILK 1 GAL 3.99\nVOIDED BUTTER 1 LB 4.49\n').some((x) => /butter/i.test(x)), read('MILK 1 GAL 3.99\nVOIDED BUTTER 1 LB 4.49\n'));
+check('a lemon lime drink is not limes', !read('GATORADE LEMON LIME 28OZ 1.99').some((x) => /^limes?$/i.test(x)), read('GATORADE LEMON LIME 28OZ 1.99'));
+check('toned milk clears milk from the list', W.boughtCovers('Milk', 'Toned Milk'));
+const many = (k) => W.sanitize({ actions: Array.from({ length: k }, (_, i) => ({ action: 'add', name: 'Thing ' + i, quantity: 1, unit: 'pcs' })) }, 'bill');
+check('a 45 line receipt says 5 were left out', many(45).more === 5 && many(45).actions.length === 40, many(45).more);
+check('a 40 line receipt says nothing was', many(40).more === undefined);
+const old = W.remindText({ low: [{ id: 'a', name: 'Diapers', left: -30 }], use: [] }, '2026-12-21');
+check('a long overdue reminder does not sound current', /probably gone by now/.test(old.body), old.body);
 console.log('screens: ' + ok + ' of ' + n);
 if (ok < n) process.exit(1);

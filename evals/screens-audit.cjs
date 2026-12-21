@@ -29,7 +29,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   await p.keyboard.press('Escape'); await wait(500);
   const t = await today();
   check('Today does not call everything in order while things run low', !/in order/i.test(t), t);
-  check('what was set aside leaves Today too', !/RUNNING OUT/i.test(t), t);
+  check('what was set aside leaves Today too', !/RUNNING OUT|STILL HAVE THESE/i.test(t), t);
   check('Today says where the set-aside things are', /set 3 things aside/.test(t), t);
   check('the bell label says the same', /set 3 things aside/.test(await bell()), await bell());
   await p.click('[data-tab=pantry]'); await wait(400);
@@ -46,6 +46,26 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   await p.getByRole('button', { name: 'See ideas' }).click(); await wait(1200);
   const sheet = (await p.locator('#mealDlg[open]').count()) ? await p.innerText('#mealDlg') : '';
   check('with nothing to cook, a sheet says so instead of nothing happening', /could not find a dinner/i.test(sheet), sheet);
+
+  // old guesses, the check-in, counts and the order of the List tab
+  await sql('DELETE FROM items'); await put('Diapers', 1, 35, 10); await put('Coffee', 1, 60, 30); await put('Eggs', 6, 9, 10); await put('Cilantro', 0, 38, 6, 'Produce');
+  await p.evaluate(() => localStorage.removeItem('stocker.nudgeOff')); await load();
+  let now = await today();
+  check('a guess weeks old is said as old, and asked about', /STILL HAVE THESE/i.test(now) && /Probably ran out by/.test(now), now);
+  check('a fresh guess stays in Running out', /RUNNING OUT[\s\S]*Eggs/i.test(now), now);
+  await p.getByRole('button', { name: 'I still have both' }).click(); await wait(1200);
+  check('one tap answers the check-in, and it goes', !/STILL HAVE THESE/i.test(await today()), await today());
+  await p.click('[data-tab=pantry]'); await wait(400);
+  let t2 = await p.innerText('#v-pantry');
+  check('things at home counts only what is there', /3 things at home, 1 out/.test(t2), t2);
+  await p.locator('#pantryList .ihead', { hasText: 'Cilantro' }).count();
+  check('an item that is out says so once', (await p.locator('#pantryList .ihead', { hasText: 'Cilantro' }).innerText()).match(/\bOut\b/g).length === 1);
+  await p.click('[data-tab=list]'); await wait(400);
+  t2 = await p.innerText('#v-list');
+  check('your list comes before the suggestions', t2.indexOf('Cilantro') >= 0 && (t2.indexOf('Might be running low') < 0 || t2.indexOf('Cilantro') < t2.indexOf('Might be running low')), t2);
+  check('starters and checklists are folded away', (await p.locator('#moreIdeas[aria-expanded=false]').count()) === 1);
+  await p.evaluate(() => window.scrollTo(0, 9999)); await p.click('[data-tab=today]'); await p.click('[data-tab=list]'); await wait(300);
+  check('a tap on a tab starts at the top', (await p.evaluate(() => window.scrollY)) === 0);
 
   await sql('DELETE FROM items'); await put('Dumplings', 4, 1, 30, 'Frozen'); await put('Salsa', 1, 1, 30); await p.evaluate(() => localStorage.removeItem('stocker.nudgeOff')); await load();
   check('a home with nothing low is still in order', /in order/i.test(await today()), await today());

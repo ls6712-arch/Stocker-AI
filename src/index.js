@@ -1272,6 +1272,7 @@ async function structure(env, kind, text, today, known, profile, history, model,
     for (const k of ['store', 'purchaseDate', 'currency']) if (!out[k] && g[k]) out[k] = g[k];
     if (Array.isArray(g.actions)) out.actions.push(...g.actions);
   }
+  if (out.actions.length > 40) out.more = out.actions.length - 40;
   out.actions = out.actions.slice(0, 40);
   return out;
 }
@@ -1381,6 +1382,7 @@ function sanitize(raw, kind) {
     bought: raw && isDate(raw.purchaseDate) ? raw.purchaseDate : '',
     currency: raw && /^[A-Z]{3}$/.test(String(raw.currency || '')) ? raw.currency : '',
     actions,
+    ...(raw && (raw.more > 0 || (Array.isArray(raw.actions) && raw.actions.length > 40)) ? { more: raw.more || raw.actions.length - 40 } : {}),
   };
 }
 
@@ -2166,7 +2168,7 @@ const tally = (env, k) => (env.DB ? bump(env, k) : Promise.resolve());
 // Numbers and names only: nothing here changes Tote's rules, and a memo that was undone or marked "Not right?" is never reused.
 
 // name|unit|Area:Category|keeps (days, 0 = not food)|lasts (days)|other names
-const STAPLE_LIST = `Milk|L|Kitchen:Dairy|7|5|whole milk,skim milk,low fat milk,2% milk,semi skimmed milk
+const STAPLE_LIST = `Milk|L|Kitchen:Dairy|7|5|whole milk,skim milk,low fat milk,2% milk,semi skimmed milk,toned milk,double toned milk,full cream milk
 Oat Milk|L|Kitchen:Dairy|10|7|oatmilk
 Almond Milk|L|Kitchen:Dairy|10|7
 Soy Milk|L|Kitchen:Dairy|10|7
@@ -2993,7 +2995,7 @@ const STORE_NAMES = [['Blinkit', /\bblinkit\b/i], ['Zepto', /\bzepto\b/i], ['Swi
 const storeOf = (text) => { const head = String(text || '').slice(0, 400), hit = STORE_NAMES.find((x) => x[1].test(head)); return hit ? hit[0] : ''; };
 const currencyOf = (text) => (/₹|\brs\.? ?\d|\binr\b/i.test(text) ? 'INR' : /\$\s?\d/.test(text) ? 'USD' : /£\s?\d/.test(text) ? 'GBP' : /€\s?\d/.test(text) ? 'EUR' : '');
 const MONEY_RX = /(?:₹|\brs\.?|\binr\b|\$|£|€)\s*(\d+(?:\.\d{1,2})?)/gi;
-const NOT_ITEM = /\b(sub\s?total|total|tax|vat|gst|bag|coupon|discount|savings|saved|change|cash|card|visa|balance|tender|points|thank|charges?|fees?|tip|order(?:ed|s)?|deliver\w*|paid|payment|upi|invoice|address|wallet|cashback|promo|refund|rider|rating|reorder|support|\d+ min(?:ute)?s?)\b/;
+const NOT_ITEM = /\b(sub\s?total|total|tax|vat|gst|bag|coupon|discount|savings|saved|change|cash|card|visa|balance|tender|points|thank|charges?|fees?|tip|order(?:ed|s)?|deliver\w*|paid|payment|upi|invoice|address|wallet|cashback|promo|refund|void(?:ed)?|rider|rating|reorder|support|\d+ min(?:ute)?s?)\b/;
 const SIZE_WORDS = 'kg|kgs|g|gm|gms|lb|lbs|oz|l|ltr|litres?|liters?|ml|gal';
 // a line that holds only an amount or a price ("500 ml x 2", "₹58") belongs to the item on the line above it
 function orderLines(text) {
@@ -3025,6 +3027,8 @@ function quickReceipt(text, rows, profile) {
     rest = rest.replace(/\b(dz|doz)\b/, 'dozen').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (/\bdozen\b/.test(rest)) { qty = 12 * (qty || 1); each = qty; unit = 'pcs'; rest = rest.replace(/\bdozen\b/, '').trim(); }
     if (mult > 1) { qty *= mult; if (unit === 'ml' && qty >= 1000) { qty /= 1000; unit = 'L'; } else if (unit === 'g' && qty >= 1000) { qty /= 1000; unit = 'kg'; } }
+    // a flavoured drink is named after fruit it does not hold: better left out than kept as limes
+    if (/\b(gatorade|powerade)\b/.test(rest)) continue;
     const f = stapleFor(rest), r = findRow(f ? f.name : rest, rows), tracked = r && r !== 'many';
     // a world grocery code knows ("toor dal", "paneer") counts too, but only on a line that looks like an item: it has a price or a size
     const g = !f && !tracked && (price > 0 || sized) ? itemInfo(rest) : null;
@@ -3040,6 +3044,7 @@ function quickReceipt(text, rows, profile) {
   // an allergy or diet clash on the whole line is still flagged (first written 22 Nov on tote-receipts-1, which was never merged)
   if (restricted(profile)) out.actions.forEach((a, i) => { if (!a.warn && actions[i] && actions[i].line && actions[i].line !== keyOf(a.name)) a.warn = homeWarn(actions[i].line, profile, a.area || 'Kitchen') || ''; });
   out.store = storeOf(src); out.currency = currencyOf(src);
+  if (actions.length > 40) out.more = actions.length - 40;
   return out;
 }
 const OFFLINE_UPDATE = 'My AI allowance for today is used up, so I could not read that one, and nothing was changed. Short messages still work, like "add milk", "used 2 eggs" or "we are out of rice".';
@@ -3528,7 +3533,7 @@ async function mcp(request, env) {
 // ---------- storage that newer versions need ----------
 // Run once per start-up and per home: adds what is missing and never touches what is there. A new home starts with no tables
 // at all, so the first step makes every table from the same list schema.sql is written from.
-const SCHEMA = 12;
+const SCHEMA = 13;
 const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
   "CREATE UNIQUE INDEX IF NOT EXISTS items_name_key ON items(name_key)",
@@ -3594,6 +3599,8 @@ function migrate(env) {
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS facts (name_key TEXT PRIMARY KEY, name TEXT NOT NULL, unit TEXT, area TEXT, category TEXT, shelf_days INTEGER, finish_days INTEGER, seen INTEGER NOT NULL DEFAULT 1, at TEXT NOT NULL)').run();
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS memo (k TEXT PRIMARY KEY, actions TEXT NOT NULL, hits INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, used TEXT, bad INTEGER NOT NULL DEFAULT 0)').run();
     }
+    // 13: baby things an earlier version filed under the kitchen go to Kids, where they count as essentials
+    await env.DB.prepare("UPDATE items SET area = 'Kids', category = 'Diapering', essential = 1 WHERE (area IS NULL OR area = 'Kitchen') AND lower(name) IN ('diapers', 'diaper', 'nappies', 'wipes', 'baby wipes', 'diaper cream')").run().catch(() => {});
     await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(String(SCHEMA)).run();
   })().catch((e) => { readyFor.delete(key); console.error('migrate failed', String((e && e.message) || e)); }));
   return readyFor.get(key);
@@ -3707,7 +3714,7 @@ async function digest(env, today, commit) {
   return { low: low.slice(0, 6).map((it) => ({ ...it, left: dayGap(today, runOutDay(it, p)) })), use: use.slice(0, 6) };
 }
 // Fixed sentences only. Item first, then when, said as my guess; each line under 12 words (Tote's voice rules).
-const whenOut = (left) => (left <= 0 ? 'out about now' : left === 1 ? 'out by tomorrow' : 'out in ' + left + ' days');
+const whenOut = (left) => (left < -7 ? 'probably gone by now' : left <= 0 ? 'out about now' : left === 1 ? 'out by tomorrow' : 'out in ' + left + ' days');
 function remindText(d, today) {
   if (!d.low.length && !d.use.length) return null;
   const many = (list) => listOf(list.slice(0, 2).map((i) => i.name).concat(list.length > 2 ? [list.length - 2 + ' more'] : []));
@@ -3732,6 +3739,16 @@ function remindText(d, today) {
     actions: d.low.length === 1 ? [{ action: 'add', title: 'Add to list' }, { action: 'still', title: 'Still have it' }] : d.low.length ? [{ action: 'add', title: 'Add all to list' }, { action: 'open', title: 'Show me' }] : [],
   };
 }
+// A home that has not changed in a month goes stale, and a stale list stops being trusted: ask once, then not for another month.
+async function checkIn(env, today) {
+  const last = await env.DB.prepare('SELECT MAX(at) AS at FROM log').first();
+  if (!last || !last.at || dayGap(last.at.slice(0, 10), today) < 30) return null;
+  const asked = await env.DB.prepare("SELECT v FROM settings WHERE k = 'checkin'").first();
+  // the same day, every phone at home hears it
+  if (asked && asked.v !== today && dayGap(asked.v, today) < 30) return null;
+  await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('checkin', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(today).run();
+  return { title: 'Still have everything?', body: 'A 30-second check keeps your list right.', url: '/?n=1', ids: [], actions: [] };
+}
 const PUSH_GIVE_UP = 24; // failed tries in a row (an hour apart, within reminder hours) before a phone is forgotten
 // Runs every hour. Each phone hears from me at most once a day, at its own local time, and only when there is something to say.
 async function tick(env, now) {
@@ -3744,7 +3761,7 @@ async function tick(env, now) {
   for (const sub of subs) {
     const t = localNow(sub.tz, now);
     if (sub.last_day === t.day || t.hour < at.hour || t.hour > 21) continue;
-    const msg = remindText(byDay[t.day] || (byDay[t.day] = await digest(env, t.day, true)), t.day);
+    const msg = remindText(byDay[t.day] || (byDay[t.day] = await digest(env, t.day, true)), t.day) || await checkIn(env, t.day);
     if (!msg) { await env.DB.prepare('UPDATE push_subs SET last_day = ? WHERE endpoint = ?').bind(t.day, sub.endpoint).run(); continue; }
     const status = await pushSend(env, sub, msg, origin).catch(() => 0);
     // gone for good: forget the phone. Delivered: done for today. A hiccup: try again next hour, and give up on a phone only after days of failures.

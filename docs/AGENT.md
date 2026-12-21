@@ -749,3 +749,14 @@ Not fixed, recorded: with no AI allowance the code reader misses most US chain r
 words and abbreviations like GV WHL MLK), reads a VOIDED line as bought, CREST TP as toilet paper and Gatorade Lemon Lime as
 limes; a receipt holds at most 40 things and the rest are dropped without a word; buying "Toned Milk" does not clear "Milk"
 from the list; the store and currency are named only for app orders when code reads a bill.
+
+## The review fixes, second round (21 Dec 2026, branch `tote-next`)
+
+- A guess more than a week past its day is said as old ("probably ran out by Nov 26"), and Today asks "Still have these?" with one tap each or one for all.
+- Rooms and At home count what is there; what is out is said beside it, once. The List badge is no longer red.
+- List tab: your list first, suggestions after it, starters and checklists behind "Ideas to add".
+- A tap on a tab starts at the top; only Back returns to where you were.
+- After a receipt scan, Tote asks once about reminders. After a month with no change, one "Still have everything?" reminder, then not for another month.
+- Schema 13 moves diapers and wipes filed under Kitchen to Kids, as essentials.
+- Receipts: voided lines and Gatorade-type drinks are not bought by the code reader, toned and full cream milk clear "Milk", and over 40 things says how many were left out.
+- `npm run test:browser` runs every browser walk-through; GitHub runs it on every push (`.github/workflows/test.yml`).
