@@ -694,3 +694,11 @@ Sushmitha asked for the interface to be clearer, easier and smoother, in the sty
 - **First-run tour** (`tourCard`): three cards on Today (snap a receipt or an order; scan a pack; it keeps itself up to date), in place rather than a modal, skippable, shown once (`stocker.tour` in local storage).
 
 Checks, all in a phone-sized browser on the e2e harness: health and Food tab 30 of 30 (new checks: on by default, one switch off, the Food tab turns them on again and lists scans lowest first); app audit 23 of 24, with the one failure (the app-icon badge) the same on the code before; acceptance walk-through 38 of 38, separate homes 28 of 28, checklist page 13 of 13 and sign-up 36 of 36 after their steps were moved to Owner tools, the learned sheet and the list; fit and finish 24 of 24; welcome 57 of 57; competitor 35 of 35; house rules 13 of 13; needing less 20 of 20; subscriber 8 of 8; journey 37 of 37; shelf scan 22 of 22; motion 38 of 38; photo pipeline 16 of 16. `npm test` passes. Not checked: a real phone, and the brand typefaces (the test browser cannot load them).
+
+## Screens that agree, and a dinner button that answers (21 Dec 2026, branch `tote-screens-1`)
+
+- "Later" on a nudge now holds everywhere until tomorrow: the bell, Today's cards and Tote's line (`asideIds` in `public/app.js`). Before, Today said "Everything's in order" above the items just set aside.
+- With nothing that needs a person but things on the list, Tote says how many are on the list instead of "Everything's in order".
+- At home rooms say "N out or low" and "N to use soon" instead of "N to check".
+- Dinner: if the model returns nothing usable, `quickMeals` answers; it can now build from a cupboard base (taco shells, dumplings, pasta, rice) and names what to pick up, never something that clashes with the home. If there is still nothing, the sheet opens and says so, with "Ask Tote".
+- Checks: `evals/screens.mjs` (in `npm test`), `evals/screens-audit.cjs` (`npm run test:screens:browser`).

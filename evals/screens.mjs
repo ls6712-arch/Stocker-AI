@@ -1,0 +1,21 @@
+// Dinner ideas are never empty-handed while there is food to cook. Offline: node --no-warnings evals/screens.mjs
+import { loadAgent } from './load.mjs';
+const W = await loadAgent(['quickMeals']);
+const row = (name, category = 'Pantry', unit = 'pack', qty = 1) => ({ name, category, unit, qty, area: 'Kitchen', expiry: null });
+const home = (x = {}) => ({ persona: 'couple', personas: ['couple'], adults: 2, kids: 0, members: [], pets: [], diet: [], allergies: [], rules: [], avoid: [], house: [], ...x });
+const ideas = (rows, p = home()) => W.quickMeals(rows, p, '2026-12-21').meals;
+const real = [row('Coffee'), row('Diapers'), row('Diced Fire Roasted Tomatoes'), row('Dumplings', 'Frozen'), row('Salsa'), row('Taco Shells')];
+let ok = 0, n = 0;
+const check = (name, pass, got) => { n++; if (pass) ok++; else console.log('  FAIL ' + name + (got === undefined ? '' : ': ' + JSON.stringify(got))); };
+const all = ideas(real);
+check('a cupboard of taco shells, salsa and dumplings gets an idea', all.length > 0, all);
+check('coffee and diapers are never dinner', all.every((m) => m.uses.every((u) => !/coffee|diaper/i.test(u.name))), all);
+check('coffee and diapers alone get no idea', ideas([row('Coffee'), row('Diapers')]).length === 0);
+check('every idea uses something at home', all.every((m) => m.uses.length && m.uses.every((u) => real.some((r) => r.name === u.name))), all);
+check('pasta alone gets an idea and says what is missing', ideas([row('Spaghetti'), row('Coffee')]).some((m) => m.missing.length), ideas([row('Spaghetti'), row('Coffee')]));
+const dairy = ideas([row('Taco Shells'), row('Salsa')], home({ allergies: ['Milk'] }));
+check('a dairy allergy is never told to add cheese', dairy.every((m) => !m.missing.some((x) => /cheese/i.test(x))), dairy);
+const veg = ideas([row('Taco Shells'), row('Salsa')], home({ diet: ['Vegetarian'] }));
+check('a vegetarian home is never told to add meat', veg.every((m) => !m.missing.some((x) => /beef|chicken|meat/i.test(x))), veg);
+console.log('screens: ' + ok + ' of ' + n);
+if (ok < n) process.exit(1);

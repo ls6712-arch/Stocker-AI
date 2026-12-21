@@ -2823,7 +2823,7 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
 }
 // dinner ideas from code, for when the model is not available: what needs using first, put into a simple familiar dish
 function quickMeals(rows, profile, today) {
-  const ok = rows.filter((r) => r.qty > 0 && (!r.area || r.area === 'Kitchen') && !unfit(r.name, profile).startsWith('NOT'));
+  const ok = rows.filter((r) => r.qty > 0 && (!r.area || r.area === 'Kitchen') && !unfit(r.name, profile).startsWith('NOT') && !clashOf(r.name, profile, 'Kitchen'));
   const soon = useFirst(ok, profile, today);
   const is = (re) => ok.filter((r) => re.test(r.name.toLowerCase()));
   const base = { rice: is(/\brice\b/), pasta: is(/pasta|spaghetti|penne|macaroni|fusilli|noodle/), wrap: is(/tortilla|wrap|pita|naan|bread/) };
@@ -2838,6 +2838,18 @@ function quickMeals(rows, profile, today) {
   if (base.wrap.length && (p || v)) out.push({ name: [nm(p), nm(v)].filter(Boolean).join(' and ') + ' Wraps', minutes: 15, why: 'Ready in fifteen minutes', uses: use(base.wrap[0], p, v), missing: [] });
   const eggs = is(/\begg/)[0];
   if (eggs && out.length < 3) out.push({ name: (v ? nm(v) + ' ' : '') + 'Omelette', minutes: 10, why: 'Ten minutes from the fridge', uses: use(eggs, v), missing: [] });
+  // a cupboard with no fresh food still makes a dinner: one base from home, and what to pick up for it (never something this home cannot eat)
+  if (!out.length) {
+    const can = (x) => !unfit(x, profile) && !clashOf(x, profile, 'Kitchen');
+    const more = (...xs) => xs.filter(can);
+    const check = restricted(profile) ? '. Check the label' : '';
+    const tomato = is(/tomato|passata|marinara/)[0], salsa = is(/\bsalsa\b/)[0];
+    const shells = is(/taco|tortilla/)[0], dumplings = is(/dumpling|potsticker|gyoza|momo/)[0], pasta = base.pasta[0], rice = base.rice[0];
+    if (shells) out.push({ name: 'Tacos', minutes: 20, why: 'Uses what is in the cupboard' + check, uses: use(shells, salsa, tomato), missing: more('Beans', 'Lettuce', 'Cheese') });
+    if (dumplings) out.push({ name: 'Dumpling Soup', minutes: 20, why: 'Straight from the freezer' + check, uses: use(dumplings), missing: more('Broth', 'Greens') });
+    if (pasta) out.push({ name: 'Tomato Pasta', minutes: 20, why: 'Quick from the cupboard' + check, uses: use(pasta, tomato), missing: tomato ? [] : more('Tomato sauce') });
+    if (rice) out.push({ name: 'Vegetable Fried Rice', minutes: 25, why: 'Uses the rice' + check, uses: use(rice), missing: more('Frozen vegetables', 'Eggs') });
+  }
   return { meals: out.slice(0, 3), simple: true };
 }
 // A typed or pasted receipt read line by line, for when the model is not available: only lines code recognises are kept.
@@ -4493,6 +4505,8 @@ async function api(request, env, url, ctx) {
     if (!ai) { if (!(await quotaOut(env))) return limited(env); return json(kitchen.length < 2 ? { meals: [], few: true } : quickMeals(kitchen, profile, today)); }
     try {
       const out = await meals(env, today, profile);
+      // the model sometimes comes back with nothing usable: code still offers what it can
+      if (!out.few && !(out.meals && out.meals.length)) return json({ meals: quickMeals(kitchen, profile, today).meals });
       if (out.meals && out.meals.length) await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('meals:last', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify({ key, meals: out.meals })).run();
       return json(out);
     } catch (e) {
