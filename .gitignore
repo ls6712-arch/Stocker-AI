@@ -3,3 +3,4 @@ node_modules
 .dev.vars
 evals/e2e/shots
 evals/receipts/report.json
+wrangler.local.jsonc
