@@ -427,7 +427,23 @@
   /* ---- health scores: a number out of 100 that always shows what it rests on. Neutral colours for every score: it reads the
      label data, it does not judge the food or anyone who eats it. ---- */
   var NOVA_SAY={1:'Unprocessed or minimally processed',2:'A cooking ingredient',3:'Processed',4:'Ultra-processed'};
-  function scoreBlock(h,big){var box=el('div','score');
+  /* Ingredient watch: where the pack has no Nutri-Score, what its list shows. A band and the points behind it, never a number out
+     of 100, and always said to be an estimate. Every row says what it gave, so the total can be added up from the card. */
+  var WATCH_HOW={list:'the ingredient list','list-start':'the start of the ingredient list',numbers:'the additive numbers on the pack'};
+  function watchBlock(h){var box=el('div','score'),top=el('div','scoretop'),g=el('div');
+    g.append(el('div','name','Ingredient watch: '+(h.band||'nothing flagged so far')),el('div','sub','An estimate from '+(WATCH_HOW[h.basis]||'the pack')+' alone. No nutrition figures, so no score out of 100.'));top.append(g);box.append(top);
+    var ul=el('ul','parts'),row=function(k,t,v){var li=el('li');li.append(el('span','k',k),el('span','v',t));if(v)li.append(el('span','w',v));ul.append(li)},sum=[];
+    (h.markers||[]).forEach(function(m){row(m.name,m.as+' \u00b7 +1');sum.push(1)});
+    (h.early||[]).forEach(function(e){row('List order',(e.short||e.name)+' \u00b7 +1');sum.push(1)});
+    (h.flagged||[]).forEach(function(f){row(f.code.toUpperCase()+' '+f.name,'Official warning \u00b7 +2',f.why);sum.push(2)});
+    if(!sum.length)row('Markers','None found in what is on file');
+    box.append(ul);
+    var tot=sum.length?sum.join(' + ')+' = '+h.points:'0';
+    box.append(el('p','sub','Points: '+tot+'. 0 is few processing markers, 1 or 2 some, 3 or more many. These are the markers the NOVA system names for ultra-processed food, counted from the list; sugar among the first three ingredients and refined flour first count one each; an additive with an official warning counts two.'));
+    var more=h.foreign?'The ingredient list on file is not in English, so only the additive numbers were read.':h.partial?'Only the start of the list is on file, so there may be more.':h.basis==='numbers'?'The ingredient list itself is not on file, so this cannot say a pack has few markers.':'';
+    if(more)box.append(el('p','sub',more));
+    box.append(el('p','sub','From Open Food Facts; the pack can differ.'));return box}
+  function scoreBlock(h,big){if(h&&h.level==='ingredients')return watchBlock(h);var box=el('div','score');
     if(!(h&&typeof h.score==='number')){box.append(el('p','sub',(h&&h.line)||'No health score for this.'));return box}
     var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
     g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));top.append(num,g);box.append(top);

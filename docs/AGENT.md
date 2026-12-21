@@ -716,3 +716,40 @@ read from its product page; 18 have only the start of their ingredient list, and
   on file · not counted", "E951 Aspartame (4 off)"), the card adds them up ("30 + 10 = 40 of the 70 points that could be
   counted, scaled to 57 of 100") with the points per letter and group, and the line says it too. No score changed.
   Before: 16 of 20 scored products added up from the card; after: every card adds up from what it shows.
+
+## Ingredient watch: a read for packs with no Nutri-Score (20 Dec 2026, branch `tote-ingredient-watch-1`)
+
+Where the database has no Nutri-Score (three popular Indian packs on 20 Dec: both Maggi packs and Good Day), Tote used to say "I could
+not find a Nutri-Score, so there is no health score". It now reads what the pack lists, as a third level that is never mixed with the
+official score. Code only; the model writes nothing here. `ingredientWatch`, `watchLine`, `healthRead` in `src/index.js`; `watchBlock`
+in `public/app.js`; checks `evals/watch.mjs` (`npm run test:watch`, 53 checks) and `evals/watch-audit.cjs`
+(`npm run test:watch:browser`, 18 checks).
+
+- **Levels.** Official: the 0-100 score (unchanged). Ingredient watch: a band and the points behind it, never a number out of 100,
+  always said to be an estimate with no nutrition figures. Neither: baby food, formula, alcohol, supplements, and a pack with no
+  ingredient text and no additive numbers (still "could not find"). Better options still needs an official score: an estimate never
+  ranks anything. Ingredient reads are not stored.
+- **What it counts** (one point each): a class of the published NOVA group-4 markers found in the list or in the additive numbers
+  (flavouring, flavour enhancer, colour, emulsifier, emulsifying salt, sweetener, thickener or gelling agent, glazing agent, modified
+  starch, extracted substance such as maltodextrin or glucose-fructose syrup, hydrogenated fat); added sugar among the first three
+  top-level ingredients; refined flour first. Two points for an additive with an official warning (`WATCH`). Not markers: acids,
+  raising agents, vitamins, spices, yeast, pectin, agar, locust bean gum. Bands: 0 few, 1-2 some, 3 or more many "processing markers".
+- **Never reassures without evidence.** "Few" needs the whole list, in English. A list that stops early (ends in a comma, an open
+  bracket, "and"), a list in another language (the marker words are English, so only its additive numbers are read), or a read from
+  additive numbers alone (it cannot see syrups, hydrogenated fat or sugar early in the list) that finds nothing gets no band and says
+  so. A marker that is found is real whatever the list's length, so those reads can still say "some" or "many".
+- **The card** shows each marker with its points, the order-of-list points, each flagged additive with who flags it, the sum
+  ("Points: 1 + 1 + 1 = 3"), the band rule, and what the read rests on (the list, the start of it, or the additive numbers).
+  Nothing on it says healthy, unhealthy, safe or junk, and there are no calories.
+- **House rules** are unchanged and sit beside it: `labelCheck` still says per person what the pack lists against their rules.
+- **Found while building.** The 28 real products: ingredient text is empty for 16 of them (the database page was too long to quote);
+  the three Indian packs have additive numbers but no text, so they are read from the numbers (both Maggi packs read "many" from
+  their numbers; Good Day reads "some", 2 points, from its list). Heinz Beanz (NOVA 4) read "few" on a German excerpt of 2 of its 9 ingredients; fixed by the two rules above. `productFrom`
+  still drops the generic additive tag "e14xx" (modified starch), so Heinz has no additive numbers to read; not changed.
+- **Measured** on the 28 real products (`evals/watch.mjs`, part G; not tuned on them beyond the Heinz fix above): the 3 Indian packs
+  with no Nutri-Score get a read; the 5 products that must not be read get none; against NOVA on 18 products that have both, same
+  level on 10, and no NOVA 4 pack reads "few" and no NOVA 1-2 pack reads "many"; against the official score (which also counts
+  nutrition a list cannot show) the same band on 9 of 18 and one band apart on 9, never two apart. An earlier target of "the same
+  band on 80% against the official score" was not met and is not a pass line: butter and cola are poor on nutrition, not processing.
+- **Not built.** The calculated level (nutrition table read from a label photo, scored by the Nutri-Score formula); the monthly
+  "month in groceries" card and its coverage line; storing watch reads for receipt lines; keeping "e14xx".

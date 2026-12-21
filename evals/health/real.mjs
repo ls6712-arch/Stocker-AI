@@ -85,7 +85,9 @@ if (up) {
     if ((sc.data.actions || []).length) await call('POST', '/api/apply', { source: 'barcode', actions: sc.data.actions, bought: new Date().toISOString().slice(0, 10) });
     const h = sc.data.health;
     if (r.s) check('B', r.x.label + ': the scan shows ' + r.s.score, h && h.score === r.s.score && h.line === r.line, h);
-    else check('B', r.x.label + ': the scan shows no number' + (h ? ' and says why' : ''), !h || (typeof h.score !== 'number' && /no health score/i.test(h.line || '')), h);
+    // Ingredient watch (20 Dec): no Nutri-Score still means no number out of 100. With an ingredient list or additive numbers the card is
+    // an estimate that says so; with neither, the old "no health score" line.
+    else check('B', r.x.label + ': the scan shows no number' + (h ? ' and says why' : ''), !h || (typeof h.score !== 'number' && (/no health score/i.test(h.line || '') || (h.level === 'ingredients' && /estimate/i.test(h.line || '') && /no score out of 100/i.test(h.line || '')))), h);
   }
   const stored = await sql('SELECT * FROM scores');
   console.log('  (' + stored.length + ' rows in the scores table after ' + rows.length + ' scans)');
