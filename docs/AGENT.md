@@ -819,3 +819,9 @@ in `public/app.js`; checks `evals/watch.mjs` (`npm run test:watch`, 53 checks) a
   band on 80% against the official score" was not met and is not a pass line: butter and cola are poor on nutrition, not processing.
 - **Not built.** The calculated level (nutrition table read from a label photo, scored by the Nutri-Score formula); the monthly
   "month in groceries" card and its coverage line; storing watch reads for receipt lines; keeping "e14xx".
+
+## Receipt ingredients (21 Dec 2026, branch `tote-receipt-ingredients-1`, not live)
+
+After a receipt or order, the app sends its product lines to `/api/receipt/ingredients`. A pack this home has scanned by barcode is used exactly; any other line is searched by name in Open Food Facts and only products holding every word of the line are used. `labelCheck` and the flagged additives run on each, and a finding says in how many of the matches it appears. No good match, or the database not reached, is "not checked", never clear. At most 8 searches a request (the database allows 10 a minute for the whole app), answers kept a week. Produce and non-food lines are skipped.
+
+Checks: `evals/ingredients.mjs` (in `npm test`), `evals/ingredients-audit.cjs` (phone-sized walk), both with a stand-in database. **Not measured:** how many real receipt lines find the right product, the live database, a real receipt photo, a real phone. The one-minute search limit and name matching would not carry many users; a local copy of the product data is the likely next step.

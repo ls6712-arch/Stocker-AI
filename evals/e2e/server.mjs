@@ -93,6 +93,7 @@ let offProducts = null;
     if (offProducts && /openfoodfacts\.org/.test(u)) {
       const one = u.match(/product\/(\d+)\.json/);
       if (one) { const p = offProducts[one[1]]; return new Response(JSON.stringify(p ? { status: 1, product: { labels_tags: [], traces_tags: [], nutriments: {}, ...p } } : { status: 0 }), { status: 200 }); }
+      if (/\/search\.pl\?/.test(u)) { const words = new URL(u).searchParams.get('search_terms').split(' '); return new Response(JSON.stringify({ products: Object.values(offProducts).filter((p) => words.every((w) => (p.brands + ' ' + p.product_name).toLowerCase().includes(w))) }), { status: 200 }); }
       if (/\/search\?/.test(u)) { const shelf = decodeURIComponent((u.match(/categories_tags=([^&]+)/) || [])[1] || ''); return new Response(JSON.stringify({ products: Object.values(offProducts).filter((p) => p.compared_to_category === shelf) }), { status: 200 }); }
     }
     return before(input, init);

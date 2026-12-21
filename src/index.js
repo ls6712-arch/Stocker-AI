@@ -903,6 +903,92 @@ function labelCheck(prod, p) {
   return { status: 'ok', warn: '', text: 'I checked the listed ingredients and declared allergens against everyone at home and found no match. Recipes change, so still glance at the pack.' + more };
 }
 
+// ---------- receipt ingredients ----------
+// A receipt prints a short name, not an ingredient list. Each food line is matched to products in the product database (or to a
+// pack this home has scanned before, which is exact), and the same label check a barcode gets is run on what matched.
+// A name match is never certain, so it never says a food is fine: it says what was found, in how many of the matching products,
+// and anything without a good match is said to be unchecked. Only the product words leave the app, never prices or the receipt.
+const SHORTS = { org: 'organic', orgnc: 'organic', chkn: 'chicken', chk: 'chicken', whl: 'whole', wht: 'wheat', choc: 'chocolate', chse: 'cheese', ygrt: 'yogurt', yog: 'yogurt', pnut: 'peanut', btr: 'butter', crkr: 'crackers', crkrs: 'crackers', brd: 'bread', veg: 'vegetable', strwb: 'strawberry', van: 'vanilla', orig: 'original', gv: 'great value', ks: 'kirkland', tj: 'trader joe' };
+const PLAIN_AREA = /Produce/i;
+const LABELLED_NOT = /\b(detergent|bleach|soap|shampoo|conditioner|toothpaste|toothbrush|tissues?|toilet|towels?|napkins?|diapers?|wipes?|foil|wrap|trash|liners?|sponge|cleaner|disinfectant|battery|batteries|lotion|razor|deodorant|pods?|tide|persil|pampers|huggies|charmin|cottonelle|bounty|kleenex|clorox|lysol|tylenol|advil|motrin)\b/;
+function receiptLines(text) {
+  const all = orderLines(dropOrders(String(text || '')));
+  const piped = all.filter((l) => l.includes('|'));
+  const out = [], seen = new Set();
+  for (const raw of piped.length ? piped : all) {
+    const l = scrub(String(raw.split('|')[0])).toLowerCase().replace(MONEY_RX, ' ').replace(/\b\d+(?:\.\d+)?\s*(?:kg|kgs|g|gm|lbs?|oz|fl|l|ml|gal|ct|count|pk|pack|pcs?)\b/g, ' ').replace(/[^\p{L}' &-]+/gu, ' ').replace(/(^|\s)[a-z](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (l.length < 3 || NOT_ITEM.test(l) || STORE_NAMES.some((x) => x[1].test(l)) || seen.has(l)) continue;
+    seen.add(l); out.push(l.slice(0, 60));
+  }
+  return out.slice(0, 40);
+}
+const matchWords = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORTS[w] || w).join(' ').split(' ').filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+const sameProduct = (words, prod) => { const have = new Set(matchWords(prod.brand + ' ' + prod.name)); return words.every((w) => have.has(w)); };
+const slimProduct = (p) => ({ name: p.name, brand: p.brand, code: p.code, ingredients: String(p.ingredients || '').slice(0, 1500), allergens: p.allergens, traces: p.traces, labels: p.labels, per100: p.per100, drink: p.drink, additives: p.additives });
+async function searchProducts(env, q, cc) {
+  const root = rootDB(env), key = 'ofs:' + (cc || '') + ':' + q;
+  const hit = await root.prepare('SELECT v FROM settings WHERE k = ?').bind(key).first();
+  if (hit) { try { const c = JSON.parse(hit.v); if (Date.now() - c.at < 7 * 86400000) return c.list; } catch (e) { /* read again */ } }
+  // the database allows 10 searches a minute from one address, for all homes together
+  if (!(await allow({ DB: root }, 'ofsearch', 1, 9))) return null;
+  const u = 'https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=12&sort_by=unique_scans_n&search_terms=' + encodeURIComponent(q) + (COUNTRY_TAG[cc] ? '&tagtype_0=countries&tag_contains_0=contains&tag_0=' + encodeURIComponent(COUNTRY_TAG[cc].slice(3)) : '') + '&fields=' + OFF_FIELDS;
+  let data;
+  try {
+    const r = await fetch(u, { headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    data = await r.json();
+  } catch (e) { return null; } // not reached is "not checked", never "no match"
+  const list = (Array.isArray(data.products) ? data.products : []).map((p) => productFrom({ status: 1, product: p })).filter(Boolean).map(slimProduct);
+  await root.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(key, JSON.stringify({ at: Date.now(), list })).run();
+  if (Math.random() < 0.05) await root.prepare("DELETE FROM settings WHERE k IN (SELECT k FROM settings WHERE k LIKE 'ofs:%' ORDER BY k LIMIT max(0, (SELECT COUNT(*) FROM settings WHERE k LIKE 'ofs:%') - 500))").run();
+  return list;
+}
+// a pack scanned by barcode is remembered for this home, so the same thing on a later receipt is checked against that exact label
+async function keepPack(env, prod) {
+  if (!prod || !prod.code || !(prod.ingredients || prod.allergens.length)) return;
+  await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('pack:' + prod.code, JSON.stringify(slimProduct(prod))).run();
+  await env.DB.prepare("DELETE FROM settings WHERE k IN (SELECT k FROM settings WHERE k LIKE 'pack:%' ORDER BY rowid DESC LIMIT -1 OFFSET 150)").run();
+}
+const flaggedIn = (prod) => Object.entries(WATCH).filter(([e, w]) => (prod.additives || []).includes(e) || w.rx.test(String(prod.ingredients || '').replace(LEFT_OUT, ' '))).map(([, w]) => w.name);
+// the findings of one label check, as separate phrases
+const foundIn = (c) => (c && (c.status === 'warn' || c.status === 'note') ? c.text.replace(/^(From the ingredient list|Good to know for your house rules): /, '').split(/\. (?:Check the label|For your house rules: )|; /).map((x) => x.replace(/\.$/, '').trim()).filter((x) => /^(contains|may contain|not labelled|has |lists |high in|my guess)/.test(x)) : []);
+function judgeLine(line, list, exact, profile) {
+  const usable = list.filter((p) => p.ingredients || p.allergens.length);
+  if (!usable.length) return { line, status: 'unchecked', why: 'no matching product with an ingredient list' };
+  const tally = new Map();
+  for (const p of usable) {
+    const said = new Set(foundIn(labelCheck(p, profile)).concat(flaggedIn(p).map((n) => 'lists ' + n + ', an additive with an official warning')));
+    for (const f of said) tally.set(f, (tally.get(f) || 0) + 1);
+  }
+  const n = usable.length;
+  const findings = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([what, k]) => ({ what, in: k, of: n }));
+  const warn = findings.some((f) => /^(contains|may contain|not labelled|has )/.test(f.what));
+  return { line, status: warn ? 'warn' : findings.length ? 'note' : 'none', exact, matched: n, example: [usable[0].brand, usable[0].name].filter(Boolean).join(' '), ingredients: usable[0].ingredients.slice(0, 600), findings };
+}
+async function checkReceipt(env, lines, profile, cc) {
+  const packs = (await env.DB.prepare("SELECT v FROM settings WHERE k LIKE 'pack:%'").all()).results.map((r) => { try { return JSON.parse(r.v); } catch (e) { return null; } }).filter(Boolean);
+  const out = [], later = [];
+  let searches = 0;
+  for (const raw of lines) {
+    const line = scrub(String(raw || '')).replace(/\s+/g, ' ').trim().slice(0, 60), words = matchWords(line);
+    if (!words.length) continue;
+    const staple = stapleFor(line);
+    if (LABELLED_NOT.test(words.join(' '))) continue; // nothing to eat
+    const mine = packs.filter((p) => sameProduct(words, p));
+    if (mine.length === 1) { out.push(judgeLine(line, mine, true, profile)); continue; }
+    if (staple && PLAIN_AREA.test(staple.area + '/' + staple.category) && words.length <= 2) continue; // fresh produce carries no label
+    if (words.length < 2) { out.push({ line, status: 'unchecked', why: 'the name is too short to know which product it is' }); continue; }
+    if (searches >= 8) { later.push(line); continue; }
+    searches++;
+    const found = await searchProducts(env, words.join(' '), cc);
+    if (found === null) { later.push(line); continue; }
+    out.push(judgeLine(line, found.filter((p) => sameProduct(words, p)), false, profile));
+  }
+  const rank = { warn: 0, note: 1, unchecked: 2, none: 3 };
+  out.sort((a, b) => rank[a.status] - rank[b.status]);
+  return { items: out, later };
+}
+
 // ---------- health scores ----------
 // A score out of 100 for a scanned food: Tote's own sum of three published inputs, each shown beside it, so the number always
 // explains itself. Nutrition (60): the Nutri-Score letter from Open Food Facts. Processing (30): the NOVA group. Additives (10):
@@ -4895,6 +4981,15 @@ async function api(request, env, url, ctx) {
     return json(await apply(env, body, today, SOURCES.includes(body.source) ? body.source : 'hand', me));
   }
 
+  if (path === '/api/receipt/ingredients' && method === 'POST') {
+    const body = (await request.json().catch(() => null)) || {};
+    const lines = (Array.isArray(body.lines) ? body.lines : []).filter((l) => typeof l === 'string').slice(0, 40);
+    if (!lines.length) return json({ error: 'empty' }, 400);
+    if (!(await allow(env, 'ingredients', 10, 20))) return json({ error: 'slow_down' }, 429);
+    const cc = String(request.headers.get('cf-ipcountry') || (request.cf && request.cf.country) || '');
+    return json(await checkReceipt(env, lines, await getProfile(env), cc));
+  }
+
   if (path === '/api/chat' && method === 'POST') {
     const body = (await request.json().catch(() => null)) || {};
     // With the day's AI allowance used up, chat still works for plain messages: code reads them, and says so when it cannot.
@@ -5114,6 +5209,7 @@ async function api(request, env, url, ctx) {
       if (kind === 'bill' || kind === 'text') { if (!out.store) out.store = storeOf(text); if (!out.currency) out.currency = currencyOf(text); }
       // a barcode gives real label data, which beats a guess from the product name
       const label = product ? labelCheck(product, profile) : null;
+      if (product) await keepPack(env, product);
       if (label) out.actions.forEach((a) => { if (a.action === 'add') a.warn = label.warn; });
       // the health score is worked out and kept for every scan; it is shown only in a home that turned scores on
       let health = null;
@@ -5128,7 +5224,7 @@ async function api(request, env, url, ctx) {
       }
       // what the pack says against what is in it, and every additive in plain words: by code, for every scan
       const pack = product ? { claims: packCheck(product), additives: additivesOf(product) } : null;
-      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, pack, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', ...out, ...(seen ? { doubts: seen.doubts } : {}) });
+      return json({ kind, heard, label: label ? { status: label.status, text: label.text } : null, health, pack, read: kind === 'bill' || kind === 'shelf' ? text.slice(0, 2000) : '', lines: kind === 'bill' || kind === 'text' ? receiptLines(text) : [], ...out, ...(seen ? { doubts: seen.doubts } : {}) });
     } catch (e) {
       const msg = String((e && e.message) || e);
       if (/agree/i.test(msg)) return json({ error: 'licence' }, 409);
