@@ -940,6 +940,12 @@ function healthScore(prod) {
   const flagged = [...found].sort().map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why }));
   return { score, band: bandOf(score), grade: prod.grade, nova: prod.nova || 0, parts, basis, flagged };
 }
+// The points behind a score: what each part gave, and out of how many, from the stored parts and what the score rests on
+function pointsOf(s) {
+  const basis = s.basis || ['nutrition'].concat(s.nova ? ['processing'] : [], ['additives']), parts = s.parts || {};
+  const got = basis.reduce((t, k) => t + (Number(parts[k]) || 0), 0), max = basis.reduce((t, k) => t + ({ nutrition: 60, processing: 30, additives: 10 })[k], 0);
+  return { got, max };
+}
 // What Tote says about a score: the number, the band, what it rests on, and where the data is from. Never a verdict.
 function scoreLine(s) {
   if (!s) return 'I could not find a Nutri-Score for this, so there is no health score.';
@@ -948,7 +954,104 @@ function scoreLine(s) {
   if (s.flagged.length) bits.push('lists ' + s.flagged.slice(0, 2).map((f) => f.code.toUpperCase() + ' (' + f.name + ')').join(' and ') + (s.flagged.length > 2 ? ' and ' + (s.flagged.length - 2) + ' more' : ''));
   else if (s.basis.includes('additives')) bits.push('no flagged additives listed');
   const gaps = [s.nova ? '' : 'no NOVA group on file', s.basis.includes('additives') ? '' : 'no ingredient list on file'].filter(Boolean);
-  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') : '') + '. From Open Food Facts; the pack can differ.';
+  // with a part missing, the points that could be counted are scaled up to 100: said in so many words, so the number adds up
+  const p = pointsOf(s), scaled = gaps.length ? ', so ' + p.got + ' of ' + p.max + ' points were counted and scaled to 100' : '';
+  return 'Health score ' + s.score + ' of 100 (' + s.band + '): ' + bits.join(', ') + (gaps.length ? '; ' + gaps.join(', ') + scaled : '') + '. From Open Food Facts; the pack can differ.';
+}
+// ---------- ingredient watch ----------
+// Where a pack has no Nutri-Score (three popular Indian packs on 20 Dec), Tote still reads what the pack lists: the ingredient
+// text, and the additive numbers the database derived from the full list. It counts processing markers: one point for each class of
+// the published NOVA group-4 markers (flavours, flavour enhancers, colours, emulsifiers, emulsifying salts, sweeteners, thickeners
+// and gelling agents, glazing agents, modified starch, extracted substances such as maltodextrin, hydrogenated fats), one for
+// added sugar among the first three ingredients, one for refined flour first, and two for each additive with an official warning
+// (WATCH). Acids, raising agents, vitamins, spices, yeast, pectin and agar are not markers. The result is a band and the points
+// behind it, never a number out of 100: it rests on the list alone, with no nutrition figures, so it is an estimate and says so.
+// It never feeds the better-options ranking, which needs an official score. Code only; the model writes nothing here.
+const MARK = [
+  { id: 'flavouring', name: 'Flavouring', rx: /\bflavou?r(?:ing|ings|s)?\b(?!\s*enhancers?)/ },
+  { id: 'enhancer', name: 'Flavour enhancer', rx: /flavou?r enhancers?|monosodium glutamate|\bmsg\b|disodium (?:inosinate|guanylate|5'?-ribonucleotides)/, e: (n) => n >= 620 && n <= 637 },
+  { id: 'colour', name: 'Colour', rx: /\bcolou?r(?:s|ing|ings)?\b|tartrazine|sunset yellow|allura red|carmoisine|ponceau|erythrosine|brilliant blue|indigo carmine|caramel colou?r/, e: (n) => n >= 100 && n <= 199 && n !== 170 },
+  { id: 'emulsifier', name: 'Emulsifier', rx: /emulsifiers?|\blecithins?\b|mono[- ]? ?and di[- ]?glycerides|polysorbate|\bdatem\b|\bpgpr\b|sodium stearoyl/, e: (n) => n === 322 || (n >= 432 && n <= 436) || (n >= 471 && n <= 495) },
+  { id: 'emulsifying salt', name: 'Emulsifying salt', rx: /emulsifying salts?|(?:sodium|potassium|calcium) (?:poly|tri|di)?phosphates?|\bpolyphosphates?\b/, e: (n) => (n >= 338 && n <= 343) || (n >= 450 && n <= 452) },
+  { id: 'sweetener', name: 'Sweetener', rx: /sweeteners?|aspartame|sucralose|saccharin|acesulfame|cyclamate|neotame|steviol|\bstevia\b|sorbitol|maltitol|xylitol|erythritol/, e: (n) => n === 420 || n === 421 || (n >= 950 && n <= 969) },
+  { id: 'thickener', name: 'Thickener or gelling agent', rx: /thickeners?|gelling agents?|stabili[sz]ers?|xanthan|guar gum|carrageenan|gellan|carboxymethyl ?cellulose|cellulose gum|alginate/, e: (n) => (n >= 400 && n <= 405) || (n >= 407 && n <= 418) || (n >= 460 && n <= 469) },
+  { id: 'glazing', name: 'Glazing agent', rx: /glazing agents?|\bshellac\b|carnauba wax|candelilla wax/, e: (n) => n >= 900 && n <= 905 },
+  { id: 'modified starch', name: 'Modified starch', rx: /modified (?:\w+ )?(?:food )?starch|\bmodified food starch\b/, e: (n) => n >= 1400 && n <= 1450 },
+  { id: 'extracted', name: 'Extracted substance', rx: /maltodextrin|dextrin|glucose[- ]fructose|high[- ]fructose|fructose syrup|isoglucose|glucose syrup|corn syrup|invert (?:sugar )?syrup|protein (?:isolate|concentrate)|hydroli[sz]ed|\bcasein(?:ate)?\b|whey protein|mechanically separated/ },
+  { id: 'hydrogenated', name: 'Hydrogenated fat', rx: /hydrogenated|interesterified|vanaspati|\bshortening\b/ },
+];
+const REFINED_LEAD = /\b(?:refined (?:wheat )?flour|maida|(?:enriched|bleached|white) (?:wheat )?flour|wheat flour)\b/;
+const WHOLE_LEAD = /whole|atta|wholemeal|wholegrain/;
+// the list as the pack gives it, split at the commas that are not inside brackets
+function topLevel(text) {
+  const out = []; let d = 0, cur = '';
+  for (const ch of String(text || '')) {
+    if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d = Math.max(0, d - 1);
+    if ((ch === ',' || ch === ';') && d === 0) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+// a list that stops early: the database often holds only the start of it. Said, never hidden.
+function listPartial(text) {
+  const t = String(text || '').trim();
+  if (!t) return false;
+  let d = 0; for (const ch of t) { if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; }
+  return d > 0 || /[,;(\[&-]\s*$|…\s*$|\.\.\.\s*$|\b(?:and|or|with|of|contains)\s*$/i.test(t);
+}
+// Letters and common words of the languages most seen on import labels (German, Italian, French, Spanish, Portuguese)
+const FOREIGN_LIST = /[äöüßéèêàâçñáíóúìòùãõ]|(?:^|[^\p{L}])(?:wasser|zucker|salz|bohnen|tomaten|mehl|farina|zucchero|olio|sale|acqua|sucre|sel|eau|farine|huile|az[uú]car|harina|aceite|agua|a[cç][uú]car|farinha)(?=[^\p{L}]|$)/iu;
+function ingredientWatch(prod) {
+  if (!prod) return null;
+  const text = String(prod.ingredients || '').replace(/^\s*ingredients?\s*[:\-]\s*/i, '').trim();
+  const nums = new Set((prod.additives || []).map((e) => String(e).toLowerCase()));
+  if (!text && !nums.size) return null;
+  // the marker words are English: a list in another language is not read as if it were, only its additive numbers are
+  const foreign = FOREIGN_LIST.test(text);
+  const listed = foreign ? '' : text.replace(LEFT_OUT, ' ').toLowerCase();
+  for (const m of listed.matchAll(/\b(?:e|ins)[ -]?(\d{3,4}[a-d]?)\b/g)) nums.add('e' + m[1]);
+  const markers = [];
+  for (const c of MARK) {
+    const hitE = [...nums].filter((e) => c.e && c.e(parseInt(e.slice(1), 10)));
+    const hitT = listed ? (listed.match(c.rx) || [])[0] : '';
+    if (hitE.length || hitT) markers.push({ id: c.id, name: c.name, pts: 1, as: hitT ? hitT.trim() : hitE.map((e) => e.toUpperCase()).join(', ') });
+  }
+  const early = [], first = topLevel(listed).slice(0, 3);
+  // only what the pack names at the top level counts: sugar inside the brackets of the first ingredient has no known place in the order
+  if (first.some((x) => ADDED_SUGAR.test(x.replace(/\([^)]*\)?|\[[^\]]*\]?/g, ' ')))) early.push({ id: 'sugar-early', name: 'Added sugar is among the first three ingredients', short: 'Sugar in the first three', pts: 1 });
+  if (first[0] && REFINED_LEAD.test(first[0]) && !WHOLE_LEAD.test(first[0])) early.push({ id: 'refined-first', name: 'Refined flour is the first ingredient', short: 'Refined flour first', pts: 1 });
+  const flagged = [...nums].filter((e) => WATCH[e]).concat(Object.keys(WATCH).filter((e) => !nums.has(e) && listed && WATCH[e].rx.test(listed))).sort()
+    .map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why, pts: 2 }));
+  const points = markers.length + early.length + flagged.length * 2;
+  const partial = !foreign && listPartial(text);
+  const basis = text && !foreign ? (partial ? 'list-start' : 'list') : 'numbers';
+  // "few" is a claim that something is absent, so it needs the whole list in a language we can read. A read from the additive
+  // numbers alone cannot see syrups, hydrogenated fat or sugar early in the list; a list that stops early, or is in another
+  // language, may hide what it did not show. Those find markers or say nothing; they never reassure.
+  const nothingProved = points === 0 && (partial || basis === 'numbers');
+  const band = nothingProved ? '' : points === 0 ? 'Few processing markers' : points <= 2 ? 'Some processing markers' : 'Many processing markers';
+  return { level: 'ingredients', band, points, markers, early, flagged, basis, partial, foreign, count: topLevel(text).length };
+}
+const WATCH_BASIS = { list: 'the ingredient list', 'list-start': 'the start of the ingredient list', numbers: "the pack's additive numbers (its ingredient list is not on file)" };
+function watchLine(w) {
+  if (!w) return 'I could not find an ingredient list or additive numbers for this, so there is nothing to read.';
+  const found = w.markers.map((m) => m.name.toLowerCase()).concat(w.early.map((e) => e.name.charAt(0).toLowerCase() + e.name.slice(1)), w.flagged.map((f) => f.code.toUpperCase() + ' ' + f.name));
+  const tail = ' From Open Food Facts; the pack can differ.';
+  if (!w.band) {
+    if (w.foreign) return 'Ingredient watch: the ingredient list on file is not in English, so I read only the additive numbers, and none of them is a processing marker. An estimate with no nutrition figures.' + tail;
+    if (w.basis === 'numbers') return 'Ingredient watch: no processing markers among the additive numbers. The ingredient list itself is not on file, so I cannot say more. An estimate with no nutrition figures.' + tail;
+    return 'Ingredient watch: nothing flagged so far, in the start of the list that is on file. Only the start of the list is on file, so there may be more. An estimate with no nutrition figures.' + tail;
+  }
+  const how = w.foreign ? "the pack's additive numbers (its ingredient list is not in English)" : WATCH_BASIS[w.basis];
+  return 'Ingredient watch: ' + w.band + ' (' + w.points + ' point' + (w.points === 1 ? '' : 's') + '). An estimate from ' + how + ' alone, with no nutrition figures, so no score out of 100.' + (found.length ? ' It lists: ' + found.join('; ') + '.' : ' It lists no processing markers.') + (w.partial ? ' Only the start of the list is on file, so there may be more.' : '') + tail;
+}
+// which level a product gets: the official score where the database has a Nutri-Score, otherwise the ingredient read, otherwise none.
+// Baby food, formula, alcohol and supplements get neither.
+function healthRead(prod) {
+  if (!prod || (prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
+  const s = healthScore(prod);
+  if (s) return { level: 'official', ...s };
+  return ingredientWatch(prod);
 }
 // The last 7 days of buying: the average of what had a score, fresh fruit and vegetables counted on their own (no number is made
 // up for them), food with no score counted, things that are not food left out, and the lower ones (below 50) lowest first.
@@ -5008,7 +5111,11 @@ async function api(request, env, url, ctx) {
       if (product) {
         const hs = healthScore(product);
         if (hs) { if (!product.code) product.code = String(url.searchParams.get('code') || '').replace(/\D/g, ''); await rememberScore(env, out.actions.filter((a) => a.action === 'add').map((a) => a.name), hs, product).catch((e) => console.error('score not kept', String((e && e.message) || e))); }
-        if (scoresOn(profile) && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) health = hs ? { ...hs, code: product.code, line: scoreLine(hs) } : { line: scoreLine(null) };
+        if (scoresOn(profile) && (hs || !(product.cats || []).some((c) => NOT_SCORED.test(c)))) {
+          // no Nutri-Score: the ingredient watch reads the list, as an estimate with its own band, never as a score out of 100
+          const iw = hs ? null : ingredientWatch(product);
+          health = hs ? { ...hs, level: 'official', code: product.code, line: scoreLine(hs) } : iw ? { ...iw, code: product.code, line: watchLine(iw) } : { line: scoreLine(null) };
+        }
       }
       // what the pack says against what is in it, and every additive in plain words: by code, for every scan
       const pack = product ? { claims: packCheck(product), additives: additivesOf(product) } : null;

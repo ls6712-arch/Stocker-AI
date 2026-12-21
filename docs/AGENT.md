@@ -760,3 +760,62 @@ from the list; the store and currency are named only for app orders when code re
 - Schema 13 moves diapers and wipes filed under Kitchen to Kids, as essentials.
 - Receipts: voided lines and Gatorade-type drinks are not bought by the code reader, toned and full cream milk clear "Milk", and over 40 things says how many were left out.
 - `npm run test:browser` runs every browser walk-through; GitHub runs it on every push (`.github/workflows/test.yml`).
+
+## Health scores on real products, and a card that adds up (20 Dec 2026, branch `tote-health-clear-1`)
+
+`evals/health/real-products.json` holds 28 real products read from their Open Food Facts pages on 20 Dec (US, India, UK/EU;
+baby food, formula, beer and a supplement that must not score). The workspace cannot reach the database itself, so each was
+read from its product page; 18 have only the start of their ingredient list, and their additives come from the page's own list.
+`evals/health/real.mjs` (`npm run test:health:real`) checks three things:
+- Scoring, against a second scorer written from the published method: 19 of 20 scored products agree. The one that does not
+  (Heinz Beanz) has its only additive tagged "E14xx", which Tote drops, so with the shortened ingredient list Tote counts no
+  additives part; with the full list from the database the two agree. 8 products get no score, all rightly: three popular
+  Indian packs (both Maggi packs, Good Day) have no Nutri-Score in the database, plus baby food, formula, beer and a supplement.
+- Storage, on the real Worker: what is stored is exactly what was shown (score, parts, what it rests on, the flagged additives
+  with who says so), one row per product, nothing for a product with no score, and only product data (name_key, name, code,
+  score, data, shelf, at), in each home's own table. Found: the row is keyed by the product's name, so a second brand with the
+  same name ("Greek Yogurt Nonfat Plain", 55) replaces the first (Chobani, 100) and the thing at home shows the newer score.
+  Not changed; the brand and the data's date are not stored either.
+- Transparency: before, the card said "Nutrition counts for 60, processing 30, flagged additives 10" but showed no points, and
+  when a part was missing the number was scaled up without a word: Quaker oats showed 100 (Excellent) with no NOVA group on
+  file, and Cheerios 57 where its parts add to 40. Now each row shows its points ("Nutri-Score C · 30 of 60", "No NOVA group
+  on file · not counted", "E951 Aspartame (4 off)"), the card adds them up ("30 + 10 = 40 of the 70 points that could be
+  counted, scaled to 57 of 100") with the points per letter and group, and the line says it too. No score changed.
+  Before: 16 of 20 scored products added up from the card; after: every card adds up from what it shows.
+
+## Ingredient watch: a read for packs with no Nutri-Score (20 Dec 2026, branch `tote-ingredient-watch-1`)
+
+Where the database has no Nutri-Score (three popular Indian packs on 20 Dec: both Maggi packs and Good Day), Tote used to say "I could
+not find a Nutri-Score, so there is no health score". It now reads what the pack lists, as a third level that is never mixed with the
+official score. Code only; the model writes nothing here. `ingredientWatch`, `watchLine`, `healthRead` in `src/index.js`; `watchBlock`
+in `public/app.js`; checks `evals/watch.mjs` (`npm run test:watch`, 53 checks) and `evals/watch-audit.cjs`
+(`npm run test:watch:browser`, 18 checks).
+
+- **Levels.** Official: the 0-100 score (unchanged). Ingredient watch: a band and the points behind it, never a number out of 100,
+  always said to be an estimate with no nutrition figures. Neither: baby food, formula, alcohol, supplements, and a pack with no
+  ingredient text and no additive numbers (still "could not find"). Better options still needs an official score: an estimate never
+  ranks anything. Ingredient reads are not stored.
+- **What it counts** (one point each): a class of the published NOVA group-4 markers found in the list or in the additive numbers
+  (flavouring, flavour enhancer, colour, emulsifier, emulsifying salt, sweetener, thickener or gelling agent, glazing agent, modified
+  starch, extracted substance such as maltodextrin or glucose-fructose syrup, hydrogenated fat); added sugar among the first three
+  top-level ingredients; refined flour first. Two points for an additive with an official warning (`WATCH`). Not markers: acids,
+  raising agents, vitamins, spices, yeast, pectin, agar, locust bean gum. Bands: 0 few, 1-2 some, 3 or more many "processing markers".
+- **Never reassures without evidence.** "Few" needs the whole list, in English. A list that stops early (ends in a comma, an open
+  bracket, "and"), a list in another language (the marker words are English, so only its additive numbers are read), or a read from
+  additive numbers alone (it cannot see syrups, hydrogenated fat or sugar early in the list) that finds nothing gets no band and says
+  so. A marker that is found is real whatever the list's length, so those reads can still say "some" or "many".
+- **The card** shows each marker with its points, the order-of-list points, each flagged additive with who flags it, the sum
+  ("Points: 1 + 1 + 1 = 3"), the band rule, and what the read rests on (the list, the start of it, or the additive numbers).
+  Nothing on it says healthy, unhealthy, safe or junk, and there are no calories.
+- **House rules** are unchanged and sit beside it: `labelCheck` still says per person what the pack lists against their rules.
+- **Found while building.** The 28 real products: ingredient text is empty for 16 of them (the database page was too long to quote);
+  the three Indian packs have additive numbers but no text, so they are read from the numbers (both Maggi packs read "many" from
+  their numbers; Good Day reads "some", 2 points, from its list). Heinz Beanz (NOVA 4) read "few" on a German excerpt of 2 of its 9 ingredients; fixed by the two rules above. `productFrom`
+  still drops the generic additive tag "e14xx" (modified starch), so Heinz has no additive numbers to read; not changed.
+- **Measured** on the 28 real products (`evals/watch.mjs`, part G; not tuned on them beyond the Heinz fix above): the 3 Indian packs
+  with no Nutri-Score get a read; the 5 products that must not be read get none; against NOVA on 18 products that have both, same
+  level on 10, and no NOVA 4 pack reads "few" and no NOVA 1-2 pack reads "many"; against the official score (which also counts
+  nutrition a list cannot show) the same band on 9 of 18 and one band apart on 9, never two apart. An earlier target of "the same
+  band on 80% against the official score" was not met and is not a pass line: butter and cola are poor on nutrition, not processing.
+- **Not built.** The calculated level (nutrition table read from a label photo, scored by the Nutri-Score formula); the monthly
+  "month in groceries" card and its coverage line; storing watch reads for receipt lines; keeping "e14xx".
