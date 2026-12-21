@@ -31,11 +31,11 @@ async function home(items = [], opts = {}) {
   db.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
   let sees = '', actions = [];
   const looked = [];
-  const env = { APP_PIN: 'test1234', TEST_DATES: 'on', DB: d1(db), TEXT_MODEL: 'big', SMALL_MODEL: 'small', VISION_MODEL: 'vision', DELEGATE: 'off', ASSETS: { fetch: async () => new Response('') }, ...(opts.env || {}),
+  const env = { APP_PIN: 'test1234', TEST_DATES: 'on', DB: d1(db), TEXT_MODEL: 'big', SMALL_MODEL: 'small', VISION_MODEL: 'vision', PHOTO_MODEL: 'vision', DELEGATE: 'off', ASSETS: { fetch: async () => new Response('') }, ...(opts.env || {}),
     AI: { run: async (model, input) => {
       const pic = input.image || (input.messages || []).some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === 'image_url'));
       if (pic) { looked.push(model); if (opts.fail && opts.fail === model) throw new Error('model unavailable'); if (model !== 'vision') return opts.openai ? { choices: [{ message: { content: model + ' saw milk' } }] } : { response: model + ' saw milk' }; }
-      if (input.image) return { response: sees };
+      if (input.image || (pic && model === 'vision')) return { response: sees };
       if (/You keep an inventory/.test(JSON.stringify(input.messages || ''))) return { response: JSON.stringify({ intent: 'update', store: '', purchaseDate: '', currency: '', actions }) };
       return { response: '' };
     } } };
@@ -183,6 +183,16 @@ async function home(items = [], opts = {}) {
   h = await home();
   await h.snap('shelf', 'Whole milk | 1 |', [act('add', 'Whole Milk', 1, true)]);
   check('opposite: with trials off, one model reads the photo and nothing is kept', (h.trials() || []).length === 0 && h.looked.length === 1 && h.looked[0] === 'vision', [h.trials(), h.looked]);
+}
+
+{
+  const G = '@cf/google/gemma-4-26b-a4b-it';
+  let h = await home([], { env: { PHOTO_MODEL: undefined } });
+  await h.snap('shelf', 'Whole milk | 1 | sure', [act('add', 'Whole Milk', 1, true)]);
+  check('a shelf photo is read by Gemma 4 by default', h.looked.length === 1 && h.looked[0] === G, h.looked);
+  h = await home([], { env: { PHOTO_MODEL: undefined }, fail: G });
+  const s3 = await h.snap('shelf', 'Whole milk | 1 | sure', [act('add', 'Whole Milk', 1, true)]);
+  check('if Gemma fails, the earlier reader still reads the photo', h.looked.join() === G + ',vision' && !!h.item('Whole Milk') && (s3.r.changes || []).length === 1, [h.looked, s3.r]);
 }
 
 // ---- 9. real photos: what Tote found against what is really there (a score, not pass or fail) ----

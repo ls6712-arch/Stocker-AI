@@ -497,6 +497,12 @@ async function seeImage(env, dataUrl, kind) {
     kind === 'shelf'
       ? 'This is a photo of things in a home: a fridge, a shelf, a cupboard, a counter or an unpacked shopping bag. List every product you can clearly identify, one per line, as: name | how many, only if you can count them with confidence, otherwise the word unsure | any printed expiry date you can read. List only what is visible, and skip anything you cannot identify. Ignore people, faces, screens, letters, cards and any other personal details in the photo; never describe or copy them.'
       : 'This is a photo of a grocery bill or receipt, or a screenshot of an online grocery order (for example Blinkit, Zepto, Swiggy Instamart, BigBasket, Instacart or Amazon). First line: the store or app name and the purchase date if shown. Then list every product line, one per line, as: product name | quantity or weight, with how many packs | price with its currency sign. Copy what is printed; skip taxes, totals, discounts, delivery and handling fees and tips. Ignore the delivery address, names, phone numbers, order numbers and payment details; never copy them.';
+  // A photo of the home is read by PHOTO_MODEL (Gemma 4 unless set), with a prompt that makes it say "maybe" when it is guessing.
+  // 21 Dec: four models read the same loose grains; three said "sure" (pine nuts, seeds, wheat), only Gemma said "maybe rice".
+  // If that model fails or says nothing, the earlier reader (VISION_MODEL) still answers, so a photo is never lost.
+  if (kind === 'shelf') {
+    try { const t = await seeWith(env, env.PHOTO_MODEL || READ_MODEL, dataUrl, SHELF_ASK_V2); if (t.trim()) return t; } catch (e) { /* fall back below */ }
+  }
   const r = await env.AI.run(env.VISION_MODEL, {
     messages: [
       { role: 'system', content: 'You read grocery receipts and pantry photos accurately and never invent items.' },
