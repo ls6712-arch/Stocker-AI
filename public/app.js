@@ -428,7 +428,7 @@
     if(doneInfo.heard){var hp=el('p','heard',doneInfo.heard);c.append(hp)}
     if(doneInfo.health)c.append(scoreBlock(doneInfo.health,true));
     if(doneInfo.pack){var pb=packBlock(doneInfo.pack.claims,doneInfo.pack.additives);if(pb)c.append(pb)}
-    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);cartBlock(c);
+    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);ingBlock(c);cartBlock(c);
     remindAsk(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function remindAsk(c){var needsHome=isIOS&&!homeScreen;if(doneInfo.kind!=='bill'||pushOn||onceOff('push')||!(pushCan||needsHome))return;
@@ -1563,6 +1563,32 @@
       hits.slice(0,6).forEach(function(x){chips.append(el('span','pill plain',x.name))});
       if(hits.length>6)chips.append(el('span','pill plain','+'+(hits.length-6)+' more'));d.append(chips);box.append(d)});
     box.append(el('p','sub','Going by names, not labels.'));c.append(box)}
+  /* Ingredients on a receipt: each line is matched to products by name and their labels are read. It runs after the card is
+     up, so the receipt is never slower. A name match is not the pack in the bag, and the card says so. */
+  async function checkIngredients(info,lines){
+    var had=info.ing&&info.ing.items||[];info.ing={busy:true,items:had,later:[]};
+    try{var r=await api('/api/receipt/ingredients',{method:'POST',body:JSON.stringify({lines:lines})});info.ing={items:had.concat(r.items||[]),later:r.later||[]}}
+    catch(e){info.ing={items:had,later:lines,failed:true}}
+    if(doneInfo===info&&$('ingBox'))$('ingBox').replaceWith(ingSection())}
+  function ingSection(){
+    var g=doneInfo.ing,box=el('section','ing');box.id='ingBox';box.append(el('h3','','Ingredients on this receipt'));
+    if(!g)return box;
+    var warn=g.items.filter(function(x){return x.status==='warn'}),note=g.items.filter(function(x){return x.status==='note'}),
+      none=g.items.filter(function(x){return x.status==='none'}),miss=g.items.filter(function(x){return x.status==='unchecked'});
+    var left=miss.length+(g.later||[]).length;
+    box.append(el('p','sub',g.busy?'Reading the labels\u2026':[warn.length+' to check',note.length+' to note',none.length+' with nothing flagged',left+' not checked'].join(' \u00b7 ')));
+    var ul=el('ul','list');
+    warn.concat(note).forEach(function(x){var li=el('li','ingrow '+x.status);li.append(el('div','name',x.line));
+      x.findings.forEach(function(f){li.append(el('div','sub',f.what+(x.exact?'':' (in '+f.in+' of '+f.of+' matching products)')))});
+      li.append(el('div','sub',x.exact?'From the pack you scanned before.':'Matched by name, for example '+x.example+'. Check your pack.'));
+      if(x.ingredients){var d=el('details');d.append(el('summary','','See ingredients'),el('p','sub',x.ingredients));li.append(d)}
+      ul.append(li)});
+    if(ul.children.length)box.append(ul);
+    if(!g.busy&&left){var u=el('details');u.append(el('summary','','Not checked ('+left+')'),el('p','sub',miss.map(function(x){return x.line}).concat(g.later||[]).join(', ')+'. Scan a barcode to check one exactly.'));box.append(u)}
+    if(!g.busy&&g.later&&g.later.length)box.append(btn('mini','Check the rest',function(){var l=g.later,p=checkIngredients(doneInfo,l);$('ingBox').replaceWith(ingSection());return p}));
+    if(!g.busy)box.append(el('p','sub','Labels from Open Food Facts. A name match can be wrong, and nothing here means a food is safe.'));
+    return box}
+  function ingBlock(c){if(doneInfo&&doneInfo.ing)c.append(ingSection())}
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
   function editDone(c,li){
@@ -1616,7 +1642,8 @@
     var title=parts.join(', ')||'Done';
     if(d.empty)title='On your list: '+r.changes[0].name+(d.pack?' ('+d.pack+')':'');
     doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,show:show,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+look+(r.priceNote?' '+r.priceNote:'')+(d.more?' I take 40 things at a time, so '+d.more+' more '+(d.more===1?'was':'were')+' left out. Scan that part again.':'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
-      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null};
+      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null,lines:d.lines||[],ing:null};
+    if(doneInfo.lines.length)checkIngredients(doneInfo,doneInfo.lines);
     go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
 
