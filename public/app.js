@@ -428,7 +428,7 @@
     if(doneInfo.heard){var hp=el('p','heard',doneInfo.heard);c.append(hp)}
     if(doneInfo.health)c.append(scoreBlock(doneInfo.health,true));
     if(doneInfo.pack){var pb=packBlock(doneInfo.pack.claims,doneInfo.pack.additives);if(pb)c.append(pb)}
-    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);
+    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);cartBlock(c);
     remindAsk(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function remindAsk(c){var needsHome=isIOS&&!homeScreen;if(doneInfo.kind!=='bill'||pushOn||onceOff('push')||!(pushCan||needsHome))return;
@@ -1521,6 +1521,28 @@
       li.append(iconFor(c),g);if(ed)li.append(ed);li.append(x);ul.append(li)});
     if(done.length>show){var li2=el('li'),more=btn('link','See all '+done.length+' at home',function(){doneInfo=null;go('pantry')});more.style.minHeight='44px';li2.append(more);ul.append(li2)}
   }
+  /* What's in this cart: after a receipt or order, what the food adds up to. Groups come from the shelf each thing went to,
+     protein and fiber from its name. No numbers, no grade, and nothing that clashes with someone at home is ever picked out. */
+  var CART=[['Produce','Fruit & veg'],['Dairy','Dairy & eggs'],['Meat','Meat & fish'],['Bakery','Bakery'],['Pantry','Pantry'],['Frozen','Frozen'],['Snacks','Snacks'],['Drinks','Drinks']];
+  var PROTEIN=/\b(eggs?|chicken|turkey|beef|pork|fish|salmon|tuna|shrimp|tofu|tempeh|paneer|yogh?urt|cheese|milk|beans?|lentils?|dal|chickpeas?|chana|hummus|peanuts?|peanut butter|almonds?|edamame)\b/i;
+  var FIBER=/\b(beans?|lentils?|dal|chickpeas?|chana|oats?|oatmeal|whole[- ]wheat|brown rice|quinoa|broccoli|spinach|carrots?|apples?|pears?|bananas?|(straw|blue|rasp|black)?berr(y|ies)|avocados?|sweet potato(es)?|chia)\b/i;
+  var NOT_A_SOURCE=/chocolate|candy|chips|crisps|cookie|cake|ice cream|coconut|(almond|oat|rice) milk|juice|soda|coffee|jelly|vanilla|flavou?r|stock|broth|sauce|seasoning|dressing|creamer/i;
+  function cartBlock(c){
+    if(!doneInfo||doneInfo.kind==='shelf'||doneInfo.kind==='cook'||doneInfo.kind==='voice')return;
+    var food=done.filter(function(x){return x.action==='add'&&(!x.area||x.area==='Kitchen')});
+    var groups=CART.map(function(g){return {name:g[1],n:food.filter(function(x){return x.category===g[0]}).length,k:g[0].toLowerCase()}}).filter(function(g){return g.n});
+    var total=groups.reduce(function(t,g){return t+g.n},0);if(total<5)return;
+    var box=el('section','cart');box.append(el('div','kicker','Just for fun'),el('h3','','What\u2019s in this cart'));
+    var bar=el('div','cartbar');bar.setAttribute('aria-hidden','true');var keys=el('ul','cartkeys');
+    groups.sort(function(a,b){return b.n-a.n}).forEach(function(g){var s=el('span','cg-'+g.k);s.style.flexGrow=g.n;bar.append(s);
+      var li=el('li'),dot=el('i','cg-'+g.k);li.append(dot,document.createTextNode(g.name+' '+g.n));keys.append(li)});
+    box.append(bar,keys);
+    [['Brings protein',PROTEIN],['Brings fiber',FIBER]].forEach(function(row){
+      var hits=food.filter(function(x){return !x.warn&&row[1].test(x.name)&&!NOT_A_SOURCE.test(x.name)});if(!hits.length)return;
+      var d=el('div','cartrow');d.append(el('b','',row[0]));var chips=el('div','cartchips');
+      hits.slice(0,6).forEach(function(x){chips.append(el('span','pill plain',x.name))});
+      if(hits.length>6)chips.append(el('span','pill plain','+'+(hits.length-6)+' more'));d.append(chips);box.append(d)});
+    box.append(el('p','sub','Going by names, not labels.'));c.append(box)}
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
   function editDone(c,li){
