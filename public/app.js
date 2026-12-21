@@ -1507,7 +1507,8 @@
   }
   /* after a scan: a card on Today and a message with Undo, instead of a sheet in the way */
   function doneRows(ul){
-    done.slice(0,6).forEach(function(c){
+    var show=(doneInfo&&doneInfo.show)||6;
+    done.slice(0,show).forEach(function(c){
       var li=el('li','row'),g=el('div','grow'),x=el('button','iconbtn');li.dataset.id=c.id||'';
       g.append(el('div','name',c.name));if(c.warn)g.append(el('span','pill bad','Check label: '+c.warn));
       g.append(el('div','sub',c.action==='list'?(c.kept?'Already on your shopping list':'Added to your shopping list'+(c.note?', note: '+c.note:'')):c.action==='low'?'Marked as running low, added to your list':c.action==='use'?(c.qty<=0?'Marked as finished':'Now '+amount(c.qty,c.unit)+' left'):
@@ -1518,7 +1519,7 @@
         catch(e){x.disabled=false;if(e.code!=='locked')toast('Could not undo that. Try again.')}};
       var ed=null;if(c.action==='add'){ed=el('button','iconbtn');ed.type='button';ed.setAttribute('aria-label','Edit '+c.name);ed.append(icon('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'));ed.onclick=function(){editDone(c,li)}}
       li.append(iconFor(c),g);if(ed)li.append(ed);li.append(x);ul.append(li)});
-    if(done.length>6){var li2=el('li'),more=btn('link','See all '+done.length+' at home',function(){doneInfo=null;go('pantry')});more.style.minHeight='44px';li2.append(more);ul.append(li2)}
+    if(done.length>show){var li2=el('li'),more=btn('link','See all '+done.length+' at home',function(){doneInfo=null;go('pantry')});more.style.minHeight='44px';li2.append(more);ul.append(li2)}
   }
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
@@ -1562,11 +1563,17 @@
     if(!r||!r.changes||!r.changes.length){
       toast(r&&r.missed&&r.missed.length?"I couldn't find "+r.missed.join(', ')+' in your things.':
         d&&d.kind==='voice'&&d.heard?'I heard “'+d.heard+'” but found nothing to add or use.':"I couldn't find any items in that. Try a clearer photo, or tell me instead.");return}
-    done=r.changes.slice();
+    /* a long receipt: what needs a look goes first, every warning and up to three counts, so nothing sits out of sight.
+       The order is set once, here, so no row moves under a finger when a count is answered */
+    var warned=r.changes.filter(function(c){return c.warn}),ask=r.changes.filter(function(c){return !c.warn&&c.unsure&&c.created});
+    var rest=r.changes.filter(function(c){return warned.indexOf(c)<0&&ask.indexOf(c)<0});
+    done=warned.concat(ask,rest);
+    var show=Math.max(6,warned.length+Math.min(3,ask.length));
+    var look=warned.length?' '+warned.length+(warned.length===1?' thing to check':' things to check')+' for your home, shown first. Read the label.':'';
     var parts=[];if(r.added)parts.push('I added '+r.added+(r.added===1?' thing':' things'));if(r.used||r.low)parts.push((r.added?'updated ':'I updated ')+((r.used||0)+(r.low||0)));
     var title=parts.join(', ')||'Done';
     if(d.empty)title='On your list: '+r.changes[0].name+(d.pack?' ('+d.pack+')':'');
-    doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+(r.priceNote?' '+r.priceNote:'')+(d.more?' I take 40 things at a time, so '+d.more+' more '+(d.more===1?'was':'were')+' left out. Scan that part again.':'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
+    doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,show:show,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+look+(r.priceNote?' '+r.priceNote:'')+(d.more?' I take 40 things at a time, so '+d.more+' more '+(d.more===1?'was':'were')+' left out. Scan that part again.':'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
       heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null};
     go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
