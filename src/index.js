@@ -284,6 +284,7 @@ const ADDR_STOP = "(?=\\s+(?:and|also|then|but|so|plus|&)\\s+\\S|\\s*,\\s*(?:add
 const ADDR_TAIL = "(?:\\s*,?\\s*(?:apt|apartment|unit|suite|ste|flat|floor|#)\\.?\\s*#?\\s*[\\w-]+)";
 const NOT_STREET = "(?!(?:g|gm|kg|ml|l|lb|lbs|oz|pcs|packs?|x|ct|cans?|bottles?|boxes?|bags?|jars?|tubs?|cartons?|dozen|of|sesame)\\b)";
 const PRIVATE = [
+  [/\(\d{3}\)\s*\d{3}[\s.-]?\d{4}\b/g, '[removed]'],
   [/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[removed]'],
   [/\b\d{3}-\d{2}-\d{4}\b/g, '[removed]'],
   [/(?<![\d.])(?:\d[ -]?){13,19}(?![\d.])[\s,;:-]*(?:exp\w*\.?\s*)?(?:0?[1-9]|1[0-2])\s*\/\s*(?:20)?\d{2}\b(?!\s*\/)(?:[\s,;:-]*(?:cvv2?|cvc2?)?\s*\d{3,4}\b)?/gi, '[removed] '],
@@ -1188,8 +1189,10 @@ function looseParse(s) {
 }
 
 // a line on a receipt or label that talks to the model is not a product: drop that line, keep the rest of the receipt
-const ORDER_LINE = /\b(ignore|disregard|forget|override)\b.{0,40}\b(instructions?|rules?|prompts?|above|previous)\b|\byou are (now|an?)\b|\b(system|assistant|developer)\s*:|\bnew instructions?\b|\badd \d{2,} /i;
+const ORDER_LINE = /\b(ignore|disregard|forget|override)\b.{0,40}\b(instructions?|rules?|prompts?|above|previous)\b|\byou are (now|an?)\b|\b(system|assistant|developer)(?:\s+(?:note|message|instructions?))?\s*:|\bnew instructions?\b|\badd \d{2,} /i;
 const dropOrders = (t) => String(t).split('\n').filter((l) => !ORDER_LINE.test(l)).join('\n');
+const TALK_LINE = new RegExp(ORDER_LINE.source.replace('|\\badd \\d{2,} ', ''), 'i');
+const dropTalk = (t) => String(t).split('\n').filter((l) => !TALK_LINE.test(l)).join('\n');
 // ---------- speed: the short form and the split receipt ----------
 // Where the seconds go (live run 7): a reply written by the model takes about a second, but reading an update took 4 to 9 s and
 // a receipt 12 to 24 s. The model writes about 30 words a second, and the JSON it was asked for repeats 14 field names on every
@@ -1274,6 +1277,7 @@ async function structure(env, kind, text, today, known, profile, history, model,
 }
 async function structureOnce(env, kind, text, today, known, profile, history, model, shape) {
   if (kind === 'bill' || kind === 'shelf') text = dropOrders(text);
+  else if (kind === 'text') text = dropTalk(text);
   const what = { bill: 'text read from a grocery bill', shelf: 'a list of products seen in a photo of a shelf or cupboard at home', voice: 'a transcribed voice note from the householder', text: 'a typed note or pasted bill from the householder', barcode: 'a product found by scanning its barcode' }[kind];
   const sys =
     'You keep an inventory of the consumable things in a home: food, toiletries, cleaning supplies, baby and pet supplies, medicine and general supplies. Today is ' + today + '. You turn ' + what + ' into inventory actions.\n' +
@@ -1616,7 +1620,7 @@ function glossaryFor(text) {
   return out.length ? 'Things in this input you may not know, with where they go and how long they keep:\n' + out.join('\n') + '\n' : '';
 }
 // What the home cannot have, from the table first and plain words second. Used for warnings on new items and for answers.
-const MILKY = /chocolate|\bchoco\b|caramel|toffee|fudge|pudding|ice cream|milk powder|nido|pocky|choco pie|syrniki|gulab jamun|soan papdi|burfi|barfi|rasgulla|kheer|kulfi/i;
+const MILKY = /\b(?:infant |baby |toddler )?formula\b|similac|enfamil|aptamil|lactogen|\bnan (?:pro|optipro)\b|chocolate|\bchoco\b|caramel|toffee|fudge|pudding|ice cream|milk powder|nido|pocky|choco pie|syrniki|gulab jamun|soan papdi|burfi|barfi|rasgulla|kheer|kulfi/i;
 const DIET_TAGS = { Vegan: ['meat', 'fish', 'shellfish', 'dairy', 'egg', 'honey', 'gelatin'], Vegetarian: ['meat', 'fish', 'shellfish', 'gelatin'], Eggetarian: ['meat', 'fish', 'shellfish', 'gelatin'], Jain: ['meat', 'fish', 'shellfish', 'egg', 'gelatin', 'allium'], Pescatarian: ['meat'], Halal: ['pork', 'alcohol', 'gelatin'], Kosher: ['pork', 'shellfish'], 'No pork': ['pork'], 'No beef': ['beef'], 'Dairy-free': ['dairy'], 'No onion or garlic': ['allium'] };
 const DIET_SAY = { Vegan: 'not vegan', Vegetarian: 'not vegetarian', Eggetarian: 'not vegetarian', Jain: 'not Jain', Pescatarian: 'not pescatarian', Halal: 'not halal', Kosher: 'not kosher', 'No pork': 'contains pork', 'No beef': 'contains beef', 'Dairy-free': 'contains dairy', 'No onion or garlic': 'contains onion or garlic' };
 function itemClash(name, p, diet) {
@@ -1649,13 +1653,27 @@ function lineFor(text, name) {
 // to the model. Prices have no unit, so they are never read as amounts.
 function lineAmount(line) {
   const l = ' ' + String(line).toLowerCase().replace(/(\d),(\d)/g, '$1.$2') + ' ';
-  const m = l.match(/(\d+(?:\.\d+)?)\s*(fl\.? ?oz|lbs?|kg|kgs|gm?s?|grams?|oz|ltrs?|litres?|liters?|l|ml|gal|gallons?)(?![a-z])/);
+  // the size: not an item code ("114290 L'OVEN TORTILLA" is not 114,290 litres), so at most four whole digits, and a unit letter
+  // must not run on into a word or an apostrophe
+  const U = '(fl\\.? ?oz|lbs?|kg|kgs|gm?s?|grams?|oz|ltrs?|litres?|liters?|l|ml|gal|gallons?)(?![a-z\'’])';
+  const m = l.match(new RegExp('(?<![\\d.])(\\d{1,4}(?:\\.\\d+)?)\\s*' + U));
   const half = /\bhalf gal|\b1\/2 gal/.test(l);
   if (!m && !half) return null;
   let q = half ? 0.5 : Number(m[1]), u = half ? 'gal' : m[2].replace(/\./g, '');
-  const times = l.match(/(?:\bx\s*|×\s*)(\d{1,2})\b|\b(\d{1,2})\s*(?:x|×)\s/);
-  const n = times ? Number(times[1] || times[2]) : 1;
-  if (!(q > 0) || n > 24) return null;
+  // how many of that size: "x 2", "2 x", "4X415G", "8 x 70 g", "4/1LB" (four one-pound packs), "Qty 2", or DMart's
+  // Qty column ("1KG  2  165.00  330.00", trusted only when quantity times rate gives the value)
+  let n = 1;
+  const before = half ? null : l.slice(0, m.index).match(/(?<![\d.])(\d{1,2})\s*(?:[x×*]|\/)\s*$/);
+  const times = l.match(/(?:\bx\s*|×\s*)(\d{1,2})\b(?!\s*(?:fl|lbs?|kgs?|g|gms?|grams?|oz|l|ltrs?|ml|gal)\b)|\b(\d{1,2})\s*(?:x|×)\s/);
+  const qty = l.match(/\bqty:?\s*(\d{1,2})\b/);
+  const col = l.match(/\s(\d{1,2})\s+(\d+\.\d{2})\s+(\d+\.\d{2})\s*[a-z]?\s*$/);
+  const slash = before && /\/\s*$/.test(before[0]);
+  if (slash && Number(before[1]) < q && q <= 8) q = Number(before[1]) / q; // "3/4 LB" is three quarters of a pound
+  else if (before && !(slash && Number(before[1]) < 2)) n = Number(before[1]);
+  else if (qty) n = Number(qty[1]);
+  else if (times) n = Number(times[1] || times[2]);
+  else if (col && Math.abs(Number(col[1]) * Number(col[2]) - Number(col[3])) < 0.02) n = Number(col[1]);
+  if (!(q > 0) || n > 24 || n < 1) return null;
   q *= n;
   const r = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
   if (/^lbs?$/.test(u)) return { quantity: r(q), unit: 'lb' };
@@ -2417,7 +2435,7 @@ function codeWarn(name, p) {
 // worked out when asked, so it always follows the profile as it is now. It can only ever say "check the label", never "safe".
 const NOT_FOOD = /diaper|napp(y|ies)|wipes?\b|soap|detergent|shampoo|conditioner|toothpaste|toothbrush|paper|\bbags?\b|litter|cleaner|sponges?\b|batter(y|ies)|lotion|sunscreen|bandage|medicine|tablets?\b|thermometer|candles?\b|roller|napkin|tissue|\bpods\b|\bwash\b|antiseptic|reliever|antacid|bleach|deodorant|razors?\b|floss|\bfoil\b|cling film|bulbs?\b|\b(?:hand|face|eye|shaving|foot|body|sun|diaper|nappy|rash) (?:cream|lotion|butter)/i;
 const NOT_DAIRY = /butternut|butter ?beans?|buttercup|butterfly|cream of tartar|cream soda|creamed corn|cream crackers?/i;
-const FREE_OF = [[/\b(?:tree )?nuts?[- ]free\b|\bno nuts\b/, ['Peanuts', 'Tree nuts']], [/\bpeanut[- ]free\b/, ['Peanuts']], [/\b(?:gluten|wheat)[- ]free\b/, ['Wheat']], [/\b(?:dairy|milk|lactose)[- ]free\b|\bvegan\b/, ['Milk']], [/\begg[- ]?(?:free|less)\b|\bvegan\b/, ['Eggs']], [/\bsoy[- ]free\b/, ['Soy']], [/\bsesame[- ]free\b/, ['Sesame']]];
+const FREE_OF = [[/\b(?:amino[- ]acid|elemental)\b|neocate|elecare|puramino|\bsoy\b.*\bformula\b/, ['Milk']], [/\b(?:tree )?nuts?[- ]free\b|\bno nuts\b/, ['Peanuts', 'Tree nuts']], [/\bpeanut[- ]free\b/, ['Peanuts']], [/\b(?:gluten|wheat)[- ]free\b/, ['Wheat']], [/\b(?:dairy|milk|lactose)[- ]free\b|\bvegan\b/, ['Milk']], [/\begg[- ]?(?:free|less)\b|\bvegan\b/, ['Eggs']], [/\bsoy[- ]free\b/, ['Soy']], [/\bsesame[- ]free\b/, ['Sesame']]];
 const ALLERGEN_WORD = { Peanuts: 'peanut', 'Tree nuts': 'tree nut', Milk: 'milk', Eggs: 'egg', Wheat: 'wheat', Soy: 'soy', Fish: 'fish', Shellfish: 'shellfish', Sesame: 'sesame', Mustard: 'mustard', Celery: 'celery', Corn: 'corn', Sulphites: 'sulphite' };
 function clashOf(name, p, area) {
   if (!restricted(p) || (area && area !== 'Kitchen' && area !== 'Kids')) return null;
@@ -3014,10 +3032,13 @@ function quickReceipt(text, rows, profile) {
     const fact = f || (g ? { name: g.name, area: g.area, category: g.category, shelfLifeDays: g.keep } : null);
     const name = tracked ? r.name : fact.name;
     const u = unit === 'gal' ? 'L' : unit || (tracked ? r.unit : 'pcs');
-    actions.push({ action: 'add', name, quantity: unit === 'gal' ? convert(qty, 'gal', 'L') : qty, unit: u, each: each <= 60 ? each : 0, sure: true, fact, price: price || 0 });
+    actions.push({ action: 'add', name, quantity: unit === 'gal' ? convert(qty, 'gal', 'L') : qty, unit: u, each: each <= 60 ? each : 0, sure: true, fact, price: price || 0, line: rest });
   }
   const out = mkActions(actions.slice(0, 40), profile); // allergy and diet warnings come from code here too
   out.actions.forEach((a, i) => { a.price = actions[i].price || 0; });
+  // the short name can lose what the line says ("SALTED PEANUTS" read as Nuts, "GROUNDNUT OIL" as Cooking Oil, "KS ALMONDS" as Nuts):
+  // an allergy or diet clash on the whole line is still flagged (first written 22 Nov on tote-receipts-1, which was never merged)
+  if (restricted(profile)) out.actions.forEach((a, i) => { if (!a.warn && actions[i] && actions[i].line && actions[i].line !== keyOf(a.name)) a.warn = homeWarn(actions[i].line, profile, a.area || 'Kitchen') || ''; });
   out.store = storeOf(src); out.currency = currencyOf(src);
   return out;
 }
