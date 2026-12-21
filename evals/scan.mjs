@@ -98,9 +98,11 @@ async function home(items = [], opts = {}) {
   check('a photo that could not count tracked milk leaves the 2 alone', h.item('Whole Milk').qty === 2, h.item('Whole Milk'));
   check('  ...and does not start asking about it either', h.item('Whole Milk').unsure === 0, h.item('Whole Milk'));
   await h.snap('shelf', 'Eggs | 6 |', [act('add', 'Eggs', 6, true)]);
-  check('opposite: a photo that counted 6 eggs sets the 12 to 6 (what is there now, not a purchase)', h.item('Eggs').qty === 6, h.item('Eggs'));
-  await h.snap('shelf', 'Eggs | 6 |', [act('add', 'Eggs', 6, true)]);
-  check('  ...and the same photo again does not stack another 6', h.item('Eggs').qty === 6, h.item('Eggs'));
+  check('a photo that counted 6 eggs never lowers the 12 on record (21 Dec tester: bananas 6 to 2, avocados 3 to 2)', h.item('Eggs').qty === 12, h.item('Eggs'));
+  await h.snap('shelf', 'Eggs | 18 |', [act('add', 'Eggs', 18, true)]);
+  check('opposite: a photo that counted 18 raises it (what is there now, not a purchase)', h.item('Eggs').qty === 18, h.item('Eggs'));
+  await h.snap('shelf', 'Eggs | 18 |', [act('add', 'Eggs', 18, true)]);
+  check('  ...and the same photo again does not stack another 18', h.item('Eggs').qty === 18, h.item('Eggs'));
 }
 
 // ---- 4. the app: Today never asks the same question the card after a scan is asking ----

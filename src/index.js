@@ -1769,7 +1769,9 @@ function itemClash(name, p, diet) {
     const want = allAllergens(p).concat(p.rules.includes('Celiac') ? ['Wheat'] : []);
     for (const a of want) {
       const code = ALLERGEN_CODE[a];
-      if ((it && code && it.allergens.includes(code)) || (a === 'Milk' ? (FOOD.dairy.test(rest) || MILKY.test(rest) || allergenIn('Milk', rest)) && !FOOD.plant.test(rest) : allergenIn(a, rest))) { out.allergy = a.toLowerCase(); break; }
+      // an allergy the household typed in (avocado): its own word, then what it hides in, the same as the name check
+      const key = !WORDS[a] && a !== 'Milk' ? allergyKey(a) : '', typed = key.length >= 3 && (wordRe(key).test(rest) || ((p.hidden && p.hidden[key]) || []).some((w) => wordRe(w).test(rest)));
+      if (typed || (it && code && it.allergens.includes(code)) || (a === 'Milk' ? (FOOD.dairy.test(rest) || MILKY.test(rest) || allergenIn('Milk', rest)) && !FOOD.plant.test(rest) : allergenIn(a, rest))) { out.allergy = a.toLowerCase(); break; }
     }
   }
   if (!it) for (const d of diet || []) { const w = dietClash(rest, [d]); if (w) { out.diet = w; break; } }
@@ -3404,7 +3406,8 @@ async function apply(env, body, today, source, who) {
     }
     // a photo shows what is there now, it is not a new purchase: never stack it on top of what is already tracked
     if (row && source === 'shelf') {
-      if (a.sure && a.quantity !== row.qty) {
+      // a count read from a photo is a guess: it may raise a count, never lower one that is on record (a person can say "used 2")
+      if (a.sure && a.quantity > row.qty) {
         await env.DB.prepare('UPDATE items SET qty = ?, unsure = 0 WHERE id = ?').bind(a.quantity, row.id).run();
         changes.push({ id: row.id, name: row.name, action: 'use', created: false, prevQty: row.qty, qty: a.quantity, unit: row.unit, category: row.category, area: row.area });
         used++; did.use.push(row.name);

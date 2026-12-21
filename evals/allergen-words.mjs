@@ -4,7 +4,7 @@
 //   node --no-warnings evals/allergen-words.mjs
 import { loadAgent } from './load.mjs';
 
-const A = await loadAgent(['cleanProfile', 'labelCheck', 'clashOf', 'codeWarn', 'ALLERGENS']);
+const A = await loadAgent(['cleanProfile', 'labelCheck', 'clashOf', 'codeWarn', 'ALLERGENS', 'useFirst', 'unfit']);
 const home = (a) => A.cleanProfile({ personas: ['couple'], adults: 2, allergies: [a] });
 const label = (a, text) => A.labelCheck({ ingredients: text.toLowerCase(), allergens: [], traces: [], labels: [] }, home(a)).status;
 const named = (a, name) => { const c = A.clashOf(name, home(a), 'Kitchen'); return !!c && c.kind === 'allergy'; };
@@ -43,6 +43,15 @@ for (const [a, name] of [['Milk', 'Coconut milk'], ['Milk', 'Peanut butter'], ['
 // Celiac reads the same grains
 const celiac = A.cleanProfile({ personas: ['couple'], adults: 2, rules: ['Celiac'] });
 for (const t of ['durum', 'farro', 'einkorn', 'kamut']) check(/contains gluten/.test(A.labelCheck({ ingredients: t, allergens: [], traces: [], labels: [] }, celiac).warn), 'celiac missed ' + t);
+
+// 21 Dec tester: avocado was a set allergy, yet "what should I use first?" suggested avocados
+const av = A.cleanProfile({ personas: ['couple'], adults: 2, allergies: ['Avocado'] });
+const rows = [['Avocados', '2026-12-23'], ['Bananas', '2026-12-24'], ['Guacamole', '2026-12-22']].map(([name, expiry]) => ({ name, expiry, qty: 2, category: 'Produce' }));
+av.hidden = { avocado: ['guacamole', 'guac'] }; // the live Worker adds this when it loads the profile
+const first = A.useFirst(rows, av, '2026-12-21').map((r) => r.name);
+check(!first.includes('Avocados') && first.includes('Bananas'), 'use first still offers avocados: ' + first);
+check(first.length === 1 || !first.includes('Guacamole'), 'use first offers guacamole: ' + first);
+check(A.useFirst(rows, A.cleanProfile({ personas: ['couple'], adults: 2 }), '2026-12-21').length === 3, 'a home with no allergy lost items from use first');
 
 console.log('Allergen words: ' + (n - fails.length) + '/' + n + ' checks pass');
 if (fails.length) { console.log(fails.join('\n')); process.exit(1); }

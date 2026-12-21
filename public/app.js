@@ -714,7 +714,7 @@
       var known=!!(shop&&shop.known&&shop.days>1),ss=el('div','sec'),cs=el('div','card'),more=null;ss.id='soonLow';
       ss.append(el('h2','',known?'Before your next shop':'Might be running low'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Going by your own pace where I know it, and a typical one where I do not. ')+'None of these are on your list unless you add them.'),cs);
       sug.forEach(function(it,n){if(n>=3&&!moreLow)return;var wrap=el('div','sec'),r=el('div','row'),g=el('div','grow'),acts=el('div','acts'),ad=el('button','mini','Add to list'),no=el('button','mini','Still have it'),p=plan(it);
-        g.append(el('div','name',it.name),el('div','sub',(stale(it)?'My guess: '+outSince(it):p.days<=0?'My guess: about to run out':'My guess: out by '+fmt(p.date))+'. Bought '+fmt(it.bought||it.added)+(it.learned?', and you buy it about every '+every(it.finish_days):', and it usually lasts about '+it.finish_days+' days')));r.append(iconFor(it),g);
+        g.append(el('div','name',it.name),el('div','sub',(it.qty>0?'You have '+amount(it.qty,it.unit)+' at home. ':'')+(stale(it)?'My guess: '+outSince(it):p.days<=0?'My guess: about to run out':'My guess: out by '+fmt(p.date))+'. Bought '+fmt(it.bought||it.added)+(it.learned?', and you buy it about every '+every(it.finish_days):', and it usually lasts about '+it.finish_days+' days')));r.append(iconFor(it),g);
         ad.type=no.type='button';ad.setAttribute('aria-label','Add '+it.name+' to the list');no.setAttribute('aria-label','Still have '+it.name);
         ad.onclick=async function(){ad.disabled=no.disabled=true;try{await remindAnswer([it],'add')}catch(er){ad.disabled=no.disabled=false;if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
         no.onclick=async function(){ad.disabled=no.disabled=true;try{await remindAnswer([it],'still',true)}catch(er){ad.disabled=no.disabled=false;if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -798,7 +798,7 @@
     try{var res=await api('/api/apply',{method:'POST',body:JSON.stringify({source:'hand',store:it.store||'',bought:iso(today()),
       actions:[{action:'add',name:it.name,quantity:q,unit:it.unit,category:it.category,area:areaOf(it),expiry:'',shelfLifeDays:shelf,finishDays:it.finish_days,restock:true}]})});
       await refresh();var ch=(res.changes||[])[0],ll=learntLine(res.changes);if(ll)say(ll.trim());
-      toast('Restocked '+it.name+(ch?' with '+amount(ch.added,ch.unit):'')+'.','Undo',async function(){try{if(ch)await takeBack(ch);await refresh();toast(it.name+' is back on your list.')}catch(er){if(er.code!=='locked')toast(why(er,'Could not undo that.'))}})}
+      toast('Restocked '+it.name+(ch?' with '+amount(ch.added,ch.unit):'')+'.'+(ch&&ch.unit!=='pcs'&&ch.unit!=='pack'?' That amount is a guess. Tap it at home to change it.':''),'Undo',async function(){try{if(ch)await takeBack(ch);await refresh();toast(it.name+' is back on your list.')}catch(er){if(er.code!=='locked')toast(why(er,'Could not undo that.'))}})}
     catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}
   }
 
