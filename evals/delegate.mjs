@@ -81,9 +81,10 @@ const home = () => rows.map((r) => ({ ...r, low: 0, frozen: 0, expiry: null, lea
   ok('flow: a small reply that is not JSON goes up', t.via === 'model' && s.calls.length === 2, [t.via, s.calls]);
 }
 {
-  const s = stand({ text: 'Wrap it in a damp paper towel and keep it in the fridge.' }, { text: 'large answer' });
-  const a = await T.answerTurn(s.env, 'any tips to keep cilantro fresh longer?', [], home(), [], today, null, [], true);
-  ok('flow: a good small answer is used', a.via === 'small' && a.reply.startsWith('Wrap') && s.calls.join() === SMALL, [a, s.calls]);
+  // (16 Dec: keeping tips such as cilantro are now answered by code, so this flow uses a kitchen question code leaves alone)
+  const s = stand({ text: 'Put labels on shelves by kind, and keep what needs using first at the front.' }, { text: 'large answer' });
+  const a = await T.answerTurn(s.env, 'any tips for organising the pantry?', [], home(), [], today, null, [], true);
+  ok('flow: a good small answer is used', a.via === 'small' && a.reply.startsWith('Put labels') && s.calls.join() === SMALL, [a, s.calls]);
 }
 {
   const s = stand({ text: 'You have 7 loaves of bread, enough for 3 weeks.' }, { text: 'You have one bread.' });

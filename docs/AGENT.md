@@ -702,3 +702,15 @@ Checks, all in a phone-sized browser on the e2e harness: health and Food tab 30 
 - At home rooms say "N out or low" and "N to use soon" instead of "N to check".
 - Dinner: if the model returns nothing usable, `quickMeals` answers; it can now build from a cupboard base (taco shells, dumplings, pasta, rice) and names what to pick up, never something that clashes with the home. If there is still nothing, the sheet opens and says so, with "Ask Tote".
 - Checks: `evals/screens.mjs` (in `npm test`), `evals/screens-audit.cjs` (`npm run test:screens:browser`).
+## Live misses from the weekly check (16 Dec 2026, branch `tote-live-fixes-1`)
+
+The weekly live check (run 16, 14 Dec) scored 95.9% (regression 90.7%, below the 95% target). Six tasks failed; each is now pinned in `evals/live-fixes.mjs` (`npm run test:live-fixes`, part of `npm test`), both directions, through `evalCase` with a stand-in model that says what the real model said.
+
+- **"I cooked rice for two" guessed 2 kg.** The model's amount was given the row's unit without converting ("2 cups" became 2 kg). `guessUse` converts first, and for weighed staples (rice, pasta, dal, flour, meat, paneer...) keeps the model's amount only if it is a believable meal; otherwise one portion per person (`PORTION_G`, uncooked grams), people from "for two" / "for 4 people" / "for the family" (`peopleFed`) or the profile. Still a guess Tote asks about.
+- **"all the taco shells" was guessed, not used up.** `allSaid` reads "all / the rest of / the last of / the whole <tracked thing>" and uses it up at once (quantity 0), even when the model left it out. Not after "didn't", "almost", "half"; and "all the rice" with two rices names neither.
+- **"any tips to keep cilantro fresh?" was turned away.** `keepTip`: keeping tips for about 25 common foods (herbs, greens, berries, bananas, bread, ginger, chillies, curry leaves, dairy, dry goods), answered by code, no model call. Never for the list, updates, "how long" or "still good" questions.
+- **A fridge photo's "eggs | unsure" became nothing.** `shelfFill`: a line the camera saw, that code knows (`stapleFor`) and the model dropped, goes in as one with the amount left open. Never "something wrapped in foil", leftovers or containers.
+- **"TIDE PODS 42CT" became "Laundry detergent".** `keepBrands`: for about 25 household brands (`BRAND_KIND`), the receipt's own name is kept when the model's thing is that brand's kind and only one line could be it.
+- **Two real-message tests were unfair** (the made-up home had no taco shells and an empty list). `caseFromReal` now puts the named thing in the home, and gives "take everything off my list" tests a list (`EVAL_LIST`), accepting a list change either way.
+
+Measured offline: new checks 44 of 44 (the 10 end-to-end ones fail 10 of 10 on `main`); full `npm test` passes; browser journey 37 of 37. `evals/delegate.mjs`: the small-answer flow now uses "any tips for organising the pantry?", since cilantro is answered by code. Not measured: the live model on these six tasks (the next weekly run will).

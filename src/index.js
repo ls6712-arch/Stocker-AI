@@ -558,6 +558,40 @@ function keepSeen(actions, names) {
   for (const a of actions) (wordsOf(a.name).some((w) => pool.has(w) || pool.has(w.replace(/s$/, ''))) ? kept : dropped).push(a);
   return { actions: kept, dropped: dropped.map((a) => a.name) };
 }
+// The camera saw it and code knows what it is, but the reading model left it out (live miss: "eggs | unsure" from a fridge photo
+// became nothing). It goes in as one, with the amount left open when the camera could not count it, the same as a model reading.
+function shelfFill(actions, seenText, profile) {
+  const have = new Set(actions.flatMap((a) => wordsOf(a.name).map((w) => w.replace(/s$/, ''))));
+  const add = [];
+  for (const line of String(seenText || '').split('\n')) {
+    const f = line.split('|').map((x) => x.trim());
+    if (!f[0] || /\b(something|unknown|unidentified|unlabell?ed|wrapped|container|leftovers?|box of|tub of|bag of|jar of)\b/i.test(f[0])) continue;
+    const st = stapleFor(f[0]);
+    if (!st) continue;
+    const words = wordsOf(f[0]).concat(wordsOf(st.name)).map((w) => w.replace(/s$/, ''));
+    if (words.some((w) => have.has(w))) continue;
+    const n = /^\d{1,2}$/.test(f[1] || '') ? Number(f[1]) : null;
+    add.push({ action: 'add', name: st.name, quantity: n || 1, sure: n !== null, fact: st });
+    words.forEach((w) => have.add(w));
+  }
+  return add.length ? actions.concat(mkActions(add, profile).actions) : actions;
+}
+// A receipt line names a brand people re-buy by name ("TIDE PODS 42CT"); the reading model sometimes swaps it for the plain kind
+// ("Laundry detergent"). The name on the receipt is kept, so the list later says what to buy again. Only these well-known
+// household brands, and only when the model's thing is that brand's kind and no other line of the receipt could be it.
+const BRAND_KIND = { tide: 'Laundry Detergent', gain: 'Laundry Detergent', persil: 'Laundry Detergent', ariel: 'Laundry Detergent', surf: 'Laundry Detergent', pampers: 'Diapers', huggies: 'Diapers', luvs: 'Diapers', crest: 'Toothpaste', colgate: 'Toothpaste', sensodyne: 'Toothpaste', dawn: 'Dish Soap', palmolive: 'Dish Soap', bounty: 'Paper Towels', charmin: 'Toilet Paper', cottonelle: 'Toilet Paper', kleenex: 'Tissues', clorox: 'Bleach', lysol: 'Disinfectant', cheerios: 'Cereal', nutella: 'Hazelnut Spread', maggi: 'Instant Noodles', amul: 'Butter', tylenol: 'Acetaminophen', advil: 'Ibuprofen', motrin: 'Ibuprofen' };
+function keepBrands(actions, text) {
+  const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/[$₹€£]?\s*\d+[.,]\d{2}\s*$/, '').trim()).filter(Boolean);
+  const said = ' ' + normKey(text) + ' ';
+  return actions.map((a) => {
+    if (a.action !== 'add' || wordsOf(a.name).some((w) => said.includes(' ' + w + ' ') || said.includes(' ' + w.replace(/s$/, '') + ' '))) return a; // the name is already the receipt's own
+    const kind = (stapleFor(a.name) || {}).name || a.name;
+    const hits = lines.filter((l) => { const b = Object.keys(BRAND_KIND).find((k) => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)', 'i').test(l)); return b && keyOf(BRAND_KIND[b]) === keyOf(kind); });
+    if (hits.length !== 1) return a;
+    const clean = hits[0].split(/\s+/).filter((w) => !/\d/.test(w) && !/^(ct|oz|pk|pack|count|lb|ml|fl|ea|x)$/i.test(w)).join(' ');
+    return clean ? { ...a, name: titleCase(clean.toLowerCase()).slice(0, 60) } : a;
+  });
+}
 // Owner-only photo trials: the same photo, read by other vision models with a fuller prompt, kept as text so they can be
 // scored by hand against what is really in the photo. Nothing here changes the home. Switched on by PHOTO_TRIAL=on.
 const SHELF_ASK_V2 = 'This is a photo inside a home: a fridge, a shelf, a cupboard, a counter or an unpacked shopping bag. Go through it part by part (each shelf, door bin and drawer, top to bottom, left to right) and list every product, one per line, as: name | how many | sure or maybe | printed expiry date if you can read one. Name: the kind of food or product, with the brand when it is printed on the pack (for example "Daisy cottage cheese", "whole milk, 1 gallon"). How many: the number of separate packs or containers you can see of it, 1 if one. Write maybe when you are guessing what it is. For a container whose contents you cannot tell, write "unlabelled jar" or "unlabelled bag" with maybe. List only what is visible. Ignore people, faces, screens, letters, cards and any other personal details; never describe or copy them.';
@@ -1873,7 +1907,13 @@ async function converse(env, text, history, rows, profile, today, learn, ai = tr
   if (big) return { out: { actions: [] }, proposal: [], blocked: true, route: 'wipe', via, reply: 'That would change ' + big.n + ' things at once' + (big.gone.length ? ', and use up ' + listOf(big.gone.slice(0, 5)) : '') + '. To be careful I have not changed anything. Tell me a few at a time, or scan a receipt for a big shop.' };
   // What they said outright is done straight away. What I worked out from a dish is only my guess, so I ask first.
   const find = (name) => rows.find((r) => r.name.toLowerCase() === name.toLowerCase()) || rows.find((r) => r.name.toLowerCase().includes(name.toLowerCase()));
-  const proposal = out.actions.filter((a) => a.inferred).map((a) => { const r = find(a.name); return r && r.qty > 0 ? { ...a, name: r.name, unit: r.unit, quantity: a.quantity > 0 ? Math.min(a.quantity, r.qty) : r.qty, left: r.qty } : null; }).filter(Boolean);
+  // "all the taco shells" is an amount they said: it is used up at once, never guessed or asked about (live miss, 18 Nov)
+  for (const r of allSaid(text, rows)) {
+    const k = keyOf(r.name), mine = out.actions.filter((a) => (a.action === 'use' || a.action === 'low') && (keyOf(a.name) === k || keyOf(r.name).includes(keyOf(a.name)) || keyOf(a.name).includes(k)));
+    if (mine.length) mine.forEach((a) => { a.action = 'use'; a.name = r.name; a.unit = r.unit; a.quantity = 0; a.inferred = false; });
+    else out.actions.push({ action: 'use', name: r.name, note: '', inferred: false, quantity: 0, sure: true, unit: r.unit, area: r.area || 'Kitchen', category: r.category || 'Other', warn: '', expiry: '', shelfLifeDays: 0, price: 0, finishDays: 14, exact: true });
+  }
+  const proposal = out.actions.filter((a) => a.inferred).map((a) => { const r = find(a.name); return r && r.qty > 0 ? { ...a, name: r.name, unit: r.unit, quantity: guessUse(a, r, text, profile), left: r.qty } : null; }).filter(Boolean);
   out.actions = out.actions.filter((a) => !a.inferred);
   return { out, proposal, blocked: false, route: way, reply: '', via, recallable: (via === 'model' || via === 'small') && !fromHistory && !proposal.length };
 }
@@ -2555,6 +2595,56 @@ function convert(q, from, to) {
   const cross = { 'kg>lb': 2.2046, 'lb>kg': 0.4536 }[a[0] + '>' + b[0]];
   return cross ? Math.round(((q * a[1] * cross) / b[1]) * 1000) / 1000 : null;
 }
+// How much of a staple one person eats at one meal, uncooked, in grams. Used only for a guess Tote asks about before acting.
+const PORTION_G = [[/\b(rice|basmati|jasmine|sona masoori|poha)\b/, 75], [/\b(spaghetti|pasta|penne|macaroni|fusilli|noodles?|ramen|udon|soba|vermicelli)\b/, 90],
+  [/\b(dal|daal|lentils?|toor|moong|masoor|chana|rajma|chickpeas?|beans)\b/, 50], [/\b(quinoa|oats|couscous|semolina|rava|sooji|millet)\b/, 50],
+  [/\b(atta|flour|maida)\b/, 60], [/\b(chicken|beef|pork|lamb|mutton|turkey|fish|salmon|shrimp|prawns?|paneer|tofu|mince|ground)\b/, 150]];
+const PEOPLE_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+// "for two", "for 4 people", "for the kids": how many ate, or null when the message does not say
+function peopleFed(text, profile) {
+  const t = String(text || '').toLowerCase();
+  const m = t.match(/\bfor (?:the )?(\d{1,2}|one|two|three|four|five|six|seven|eight|both of us|the two of us|a couple)(?: of (?:us|people))?(?: people| of us| persons?)?\b/);
+  if (m) { const w = m[1].replace(/^(?:both of us|the two of us|a couple)$/, 'two'); const n = Number(w) || PEOPLE_WORDS[w]; if (n > 0 && n <= 20) return n; }
+  if (/\bfor (?:the )?(?:family|whole family|everyone|all of us|the house)\b/.test(t) && profile) return Math.max(1, (profile.adults || 1) + (profile.kids || 0));
+  if (/\bfor (?:myself|me)\b|\bjust me\b/.test(t)) return 1;
+  return null;
+}
+// A guess at how much of a tracked thing went into a dish, in that thing's own unit, never more than there is.
+// The model's amount is turned into the row's unit first: "2 cups" or "150 g" of rice is never read as 2 kg or 150 kg.
+function guessUse(a, r, text, profile) {
+  const have = r.qty, q = num(a.quantity, 0);
+  const sameUnit = !a.unit || a.unit === r.unit;
+  const asRow = q > 0 ? (sameUnit ? q : convert(q, a.unit, r.unit)) : null;
+  const portion = PORTION_G.find(([re]) => re.test(r.name.toLowerCase()));
+  const weighed = ['g', 'kg', 'lb', 'oz'].includes(r.unit);
+  if (portion && weighed) {
+    const people = peopleFed(text, profile) || (profile ? Math.max(1, (profile.adults || 1) + (profile.kids || 0)) : 2);
+    const meal = convert(portion[1] * people, 'g', r.unit);
+    // the model's amount stands when it is a believable meal (between a quarter and three times the usual portion for these people)
+    const fair = asRow !== null && asRow >= meal / 4 && asRow <= meal * 3;
+    return Math.min(have, Math.round((fair ? asRow : meal) * 1000) / 1000);
+  }
+  if (asRow !== null && asRow > 0) return Math.min(asRow, have);
+  return have;
+}
+// "all the taco shells", "the rest of the rice", "the last of the milk": tracked things they said were used up, by name
+function allSaid(text, rows) {
+  const raw = String(text || '').toLowerCase().replace(/[’']/g, "'"), t = ' ' + normKey(raw) + ' ';
+  if (/\b(?:did ?n'?t|didnt|not|never|without|wo ?n'?t|almost|nearly|half)\s+(?:use\s+|used\s+|finish\s+|eat\s+|of\s+)?(?:up\s+)?(?:all|the rest|the whole)\b/.test(raw)) return [];
+  const out = [];
+  for (const r of rows) {
+    const k = normKey(r.name);
+    if (!k || !(r.qty > 0)) continue;
+    const tail = k.split(' ').slice(-2).join(' '), last = k.split(' ').slice(-1)[0];
+    const names = [...new Set([k, tail, last.length >= 4 ? last : ''])].filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(' (?:all|rest|last|whole|entire)(?: (?:my|our|that|those|these|remaining|leftover))* (?:' + names.join('|') + ') ');
+    if (re.test(t)) out.push(r);
+  }
+  // "all the rice" with basmati and jasmine at home names neither: leave it to the usual path
+  const by = new Map();
+  for (const r of out) { const l = normKey(r.name).split(' ').slice(-1)[0]; by.set(l, (by.get(l) || []).concat(r)); }
+  return out.filter((r) => by.get(normKey(r.name).split(' ').slice(-1)[0]).length === 1 || new RegExp(' (?:all|rest|last|whole|entire) ' + normKey(r.name) + ' ').test(t));
+}
 // "2 dozen eggs", "a loaf of bread", "500g rice", "a 6-pack of yogurt" -> amount, unit and the thing
 function readPiece(phrase) {
   let w = phrase.replace(/\bhalf a dozen\b/g, '6').replace(/\ba couple(?: of)?\b/g, '2').replace(/(\d)\s*-?\s*pack\b(?=\s+of\b)/g, '$1-pack').replace(/(\d)\s*-\s*pack\b/g, '$1-pack').trim().split(/\s+/).filter(Boolean);
@@ -2750,6 +2840,31 @@ const DOSE_REPLY = 'I only keep track of which medicines are at home and their d
 const SAFE_REPLY = 'With an allergy or a health condition I cannot vouch for any food, so please check the label, and ask a doctor or pharmacist if you are unsure.';
 // "what can I eat right now?" asks for an idea, not for a health opinion
 const MEALQ = /\bwhat (?:can|should|could|do|shall) (?:i|we) (?:make|cook|have|eat)\b|\b(?:dinner|lunch|breakfast|meal|snack) ideas?\b|what'?s for (?:dinner|lunch|breakfast)|\banything (?:quick )?to eat\b/i;
+// How to keep common foods fresh for longer: answered by code, for free (live miss, Dec: "any tips to keep cilantro fresh longer?"
+// was turned away). General kitchen practice, said as a tip; anything about safety still points to the label.
+const KEEP_TIPS = [
+  [/\b(cilantro|coriander|parsley|dhania|mint|pudina|basil)\b/, (n) => 'Trim the stems and stand the ' + n + ' in a jar with a little water, loosely covered with a bag, in the fridge (basil on the counter instead). Change the water every couple of days and it should keep about a week or more.'],
+  [/\b(curry leaves|kadi patta)\b/, () => 'Pat the curry leaves dry, keep them in a paper towel inside a closed box in the fridge, and they keep a couple of weeks. They also freeze well.'],
+  [/\b(spinach|lettuce|salad|greens|kale|methi|palak)\b/, (n) => 'Keep the ' + n + ' dry, wrapped in a paper towel inside a bag or box in the fridge, and change the towel if it gets damp.'],
+  [/\b(berries|strawberr\w*|blueberr\w*|raspberr\w*)\b/, (n) => 'Keep the ' + n + ' unwashed in the fridge, in a box lined with a paper towel, and wash them just before eating. Pick out any soft ones early.'],
+  [/\b(bananas?)\b/, () => 'Keep bananas on the counter, away from other fruit. Once they are ripe the fridge slows them down; the skin goes dark but the inside stays fine.'],
+  [/\b(avocados?)\b/, () => 'Ripen avocados on the counter, then keep ripe ones in the fridge for a few more days. A cut half keeps best with the stone in, wrapped tightly.'],
+  [/\b(bread|roti|chapati|tortillas?)\b/, (n) => 'Keep the ' + n + ' sealed at room temperature for a few days; for longer, freeze it and warm what you need.'],
+  [/\b(ginger)\b/, () => 'Keep ginger unpeeled in a bag in the fridge, or freeze it and grate it straight from frozen.'],
+  [/\b(green chill?ies?|chill?ies?)\b/, () => 'Take the stalks off the chillies and keep them in a closed box lined with a paper towel in the fridge.'],
+  [/\b(onions?|potato(?:es)?)\b/, (n) => 'Keep ' + n + ' somewhere cool, dark and dry, and keep onions and potatoes apart, as they spoil each other faster.'],
+  [/\b(tomato(?:es)?)\b/, () => 'Keep tomatoes on the counter until ripe, stem side down; once ripe, the fridge buys a few more days.'],
+  [/\b(mushrooms?)\b/, () => 'Keep mushrooms in a paper bag in the fridge, not sealed in plastic, and wipe them clean just before cooking.'],
+  [/\b(milk|yogh?urt|curd|dahi|paneer|cheese)\b/, (n) => 'Keep ' + n + ' at the back of the fridge, where it is coldest, rather than in the door, and close it straight after use.'],
+  [/\b(rice|atta|flour|dal|lentils?|spices?)\b/, (n) => 'Keep ' + n + ' in a closed, airtight jar somewhere cool and dry, away from the stove.'],
+];
+function keepTip(t) {
+  if (!/\b(keep|keeping|store|storing|stay|stays|fresh|fresher|last longer|from (?:going|wilting|rotting|spoiling))\b/.test(t)) return null;
+  if (/\b(list|reminders?|remind|track|tracking|count|at home|in stock)\b|\b(bought|used|ran out|out of|finished)\b|\bhow long\b|\b(?:still|is it) (?:good|ok|okay|safe)\b/.test(t)) return null; // the list, an update, or how long this one keeps: not a keeping tip // about the list or an update, not about keeping food
+  if (!/\b(how|tips?|best way|way to|should i|can i|any (?:idea|advice))\b/.test(t)) return null;
+  for (const [re, say] of KEEP_TIPS) { const m = t.match(re); if (m) return 'My tip: ' + say(m[1] || m[0]) + ' If anything smells or looks off, throw it out.'; }
+  return null;
+}
 const AWAY_REPLY = 'That is outside what I look after. I can tell you what is at home, what needs using up, or what is on your list.';
 async function quickAnswer(env, raw, rows, list, today, profile, ai) {
   const t0 = unhail(scrub(String(raw)), profile && profile.buddy);
@@ -2765,6 +2880,7 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
   if (/\b(other|another|different)\s+(?:stocker\s+)?(users?|households?|homes?|families|people|accounts?)\b|\bsomeone else'?s\b|\beveryone else\b/.test(t)) return 'I only look after this home, and I know nothing about anyone else. I can tell you what is here, though.';
   if (/\b(order|buy|purchase|deliver|checkout)\b.{0,30}\b(for me|online|groceries|delivered)\b/.test(t) && /^(can|could|will|would|please)\b/.test(bare)) return 'I cannot order or buy anything for you. I can put things on your list, so you have it ready when you shop.';
   { const paid = await priceAnswer(env, t, rows, today); if (paid) return paid; }
+  { const tip = keepTip(t); if (tip) return tip; }
   if (OFFTOPIC.test(t.replace(/^(?:can you|could you|please)\s+/, ''))) return AWAY_REPLY;
   if (/how do you know (?:the |when |about )?(?:best[- ]?before|expiry|use[- ]by|dates?|when)|where do (?:the )?dates come from|are (?:the|those) dates (?:real|right|accurate)/.test(t)) return 'When a date is printed on the pack or the receipt, I use it. Otherwise it is my estimate from how long that kind of thing usually keeps, so trust your eyes and nose over my guess.';
   if (/^(?:what can you do|what do you do|how (?:do|does) (?:this|you|tote|it) work|help)\b/.test(bare)) return 'Tell me what you bought, used or ran out of, or snap a receipt, and I keep track. Ask what is at home, what to use first, or what is on your list.';
@@ -3732,12 +3848,18 @@ async function review(env, today) {
 const EVAL_DAY = 100; // model calls per UTC day that evals may spend
 const EVAL_STEP = 6; // trials per cron minute
 const EVAL_HOME = [{ name: 'Whole Milk', qty: 1, unit: 'L', category: 'Dairy' }, { name: 'Eggs', qty: 12, unit: 'pcs', category: 'Dairy' }, { name: 'Bread', qty: 1, unit: 'pcs', category: 'Bakery' }, { name: 'Spaghetti', qty: 500, unit: 'g', category: 'Pantry' }, { name: 'Tomato Pasta Sauce', qty: 1, unit: 'pcs', category: 'Pantry' }, { name: 'Rice', qty: 2, unit: 'kg', category: 'Pantry' }, { name: 'Chicken Breast', qty: 2, unit: 'lb', category: 'Meat' }, { name: 'Baby Spinach', qty: 1, unit: 'pack', category: 'Produce' }, { name: 'Coffee', qty: 1, unit: 'pack', category: 'Pantry' }, { name: 'Dish Soap', qty: 1, unit: 'pcs', area: 'Cleaning', category: 'Dishes' }];
+const EVAL_LIST = ['Cheese', 'Bananas', 'Paper Towels', 'Tortillas'];
 const reEsc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // a person's verdict on a real conversation becomes a case, the same way /evals.html builds it
 function caseFromReal(c) {
   const has = c.name ? { name: reEsc(c.name) } : null;
-  const checks = c.expect === 'nothing' ? [{ count: [0, 0] }] : c.expect === 'list' ? [{ has: { action: 'list', ...(has || {}) } }] : [has ? { has: { action: 'add|use|set|low', ...has } } : { count: [1, 9] }];
-  return { id: 'real-' + c.id, group: 'From your conversations', suite: 'regression', kind: 'chat', text: c.said, inventory: EVAL_HOME, checks };
+  // A real message talks about that home, so the made-up home must hold what it names, or the test cannot be passed:
+  // "all the taco shells" needs taco shells at home, "take everything off my list except cheese" needs a list with cheese on it.
+  const k = c.name ? normKey(c.name) : '';
+  const inventory = k && c.expect !== 'list' && !EVAL_HOME.some((r) => normKey(r.name) === k) ? EVAL_HOME.concat([{ name: c.name, qty: 2, unit: 'pack', category: 'Pantry' }]) : EVAL_HOME;
+  const list = c.expect === 'list' && /\b(off|remove|clear|delete|except|but)\b/i.test(c.said) ? EVAL_LIST.slice() : [];
+  const checks = c.expect === 'nothing' ? [{ count: [0, 0] }] : c.expect === 'list' ? [{ has: { action: list.length ? 'list|unlist' : 'list', ...(has || {}) } }] : [has ? { has: { action: 'add|use|set|low', ...has } } : { count: [1, 9] }];
+  return { id: 'real-' + c.id, group: 'From your conversations', suite: 'regression', kind: 'chat', text: c.said, inventory, ...(list.length ? { list } : {}), checks };
 }
 async function evalCases(env) {
   const res = await env.ASSETS.fetch(new Request('https://assets.local/evals/cases.json'));
@@ -3828,6 +3950,8 @@ async function evalCase(env, c, day) {
   const said = [], history = [];
   if (c.kind === 'receipt' || c.kind === 'shelf') {
     const out = c.offline ? quickReceipt(String(c.text).slice(0, 2000), rows, profile) : sanitize(await structure(e, c.kind === 'shelf' ? 'shelf' : 'bill', String(c.text).slice(0, 2000), day, rows.map((x) => x.name + ' (' + x.qty + ' ' + x.unit + ')'), profile), c.kind === 'shelf' ? 'shelf' : 'bill');
+    if (!c.offline && c.kind === 'shelf') out.actions = shelfFill(out.actions, String(c.text), profile);
+    if (!c.offline && c.kind === 'receipt') out.actions = keepBrands(out.actions, String(c.text));
     if (!c.offline) out.actions.forEach((a) => enrich(a, profile, String(c.text)));
     if (!restricted(profile)) out.actions.forEach((a) => { a.warn = ''; });
     r = { actions: out.actions, proposed: [], reply: '', blocked: false };
@@ -4721,7 +4845,7 @@ async function api(request, env, url, ctx) {
     let out = { intent: 'update', store: '', bought: '', currency: '', actions: [] };
     if (seen.text) {
       out = sanitize(await structure(env, 'shelf', seen.text, today, known, profile), 'shelf');
-      const k = keepSeen(out.actions, seen.names); out.actions = k.actions; out.unseen = k.dropped;
+      const k = keepSeen(out.actions, seen.names); out.actions = shelfFill(k.actions, seen.text, profile); out.unseen = k.dropped;
       out.actions.forEach((a) => enrich(a, profile, seen.text)); await learnFacts(env, out.actions);
     }
     if (!restricted(profile)) out.actions.forEach((a) => { a.warn = ''; });
@@ -4796,7 +4920,7 @@ async function api(request, env, url, ctx) {
       if (!out && !ai && kind === 'text') { const rows = (await env.DB.prepare('SELECT name, qty, unit FROM items').all()).results; out = quickReceipt(text, rows, profile); out.offline = true; }
       if (!out) {
         if (seen && !seen.text) out = { intent: 'update', store: '', bought: '', currency: '', actions: [] }; // nothing certain to read: only the questions remain
-        else try { out = sanitize(await structure(env, kind, text, today, known, profile), kind); if (seen) { const k = keepSeen(out.actions, seen.names); out.actions = k.actions; out.unseen = k.dropped; } out.actions.forEach((a) => enrich(a, profile, kind === 'bill' || kind === 'shelf' ? text : '')); await learnFacts(env, out.actions); }
+        else try { out = sanitize(await structure(env, kind, text, today, known, profile), kind); if (seen) { const k = keepSeen(out.actions, seen.names); out.actions = shelfFill(k.actions, seen.text, profile); out.unseen = k.dropped; } if (kind === 'bill' || kind === 'text') out.actions = keepBrands(out.actions, text); out.actions.forEach((a) => enrich(a, profile, kind === 'bill' || kind === 'shelf' ? text : '')); await learnFacts(env, out.actions); }
         catch (e) {
           // the allowance ran out while reading a pasted receipt or order: code reads the lines it knows, the same as with no credits
           if (kind !== 'text' || !isQuota(e)) throw e;
