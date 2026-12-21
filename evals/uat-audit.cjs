@@ -115,6 +115,7 @@ const URL = 'http://127.0.0.1:8799/';
 
   // ---- bug 11: on the list is not "have"
   await tab('list');
+  if (await p.locator('#moreIdeas[aria-expanded=false]').count()) await p.click('#moreIdeas'); // checklists are folded under the list
   const tile = p.locator('#v-list .tile', { hasText: 'Friday taco night' });
   await tile.click(); await p.waitForSelector('#kitDlg[open]'); await p.click('#kitAll'); await wait(2500);
   const kitSub = await p.textContent('#kitSub');

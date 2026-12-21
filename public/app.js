@@ -916,7 +916,7 @@
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     document.title=TITLE[t]+' \u00b7 Stocker AI';
     try{if(how==='start'||same)history.replaceState({tab:t},'','#'+t);else if(how!=='pop')history.pushState({tab:t},'','#'+t)}catch(e){}
-    render();window.scrollTo(0,how==='pop'||how==='start'?(scrollAt[t]||0):0)}
+    render();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
   document.querySelectorAll('dialog').forEach(function(d){var open=d.showModal.bind(d);
     d.showModal=function(){open();try{history.pushState({dlg:d.id,tab:tab},'')}catch(e){}};

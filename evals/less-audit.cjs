@@ -44,7 +44,7 @@ const URL = 'http://127.0.0.1:8799/';
   check('the rest wait behind one button', /Show 2 more/.test(await soon().innerText()), await soon().innerText());
   check('opposite: olive oil, good for weeks, is not suggested', !(await soon().innerText()).includes('Olive Oil'));
   const box = await soon().boundingBox(), listTop = await p.locator('#v-list .grp').first().boundingBox().catch(() => null);
-  check('it sits above the list, where the decision is made', box && listTop && box.y < listTop.y, { box, listTop });
+  check('it sits under the list, so the list is read first', box && listTop && box.y > listTop.y, { box, listTop });
   check('nothing spills off a phone screen', box && box.x >= 0 && box.x + box.width <= 400 && (await p.evaluate(() => document.documentElement.scrollWidth)) <= 400, box);
   check('each line says it is a guess, and when', /My guess: out by|My guess: about to run out/.test(await soon().locator('.row .sub').first().innerText()), await soon().locator('.row .sub').first().innerText());
   const badge0 = await p.locator('#listBadge').innerText();
