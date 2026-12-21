@@ -806,7 +806,39 @@ const WORDS = {
   Shellfish: /shrimp|prawn|crab\b|crabs\b|lobster|oyster(?! mushroom)|mussel|clam\b|clams\b|scallops?|squid|octopus|calamari|crayfish|crawfish|langoustine|krill|abalone|cockles?|bagoong|belacan/,
   Sesame: /sesame|tahini|tahina|gingelly|halva|za.?atar|\bbenne\b/, Mustard: /mustard|\bsarson\b|kasundi/, Celery: /celery/, Corn: /\bcorn|maize/, Sulphites: /sulphite|sulfite/,
 };
-const GLUTEN = /wheat|barley|\brye\b|malt|\boats?\b|spelt|semolina/;
+const GLUTEN = /wheat(?<!buckwheat)|barley|\brye\b|malt(?!odextrin)|\boats?\b|spelt|semolina|durum|farro|farina|einkorn|kamut|\bemmer\b|triticale|freekeh|graham|\borzo\b|matz(?:o|ah)\b|seitan|couscous|bulgur/;
+// ---- the one allergen dictionary ----
+// The label check and the name check both read allergens through allergenIn, so a word either of them knows, both know.
+// WORDS is what an allergen is usually called; ALSO is what it hides under; NOT_IT is what only looks like it.
+const ALSO = {
+  Peanuts: /arachis|beer nuts?|monkey nuts?|mandelonas?/,
+  'Tree nuts': /filberts?|pignoli|(?<!water )chestnut|mixed nuts|\bnut butter/,
+  Shellfish: /shellfish|scampi|cuttlefish|glucosamine/,
+  Soy: /kinako/,
+  Corn: /popcorn|polenta|hominy|\bgrits\b/,
+  Mustard: /\bdijon\b/,
+  Milk: /yog(?:h|ou)?urt|paneer|\bghee\b|kefir|(?<!bean )\bcurds?\b|lactalbumin|lactoglobulin|lactoferrin|\bkho[ay]a\b|\bmawa\b|\bmalai\b|\blassi\b|queso|ricotta|mascarpone|mozzarella|cheddar|parmesan|gelato|labneh|half[- ]and[- ]half|dulce de leche|recaldent/,
+  Eggs: /\balbum[ei]n|ovalbumin|lysozyme|ovomucoid|ovomucin|ovovitellin|livetin|apovitellin|globulin|surimi|nougat/,
+  Wheat: /durum|farro|farina|einkorn|kamut|\bspelt\b|\bemmer\b|triticale|freekeh|graham|\borzo\b|matz(?:o|ah)\b|(?:vital|wheat) gluten/,
+  Fish: /worcestershire|caesar (?:dressing|salad)|snapper|isinglass|grouper|mahi[- ]?mahi|flounder|sea ?bass|branzino|\bhake\b/,
+  Sesame: /hummus|houmous|hommus|gomash?io|tehina|benniseed|sim[- ]?sim|\btil seeds?\b/,
+  Sulphites: /sul(?:ph|f)ur dioxide|\be[ -]?22[0-8]\b/,
+};
+const NOT_IT = {
+  Milk: /\b(?:vegan|plant[- ]based|non[- ]dairy|dairy[- ]free|(?:oat|almond|soy|soya|coconut|cashew|rice|hemp|pea)(?:[- ]?milk)?) (?:yog(?:h|ou)?urt|cheese|butter|cream|kefir)\b|\b(?:peanut|almond|cashew|hazelnut|pistachio|walnut|pecan|sunflower(?: seed)?|seed|nut|apple|cocoa|cacao|shea|mango|kokum|illipe|sal) butter\b|\b(?:coconut|oat|almond|soy|soya|rice|cashew|hemp|pea) (?:milk|cream)\b|\bcream of (?:tartar|coconut)\b|butternut|butter ?beans?|buttercup|butterfly|cream soda|creamed corn|cream crackers?/g,
+  Eggs: /\b(?:vegan|egg[- ]free|eggless) (?:mayo(?:nnaise)?|aioli|custard)\b/g,
+  Fish: /\b(?:vegan|vegetarian) (?:worcestershire(?: sauce)?|caesar(?: dressing| salad)?)\b/g,
+};
+// "peanut free facility" says what is NOT in it. Only the claim itself is dropped: "lactose free milk" is still milk.
+const FREE_CLAIM = /\b(?:peanut|tree[- ]?nut|nut|milk|dairy|lactose|egg|wheat|gluten|soy|soya|fish|shellfish|sesame|mustard|celery|corn|sul(?:ph|f)ite)[- ]free\b(?: (?:facility|plant|factory|line|kitchen|environment)\b)?/g;
+// look-alikes go first, so that "dairy free butter" is read as one thing before its free-from claim is dropped
+const allergenText = (a, text) => { const t = String(text || '').toLowerCase(); return (NOT_IT[a] ? t.replace(NOT_IT[a], ' ') : t).replace(FREE_CLAIM, ' '); };
+// the word that gives the allergen away, or '' when none does
+function allergenIn(a, text) {
+  if (!WORDS[a]) return '';
+  const t = allergenText(a, text), m = t.match(WORDS[a]) || (ALSO[a] && t.match(ALSO[a]));
+  return m ? m[0] : '';
+}
 function labelCheck(prod, p) {
   if (!p) return null;
   const who = [{ name: '', allergies: p.allergies, rules: p.rules, avoid: p.avoid, house: p.house }].concat(p.members);
@@ -842,16 +874,16 @@ function labelCheck(prod, p) {
     for (const a of w.allergies) {
       const stem = a.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/(es|s)$/, '');
       if (!WORDS[a] && stem.length < 3) continue;
-      const word = WORDS[a] || new RegExp('(^|[^\\p{L}])' + stem, 'u');
-      if (has(prod.allergens, OFF[a]) || word.test(prod.ingredients)) say('contains ' + a.toLowerCase(), w.name);
+      const listedHere = WORDS[a] ? !!allergenIn(a, prod.ingredients) : new RegExp('(^|[^\\p{L}])' + stem, 'u').test(prod.ingredients);
+      if (has(prod.allergens, OFF[a]) || listedHere) say('contains ' + a.toLowerCase(), w.name);
       else if (has(prod.traces, OFF[a])) say('may contain ' + a.toLowerCase(), w.name);
     }
     if (w.rules.includes('Celiac')) {
-      if (prod.allergens.includes('en:gluten') || GLUTEN.test(prod.ingredients)) say('contains gluten', w.name);
+      if (prod.allergens.includes('en:gluten') || GLUTEN.test(prod.ingredients.replace(FREE_CLAIM, ' '))) say('contains gluten', w.name);
       else if (prod.traces.includes('en:gluten')) say('may contain gluten', w.name);
       else if (!prod.labels.includes('en:no-gluten')) say('not labelled gluten-free', w.name);
     }
-    if (w.rules.includes('Lactose intolerant') && (prod.allergens.includes('en:milk') || WORDS.Milk.test(prod.ingredients)) && !/lactose[- ]free/.test(prod.ingredients)) say('contains milk', w.name);
+    if (w.rules.includes('Lactose intolerant') && (prod.allergens.includes('en:milk') || allergenIn('Milk', prod.ingredients)) && !/lactose[- ]free/.test(prod.ingredients)) say('contains milk', w.name);
     for (const k of w.house || []) house(k, w.name);
     for (const a of w.avoid) {
       if (houseAlias(a)) { house(houseAlias(a), w.name); continue; }
@@ -1634,7 +1666,7 @@ function itemClash(name, p, diet) {
     const want = allAllergens(p).concat(p.rules.includes('Celiac') ? ['Wheat'] : []);
     for (const a of want) {
       const code = ALLERGEN_CODE[a];
-      if ((it && code && it.allergens.includes(code)) || (a === 'Milk' ? (FOOD.dairy.test(rest) || MILKY.test(rest)) && !FOOD.plant.test(rest) : WORDS[a] && WORDS[a].test(rest))) { out.allergy = a.toLowerCase(); break; }
+      if ((it && code && it.allergens.includes(code)) || (a === 'Milk' ? (FOOD.dairy.test(rest) || MILKY.test(rest) || allergenIn('Milk', rest)) && !FOOD.plant.test(rest) : allergenIn(a, rest))) { out.allergy = a.toLowerCase(); break; }
     }
   }
   if (!it) for (const d of diet || []) { const w = dietClash(rest, [d]); if (w) { out.diet = w; break; } }
@@ -2421,12 +2453,12 @@ function amountOf(r) {
 // allergy and diet warnings for things code adds: the same rule as the answers use, never "it is safe"
 function codeWarn(name, p) {
   if (!restricted(p)) return '';
-  const low = String(name).toLowerCase(), dairy = FOOD.dairy.test(name) && !FOOD.plant.test(name);
-  for (const a of p.allergies) if (a === 'Milk' ? dairy : WORDS[a] && WORDS[a].test(low)) return 'contains ' + a.toLowerCase();
+  const low = String(name).toLowerCase(), dairy = !FOOD.plant.test(name) && (FOOD.dairy.test(name) || !!allergenIn('Milk', low));
+  for (const a of p.allergies) if (a === 'Milk' ? dairy : allergenIn(a, low)) return 'contains ' + a.toLowerCase();
   const home = dietClash(name, p.diet);
   if (home) return home;
   for (const m of p.members) {
-    for (const a of m.allergies) if (a === 'Milk' ? dairy : WORDS[a] && WORDS[a].test(low)) return 'contains ' + a.toLowerCase() + ', not for ' + m.name;
+    for (const a of m.allergies) if (a === 'Milk' ? dairy : allergenIn(a, low)) return 'contains ' + a.toLowerCase() + ', not for ' + m.name;
     const c = dietClash(name, m.diet); if (c) return c + ', not for ' + m.name;
   }
   return '';
@@ -2444,12 +2476,12 @@ function clashOf(name, p, area) {
   const n = String(name || '').replace(/ \u00d7\d+$/, ''), low = n.toLowerCase();
   if (!low.trim() || (NOT_FOOD.test(low) && !/baby food|formula|snack/i.test(low))) return null;
   const free = new Set(FREE_OF.filter(([re]) => re.test(low)).flatMap(([, list]) => list));
-  const dairy = FOOD.dairy.test(n.replace(NOT_DAIRY, ' ')) && !FOOD.plant.test(n);
+  const dairy = !FOOD.plant.test(n) && (FOOD.dairy.test(n.replace(NOT_DAIRY, ' ')) || !!allergenIn('Milk', low));
   // the word in the name that gives it away, for "has peanut in the name"
   const hit = (a) => {
     if (free.has(a)) return '';
-    if (a === 'Milk') return dairy ? (low.replace(NOT_DAIRY, ' ').match(FOOD.dairy) || ['milk'])[0] : MILKY.test(low) && !FOOD.plant.test(low) ? (low.match(MILKY) || [''])[0] : '';
-    if (WORDS[a]) return (low.match(WORDS[a]) || [''])[0].replace(/^pb.*$/, 'peanut butter');
+    if (a === 'Milk') return dairy ? (low.replace(NOT_DAIRY, ' ').match(FOOD.dairy) || [allergenIn('Milk', low) || 'milk'])[0] : MILKY.test(low) && !FOOD.plant.test(low) ? (low.match(MILKY) || [''])[0] : '';
+    if (WORDS[a]) return allergenIn(a, low).replace(/^pb.*$/, 'peanut butter');
     // an allergy the household typed in themselves, like "Kiwi": its own word, then what it usually hides in ("guacamole" for avocado)
     const key = allergyKey(a);
     if (key.length < 3) return '';
@@ -5315,6 +5347,7 @@ worcestershire,worcestershire sauce,lea perrins;Worcestershire sauce;Kitchen/Pan
 gelatin,gelatine,jello,jell-o,gummy bears,marshmallows;Gelatin (and sweets made with it);Kitchen/Pantry;365;;gelatin
 honey,raw honey,manuka;Honey;Kitchen/Pantry;730;;honey
 caesar dressing;Caesar dressing;Kitchen/Dairy;60;F,E,M;fish,egg,dairy,liquid
+ranch,ranch dressing,hidden valley ranch;Ranch dressing;Kitchen/Dairy;60;E,M;egg,dairy,liquid
 lard,manteca,manteca de cerdo;Lard (manteca);Kitchen/Pantry;180;;meat,pork
 # ---- added 15 Nov from the first held-out set (that set is now tuning; a fresh one scores this) ----
 gulab jamun mix,gulab jamun;Gulab jamun mix;Kitchen/Pantry;270;M,W;dairy

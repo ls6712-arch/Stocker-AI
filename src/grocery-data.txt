@@ -300,6 +300,7 @@ worcestershire,worcestershire sauce,lea perrins;Worcestershire sauce;Kitchen/Pan
 gelatin,gelatine,jello,jell-o,gummy bears,marshmallows;Gelatin (and sweets made with it);Kitchen/Pantry;365;;gelatin
 honey,raw honey,manuka;Honey;Kitchen/Pantry;730;;honey
 caesar dressing;Caesar dressing;Kitchen/Dairy;60;F,E,M;fish,egg,dairy,liquid
+ranch,ranch dressing,hidden valley ranch;Ranch dressing;Kitchen/Dairy;60;E,M;egg,dairy,liquid
 lard,manteca,manteca de cerdo;Lard (manteca);Kitchen/Pantry;180;;meat,pork
 # ---- added 15 Nov from the first held-out set (that set is now tuning; a fresh one scores this) ----
 gulab jamun mix,gulab jamun;Gulab jamun mix;Kitchen/Pantry;270;M,W;dairy
