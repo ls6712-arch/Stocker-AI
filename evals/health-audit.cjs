@@ -44,6 +44,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   await p.click('#menuBtn'); await p.waitForTimeout(450); await p.click('#menuEdit'); await p.waitForSelector('#profDlg[open]', { timeout: 8000 });
   const chip = p.locator('#profScores .chip');
   check('the household sheet shows health scores as on', (await chip.count()) === 1 && (await chip.getAttribute('aria-pressed')) === 'true', await chip.count());
+  await p.evaluate(() => { document.getElementById('secType').open = true; });
   await p.locator('#profHome button').first().click();
   await p.locator('#profAll .chip', { hasText: 'Peanuts' }).first().click();
   await chip.click();

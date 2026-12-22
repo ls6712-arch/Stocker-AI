@@ -243,6 +243,7 @@ li.hl{background:var(--surface2);border-radius:12px}
 .tellbar .tellgo .face svg{width:20px;height:20px}
 .tellbar .round{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface2);color:var(--fg);display:grid;place-items:center}
 .tellbar .round.go{background:var(--accent);color:var(--accent-fg)}
+.tellbar #tellSnap{width:auto;padding:0 14px;border-radius:22px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:.875rem}
 .avatar{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-fg);font-family:var(--display);font-weight:800;font-size:1.125rem}
 .menu{display:flex;flex-direction:column}
 .menu>button{display:flex;align-items:center;gap:14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;min-height:60px;padding:0 4px;color:var(--fg)}
@@ -540,15 +541,15 @@ dialog.sheet h2{font-size:1.5rem}
 
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
   <div class="tellwrap"><div class="tellbar">
-    <button type="button" class="tellgo" id="tellOpen"><span class="face"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span id="tellText">Tell Tote what changed</span></button>
-    <button type="button" class="round" id="tellSnap" aria-label="Snap a receipt, your fridge or a barcode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+    <button type="button" class="tellgo" id="tellOpen"><span class="face"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span id="tellText">Tell Tote</span></button>
+    <button type="button" class="round" id="tellSnap" aria-label="Scan a receipt, your fridge or a barcode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Scan</span></button>
     <button type="button" class="round go" id="tellMic" aria-label="Talk to Tote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   </div></div>
   <div class="tabs"><div class="in">
     <button type="button" class="tab" data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
     <button type="button" class="tab" data-tab="pantry"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>At home</button>
     <button type="button" class="tab" data-tab="list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20h.01M17 20h.01"/></svg>List<span class="badge" id="listBadge" hidden></span></button>
-    <button type="button" class="tab" data-tab="log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-1.200-2.200-4.800-2.600-6.400-.4C3.800 9 4.600 14 7 17.300 8.400 19.300 10 20.600 12 19.600c2 1 3.600-.3 5-2.300 2.400-3.300 3.200-8.300 1.400-10.700C16.800 4.400 13.200 4.800 12 7zM12 7c0-2 .8-3.400 2.400-4"/></svg><span id="toteTab">Food</span></button>
+    <button type="button" class="tab" data-tab="log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-1.200-2.200-4.800-2.600-6.400-.4C3.800 9 4.600 14 7 17.300 8.400 19.300 10 20.600 12 19.600c2 1 3.600-.3 5-2.300 2.400-3.300 3.200-8.300 1.400-10.700C16.800 4.400 13.200 4.800 12 7zM12 7c0-2 .8-3.400 2.400-4"/></svg><span id="toteTab">Check food</span></button>
   </div></div>
 </nav>
 
@@ -838,20 +839,11 @@ dialog.sheet h2{font-size:1.5rem}
   <div class="pad">
     <div class="grab"></div>
     <h2 id="profH">Everything about your home</h2>
-    <p class="sub">Tell me who is at home and I will tailor estimates, dinner ideas and suggestions. You can change this any time.</p>
-    <h3 id="secType">Homes like yours <span class="sub" id="profPick" style="font-family:var(--body,inherit);font-weight:500">Suggestions. Pick any, or none</span></h3>
-    <p class="grp">Your home</p>
-    <div class="tiles" id="profHome" role="group" aria-label="Your home"></div>
-    <p class="grp">Your style</p>
-    <div class="tiles" id="profStyle" role="group" aria-label="Your style"></div>
-    <p class="sub">These only shape your starter list and how fast I expect things to run out. Your own words count for more.</p>
-    <label for="profAbout" class="field" style="margin-top:4px">Your home, in your own words</label>
-    <textarea id="profAbout" rows="3" maxlength="240" placeholder="Joint family, five adults. My mother-in-law cooks lunch. We buy milk every morning."></textarea>
+    <p class="sub">Start with who is at home and any allergies. The rest is optional. You can change this any time.</p>
     <h3 id="secPeople">Who lives here?</h3>
     <div class="people" id="profPeople"></div>
     <div class="who" id="profMembers"></div>
     <p class="sub">Add a person when someone eats differently, has an allergy, or is only here some of the time.</p>
-    <div class="wrapchips" id="profPets" role="group" aria-label="Pets"></div>
     <h3 id="secAll">Allergies at home</h3>
     <div class="wrapchips" id="profAll" role="group" aria-label="Allergies"></div>
     <p class="sub">Allergies are a hard rule: I keep them out of dinner ideas and starter lists, and flag products that look risky. I work from product names, so I can miss things. Always check the label yourself.</p>
@@ -865,6 +857,20 @@ dialog.sheet h2{font-size:1.5rem}
     <p class="sub">A score out of 100 on food you scan: its Nutri-Score, how processed it is, and additives with an official warning. From Open Food Facts. Off unless you turn it on.</p>
     <h3 id="secDiet">How you eat</h3>
     <div class="wrapchips" id="profDiet" role="group" aria-label="Diet"></div>
+    <div class="wrapchips" id="profPets" role="group" aria-label="Pets"></div>
+    <details class="fold" id="secType">
+      <summary>Homes like yours</summary>
+      <div class="in">
+    <p class="sub" id="profPick">Suggestions. Pick any, or none</p>
+    <p class="grp">Your home</p>
+    <div class="tiles" id="profHome" role="group" aria-label="Your home"></div>
+    <p class="grp">Your style</p>
+    <div class="tiles" id="profStyle" role="group" aria-label="Your style"></div>
+    <p class="sub">These shape your starter list and how fast I expect things to run out. Vegan, gym and fitness also tick how you eat. None of them change allergy checks. Your own words count for more.</p>
+    <label for="profAbout" class="field" style="margin-top:4px">Your home, in your own words</label>
+    <textarea id="profAbout" rows="3" maxlength="240" placeholder="Joint family, five adults. My mother-in-law cooks lunch. We buy milk every morning."></textarea>
+      </div>
+    </details>
     <details class="fold" id="profMore">
       <summary>More ways to tailor it</summary>
       <div class="in">

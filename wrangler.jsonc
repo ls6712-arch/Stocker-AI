@@ -26,6 +26,8 @@
     // each one) for every home; "owner" for the owner's home only, "off" for the single reading of the whole photo.
     // A photo takes one message from the home's daily AI share, plus one for every four packs read.
     "PHOTO_PIPELINE": "all",
+    // the pace that allows for missed receipts (paceModel) sets reminders once it has three gaps to go on; "off" for the plain median
+    "PACE_MODEL": "on",
     "TEXT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     // everyday jobs go to this cheaper model first; its work is checked by code, and anything it gets wrong goes to TEXT_MODEL.
     // Set DELEGATE to "off" to send everything to TEXT_MODEL.

@@ -16,7 +16,7 @@ const URL = 'http://127.0.0.1:8799/';
   const A = (name, days, o = {}) => ({ action: 'add', name, quantity: o.qty || 1, unit: o.unit || 'pcs', area: 'Kitchen', category: o.cat || 'Pantry', expiry: '', shelfLifeDays: 0, finishDays: days });
   const buy = (day, acts) => post('/api/apply', { source: 'bill', bought: d(day), store: 'H Mart', actions: acts });
   const soon = () => p.locator('#soonLow');
-  const names = async () => (await soon().locator('.name').allInnerTexts()).map((t) => t.trim());
+  const names = async () => (await soon().locator('.name').allInnerTexts()).map((t) => t.replace(/^Still have (.*)\?$/i, '$1').replace(/\b\w/g, (c) => c.toUpperCase())).map((t) => t.trim());
   const openList = async () => { await p.click('[data-tab=list]'); await p.waitForTimeout(350); };
 
   await p.goto('about:blank'); await p.goto(URL);
@@ -27,7 +27,7 @@ const URL = 'http://127.0.0.1:8799/';
   await buy(-6, [A('Eggs', 7, { cat: 'Dairy' }), A('Oat Milk', 9, { unit: 'L', cat: 'Dairy' }), A('Butter', 8, { cat: 'Dairy' }), A('Sourdough', 10, { cat: 'Bakery' }), A('Olive Oil', 30, { unit: 'L' }), A('Basmati Rice', 9, { unit: 'kg' })]);
   await p.reload(); await p.waitForTimeout(900); await openList();
   let n = await names();
-  check('before I know how often this home shops, only what is due by tomorrow is suggested', n.length === 1 && n[0] === 'Eggs', n);
+  check('before I know how often this home shops, only what is due by tomorrow is suggested', n.join() === 'Eggs,Butter', n); // three at home, so a little faster than typical: butter (8 days) is due too
   check('and it is called what it was called before', /Might be running low/.test(await soon().locator('h2').innerText().catch(() => '')), await soon().innerText().catch(() => ''));
 
   // ---- two earlier shops, six days apart: now it is known ----
@@ -46,7 +46,7 @@ const URL = 'http://127.0.0.1:8799/';
   const box = await soon().boundingBox(), listTop = await p.locator('#v-list .grp').first().boundingBox().catch(() => null);
   check('it sits under the list, so the list is read first', box && listTop && box.y > listTop.y, { box, listTop });
   check('nothing spills off a phone screen', box && box.x >= 0 && box.x + box.width <= 400 && (await p.evaluate(() => document.documentElement.scrollWidth)) <= 400, box);
-  check('each line says it is a guess, and when', /My guess: out by|My guess: about to run out/.test(await soon().locator('.row .sub').first().innerText()), await soon().locator('.row .sub').first().innerText());
+  check('each line asks one question and says what it rests on', /^Still have .+\?$/.test(await soon().locator('.row .name').first().innerText()) && /^Bought .+(lasts|buy it) about/.test(await soon().locator('.row .sub').first().innerText()), await soon().locator('.row').first().innerText());
   const badge0 = await p.locator('#listBadge').innerText();
   check('opposite: suggestions are not counted as things to buy (the badge counts the list only)', badge0.trim() === '1', badge0);
 

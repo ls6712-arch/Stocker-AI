@@ -20,23 +20,23 @@ export async function loadPace() {
   return (await loadAgent(['paceFrom'])).paceFrom;
 }
 
-function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+export function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
 // what people buy again and again, with how many days one usual purchase lasts for one person
-const ITEMS = [
+export const ITEMS = [
   { name: 'milk', unit: 'L', size: 4, perPerson: 9 }, { name: 'eggs', unit: 'pcs', size: 12, perPerson: 14 },
   { name: 'bread', unit: 'pcs', size: 1, perPerson: 8 }, { name: 'coffee', unit: 'pack', size: 1, perPerson: 24 },
   { name: 'bananas', unit: 'pcs', size: 6, perPerson: 9 }, { name: 'diapers', unit: 'pcs', size: 40, perPerson: 6, kids: true },
   { name: 'dish soap', unit: 'pcs', size: 1, perPerson: 40 }, { name: 'toilet paper', unit: 'pack', size: 1, perPerson: 30 },
   { name: 'yogurt', unit: 'pcs', size: 6, perPerson: 7 }, { name: 'rice', unit: 'kg', size: 2, perPerson: 45 },
 ];
-const HOMES = [ // [people, kids, share, how regular they are]
+export const HOMES = [ // [people, kids, share, how regular they are]
   { kind: 'busy family', people: 5, kids: true, share: 0.3, wobble: 0.25 }, { kind: 'student alone', people: 1, kids: false, share: 0.2, wobble: 0.35 },
   { kind: 'works alone', people: 1, kids: false, share: 0.2, wobble: 0.2 }, { kind: 'couple, no kids', people: 2, kids: false, share: 0.3, wobble: 0.2 },
 ];
 const iso = (d) => new Date(Date.UTC(2026, 0, 1) + d * 86400000).toISOString().slice(0, 10);
 
 // One item in one home: the truth (when it really ran out) and what Tote is told (purchases, and sometimes "we're out").
-function simulate(r, home, item) {
+export function simulate(r, home, item) {
   const base = Math.max(1.5, (item.perPerson / Math.pow(home.people, 0.8)) * (0.7 + r() * 0.6));
   const periods = [];
   let day = Math.floor(r() * 5);

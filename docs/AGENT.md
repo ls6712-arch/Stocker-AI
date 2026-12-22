@@ -860,8 +860,23 @@ Not measured: a real phone camera, iPhone Safari, Android's own reader, real pac
 
 `tote-sim100-1`, `tote-receipts-1` and `tote-scan-4` were built in November and never merged. All three are now on `main`; lines above that say they are not merged or not live are history.
 
+## Feedback round, 21 Dec (branch `tote-feedback-21dec`)
 
-## Pace model on trial (21 Dec 2026, branch `tote-predict-1`)
+- **Setup sheet:** who lives here, then allergies, then rules and diet. "Homes like yours" is folded at the end, and once the
+  people are counted only kinds that fit them are offered (`fitsHome` in `public/app.js`).
+- **At home:** the plain view lists what is in stock. What ran out sits behind "Show what ran out"; search and filters still find it.
+- **Counts:** "6 in stock, 9 to buy". The whole-home figure includes hand-added list entries, so it matches the List badge.
+- **List suggestions:** each asks one question, "Still have coffee?".
+- **Today:** a "Next shop" card whenever the list is not empty. It does not use up one of the three cards.
+- **Bar and tabs:** the camera button reads "Scan"; the fourth tab is "Check food"; the bar reads "Tell Tote".
+- **First guess for a new thing** (`homeTempo`, `firstGuess` in `src/index.js`): until a thing has a pace of its own, the typical
+  figure is moved by how many live there, then by the home's own tempo once three things are learned. Kitchen, bathroom,
+  cleaning and kids only. `evals/coldstart.mjs` (in `npm test`), simulated: off by 7.4 days before, 4.7 after.
+- **Tried and not shipped:** longer history, trimmed and Huber estimators for learned paces (`evals/pace.mjs`): about one point
+  better at most, or fewer late reminders only by nagging earlier. The median stays.
+
+
+## Pace model, live (21 Dec 2026, branch `tote-predict-1`)
 
 **The question.** What kind of prediction does Tote need: machine learning, or better rules?
 
@@ -869,9 +884,11 @@ Not measured: a real phone camera, iPhone Safari, Android's own reader, real pac
 
 **What was built.** `paceModel` in `src/index.js`: it treats a long gap as possibly two to four purchases with receipts missing, allows for how irregular the home is, and reminds a little early (45th percentile). No training, no AI call, no schema change.
 
-**It is on trial, not live.** At each repurchase Tote asks both `paceFrom` and `paceModel` what they would have said, and counts days off, late and early (`paceTrial` in health). `PACE_MODEL=on` makes it the live pace; unset, nothing a person sees changes.
+**It is live** (`PACE_MODEL` is `on` in `wrangler.jsonc`; Sushmitha asked on 21 Dec) once a thing has three gaps; before that the plain median speaks. An item picks it up the next time it is bought. To go back, set `PACE_MODEL` to `off` and redeploy; items already updated change back at their next purchase. Both are still counted side by side at each repurchase (`paceTrial` in health): days off, late and early.
 
 **Measured in simulation only** (`npm run test:predict:lab`, held-out seed 4, 250 homes, today → trial):
+
+The table is for the model used from the first gap; the three-gap rule that shipped is the `as it runs live` line of the lab.
 
 | Receipts reaching Tote | Days off | On time | Late | Early |
 |---|---|---|---|---|
@@ -884,6 +901,6 @@ The cost is more early reminders. The targets of 75% on time and 10% late are st
 
 **Boosted trees** (scikit-learn, trained on other simulated homes, run once as a ceiling check, not in the repo) did better still: days off 1.24 / 1.28 / 1.32 at 100 / 80 / 60% capture. They learned the simulator's own rules, so this shows there is more to learn once real purchases exist, not that trees would do this on real homes.
 
-**Switch it on when** real repurchases show it: compare `paceTrial.told` first (the day they ran out is known there). `paceTrial.gap` is unfair to the trial model, since a gap with a missed receipt is not the true length. The "told" set is small and self-selected.
+**Watch:** `paceTrial.told` first (the day they ran out is known there); `paceTrial.gap` is unfair to the new model when a receipt went missing. Also `remindEarly`: the cost of this model is earlier reminders.
 
 **Not measured:** real households, the live app, how often receipts really go missing.

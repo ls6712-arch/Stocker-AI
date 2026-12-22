@@ -98,7 +98,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const seed = Number((process.argv.find((a) => a.startsWith('--seed=')) || '--seed=1').split('=')[1]);
   const current = (h, q, u) => paceFrom(h.map((x) => ({ ...x })), q, u);
   const real = (h, q, u, ctx) => paceModel(h.map((x) => ({ ...x })), q, u, ctx.typical);
-  const methods = { 'today (live paceFrom)': current, 'paceModel (on trial)': real, 'paceModel, no typical': (h, q, u) => paceModel(h, q, u, 0),
+  const methods = { 'today (live paceFrom)': current, 'paceModel (on trial)': real, 'as it runs live (3+ gaps)': (h, q, u, ctx) => { const m = real(h, q, u, ctx); return m && m.seen >= 3 ? m : current(h, q, u); }, 'paceModel, no typical': (h, q, u) => paceModel(h, q, u, 0),
     '+ typical-days prior 1': make({ prior: 1 }), '+ missed receipts rule': make({ missed: true }), '+ lead by spread': make({ lead: 'spread' }), 'remind 2 days ahead': make({ lead: 2 }) };
   const HOMES_N = 250; // paceModel takes under a millisecond a call, but this is a lot of calls
   for (const capture of [1, 0.8, 0.6, 0.4]) {

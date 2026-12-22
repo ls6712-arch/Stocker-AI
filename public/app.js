@@ -385,7 +385,7 @@
     if(outE.length||low.length){var rr=[];
       outE.slice(0,3).forEach(function(it){rr.push(itemLine(it,['bad','Out'],'An essential. It is on your list.'))});
       low.slice(0,3).forEach(function(it){rr.push(itemLine(it,['warn','My guess'],it.learned?'You buy it about every '+every(it.finish_days):'May be running low',btn('mini','Add',function(){return remindAnswer([it],'add')})))});
-      cards.push(groupCard('Running out',outE.length?"Don't run out":'These may be running low',listN?'Your list has '+listN+(listN===1?' thing.':' things.'):'',rr,listN?btn('btn primary block','Open my list',function(){go('list')}):null))}
+      cards.push(groupCard('Running out',outE.length?"Don't run out":'These may be running low','',rr,null))}
     var warn=items.filter(function(i){return i.warn&&i.qty>0&&here(i)}),many=items.filter(function(i){return i.unsure&&i.qty>0&&!asking(i)}).filter(here);
     if(warn.length||many.length){var cr=[];
       many.slice(0,2).forEach(function(it){var w=el('div');w.style.padding='8px 0';w.append(itemLine(it,['warn','How many?'],it.source==='shelf'?'I could not count these in your photo.':'You did not say how many.'),howMany(it.id,it.name,function(){refresh().catch(function(){})}));cr.push(w)});
@@ -393,8 +393,12 @@
       cards.push(groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null))}
     if(!use.length&&kit){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
       cards.push(groupCard('Dinner idea','What can I cook tonight?','',[dr],btn('btn primary block','See ideas',cookIdeas)))}
-    if(!cards.length&&listN)cards.push(groupCard('Your list',listN+(listN===1?' thing to buy':' things to buy'),'',[],btn('btn primary block','Open my list',function(){go('list')})));
-    return cards.slice(0,3)}
+    cards=cards.slice(0,3);
+    /* the next shop sits after what to use up, and never pushes a warning off the screen */
+    if(listN){var names=buy.map(function(i){return i.name}).concat(extras.map(function(x){return x.text})),day=profile&&profile.shopDay?DAYNAMES[DAYS.indexOf(profile.shopDay)]:'';
+      var sc=groupCard(day?'Next shop \u00b7 '+day:'Next shop',listN+(listN===1?' thing to buy':' things to buy'),names.slice(0,3).join(', ')+(names.length>3?' and '+(names.length-3)+' more':'')+'.',[],btn('btn primary block','Open my list',function(){go('list')}));
+      sc.id='nextShop';cards.splice(use.length?1:0,0,sc)}
+    return cards}
   /* The photo in the card, with a box round each thing found, coloured by what happened to it. Tap a box to find its line. */
   function lowKey(n){return String(n||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
   function sameThing(a,b){a=lowKey(a);b=lowKey(b);if(!a||!b)return false;if(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0)return true;
@@ -659,8 +663,8 @@
       var list=r[0]==='All'?items:items.filter(function(i){return areaOf(i)===r[0]}),low=list.filter(needsBuy).length,soon=list.filter(function(i){return needsUse(i)&&!needsBuy(i)}).length;
       var b=el('button','room'),ic=el('span','ico');b.type='button';b.setAttribute('aria-pressed',cat===r[0]?'true':'false');ic.style.setProperty('--h',r[2][0]);ic.append(icon(r[2][1]));
       var have=list.filter(function(i){return i.qty>0}).length;
-      b.append(ic,el('b','',r[1]),el('span','',list.length?have+(have===1?' thing':' things'):'Nothing yet'));
-      if(low)b.append(el('span','pill warn',low+' out or low'));if(soon)b.append(el('span','pill warn',soon+' to use soon'));
+      var buyN=low+(r[0]==='All'?extras.length:0);b.append(ic,el('b','',r[1]),el('span','',list.length?have+' in stock':'Nothing yet'));
+      if(buyN)b.append(el('span','pill warn',buyN+' to buy'));if(soon)b.append(el('span','pill warn',soon+' to use soon'));
       b.onclick=function(){cat=r[0];sub='All';renderPantry()};rooms.append(b)});
     if(cat!=='All'&&!AREA[cat])cat='All';
     var scope=cat==='All'?items:items.filter(function(i){return areaOf(i)===cat});
@@ -675,13 +679,15 @@
     var q=query.toLowerCase(),shown=scope.filter(function(it){return (sub==='All'||kindOf(it)===sub)&&(!q||it.name.toLowerCase().indexOf(q)>-1)&&
       (stat==='all'||(stat==='use'?needsUse(it):stat==='buy'?needsBuy(it):!!it.essential))});
     $('addHere').textContent=cat==='All'?'+ Add something':'+ Add to '+ROOM_IN[cat];$('addHere').onclick=function(){openAdd(cat==='All'?'Kitchen':cat,sub==='All'?'':sub)};
-    var have=shown.filter(function(i){return i.qty>0}).length,gone=shown.length-have;
-    $('pantryCount').textContent=scope.length?have+(have===1?' thing':' things')+(cat==='All'?' at home':' in '+ROOM_IN[cat])+(gone?', '+gone+' out':''):'';
+    /* the plain view lists only what is in the home; a search or a filter looks through everything */
+    var plain=stat==='all'&&!q,ranOut=plain?shown.filter(function(i){return i.qty<=0}):[];if(plain)shown=shown.filter(function(i){return i.qty>0});
+    var stock=scope.filter(function(i){return i.qty>0}).length,toBuy=buy+(cat==='All'?extras.length:0);
+    $('pantryCount').textContent=!scope.length?'':plain&&sub==='All'?stock+' in stock'+(cat==='All'?'':' in '+ROOM_IN[cat])+(toBuy?', '+toBuy+' to buy':''):shown.length+(shown.length===1?' thing':' things');
     var ul=$('pantryList');ul.textContent='';
     if(!scope.length){var li0=el('li');li0.append(cat==='All'?emptyCard('Pantry','Nothing here yet','Tap the plus button to add your first items.'):
       emptyCard('Other','Nothing in '+ROOM_IN[cat]+' yet','Photograph '+ROOM_HINT[cat]+' and I will list what is there, or just tell me.','Add things',function(){$('capDlg').showModal()}));
       li0.querySelector('.ico').replaceWith((function(){var s=el('span','ico');var A=cat==='All'?AREA.Kitchen:AREA[cat];s.style.setProperty('--h',A[0]);s.append(icon(A[1]));return s})());ul.append(li0);return}
-    if(!shown.length){var li1=el('li');li1.append(emptyCard('Pantry','Nothing matches','Try a different search or filter.'));ul.append(li1);return}
+    if(!shown.length&&!ranOut.length){var li1=el('li');li1.append(emptyCard('Pantry','Nothing matches','Try a different search or filter.'));ul.append(li1);return}
     var rorder=Object.keys(AREA);
     function gkey(it){var a=areaOf(it),k=kindOf(it);return cat==='All'?(k==='Other'?roomLabel(a):roomLabel(a)+' \u00b7 '+kindLabel(k)):kindLabel(k)}
     function gord(it){var a=areaOf(it),ki=ROOM_CATS[a].indexOf(it.category);return rorder.indexOf(a)*100+(ki<0?99:ki)}
@@ -692,9 +698,11 @@
       if(gn!==last){last=gn;var li=el('li','sec'),hd=el('div','sechead'),n=shown.filter(function(x){return gkey(x)===gn}).length;
         hd.append(el('h2','',gn),el('span','sub',String(n)));card=el('div','card tight');li.append(hd,card);ul.append(li)}
       card.append(itemBlock(it))});
+    if(ranOut.length){var lo=el('li','sec'),tg=btn('btn block',(showOut?'Hide':'Show')+' what ran out ('+ranOut.length+')',function(){showOut=!showOut;renderPantry()});tg.id='ranOut';tg.setAttribute('aria-expanded',showOut?'true':'false');lo.append(tg);
+      if(showOut){var oc=el('div','card tight');ranOut.sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(it){oc.append(itemBlock(it))});lo.append(oc)}ul.append(lo)}
   }
 
-  var moreIdeas=false;
+  var moreIdeas=false,showOut=false;
   function renderList(){
     var v=$('v-list');v.textContent='';
     var buy=items.filter(needsBuy).sort(function(a,b){return plan(a).days-plan(b).days});
@@ -713,8 +721,8 @@
       if(!sug.length)return;
       var known=!!(shop&&shop.known&&shop.days>1),ss=el('div','sec'),cs=el('div','card'),more=null;ss.id='soonLow';
       ss.append(el('h2','',known?'Before your next shop':'Might be running low'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Going by your own pace where I know it, and a typical one where I do not. ')+'None of these are on your list unless you add them.'),cs);
-      sug.forEach(function(it,n){if(n>=3&&!moreLow)return;var wrap=el('div','sec'),r=el('div','row'),g=el('div','grow'),acts=el('div','acts'),ad=el('button','mini','Add to list'),no=el('button','mini','Still have it'),p=plan(it);
-        g.append(el('div','name',it.name),el('div','sub',(it.qty>0?'You have '+amount(it.qty,it.unit)+' at home. ':'')+(stale(it)?'My guess: '+outSince(it):p.days<=0?'My guess: about to run out':'My guess: out by '+fmt(p.date))+'. Bought '+fmt(it.bought||it.added)+(it.learned?', and you buy it about every '+every(it.finish_days):', and it usually lasts about '+it.finish_days+' days')));r.append(iconFor(it),g);
+      sug.forEach(function(it,n){if(n>=3&&!moreLow)return;var wrap=el('div','sec'),r=el('div','row'),g=el('div','grow'),acts=el('div','acts'),ad=el('button','mini','Add to list'),no=el('button','mini','Still have it');
+        g.append(el('div','name','Still have '+it.name.toLowerCase()+'?'),el('div','sub','Bought '+fmt(it.bought||it.added)+(it.learned?'. You buy it about every '+every(it.finish_days):'. It usually lasts about '+it.finish_days+' days')+'.'));r.append(iconFor(it),g);
         ad.type=no.type='button';ad.setAttribute('aria-label','Add '+it.name+' to the list');no.setAttribute('aria-label','Still have '+it.name);
         ad.onclick=async function(){ad.disabled=no.disabled=true;try{await remindAnswer([it],'add')}catch(er){ad.disabled=no.disabled=false;if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
         no.onclick=async function(){ad.disabled=no.disabled=true;try{await remindAnswer([it],'still',true)}catch(er){ad.disabled=no.disabled=false;if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -924,14 +932,14 @@
     sk.append(grid);v.append(sk);
   }
 
-  var TITLES={today:'Today',pantry:'At home',list:'Your list',log:'Food'};
+  var TITLES={today:'Today',pantry:'At home',list:'Your list',log:'Check food'};
   function render(){renderToday();renderPantry();renderList();renderLog();
     $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=TITLES[tab];
-    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy()+' what changed';
+    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy();
     /* the helper's own name everywhere it is mentioned */
     $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';
     if($('nudgeDlg').open)drawNudges()}
-  var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Your list',log:'Food'},scrollAt={},skipPop=0,byPop=false;
+  var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Your list',log:'Check food'},scrollAt={},skipPop=0,byPop=false;
   function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     document.title=TITLE[t]+' \u00b7 Stocker AI';
@@ -1057,8 +1065,11 @@
   function oneOf(box,pairs,obj,key,clear){box.textContent='';pairs.forEach(function(pr){var b=el('button','chip',pr[1]);b.type='button';b.setAttribute('aria-pressed',obj[key]===pr[0]?'true':'false');
     b.onclick=function(){obj[key]=clear&&obj[key]===pr[0]?'':pr[0];redraw()};box.append(b)})}
   function memLine(m){var k=KINDS.filter(function(x){return x[0]===m.kind})[0][1];return [k].concat(m.when?['here '+m.when]:[],m.allergies.map(function(a){return 'no '+a.toLowerCase()}),m.rules,m.diet,m.avoid.map(function(a){return 'no '+a.toLowerCase()}),(m.house||[]).map(function(a){return a.toLowerCase()})).join(', ')}
+  /* a kind of home is offered only when it fits who the household said lives there; how someone lives (student, vegan) always fits */
+  function fitsHome(k,d){var a=d.adults,c=d.kids;return k==='couple'?a===2&&!c:k==='solo'?a===1&&!c:k==='roommates'?a>1&&!c:k==='empty'?!c:k==='dad'||k==='momsolo'?a===1&&c>0:
+    k==='family4'?c>0&&a+c>=3:k==='big'?a+c>=5:k==='mom'||k==='dadbusy'||k==='newparents'?c>0:true}
   function drawProfile(){
-    [['profHome','home'],['profStyle','style']].forEach(function(g){var pp=$(g[0]);pp.textContent='';Object.keys(PERSONA).filter(function(k){return PERSONA[k][5]===g[1]}).forEach(function(k){var P=PERSONA[k],b=el('button','tile'),on=draft.personas.indexOf(k)>-1;b.type='button';
+    [['profHome','home'],['profStyle','style']].forEach(function(g){var pp=$(g[0]);pp.textContent='';Object.keys(PERSONA).filter(function(k){return PERSONA[k][5]===g[1]&&(!draft.counted||fitsHome(k,draft)||draft.personas.indexOf(k)>-1)}).forEach(function(k){var P=PERSONA[k],b=el('button','tile'),on=draft.personas.indexOf(k)>-1;b.type='button';
       b.setAttribute('aria-pressed',on?'true':'false');b.append(el('b','',P[0]),el('span','',P[1]));
       b.onclick=function(){if(on){draft.personas=draft.personas.filter(function(x){return x!==k});
           /* a way of eating that came with this pick goes when the pick goes, unless another pick brings it too */
@@ -1069,7 +1080,8 @@
     $('profPick').textContent=draft.personas.length?draft.personas.length+' of 3 picked':'Suggestions. Pick any, or none';$('profPick').style.color='';
     var pe=$('profPeople');pe.textContent='';[['adults','Adults',1],['kids','Children',0]].forEach(function(f){var l=el('label','',f[1]),q=el('span','qty'),m=el('button','','\u2212'),pl=el('button','','+');
       m.type=pl.type='button';m.setAttribute('aria-label','Fewer '+f[1].toLowerCase());pl.setAttribute('aria-label','More '+f[1].toLowerCase());
-      m.onclick=function(){draft.counted=true;draft[f[0]]=Math.max(f[2],draft[f[0]]-1);drawProfile()};pl.onclick=function(){draft.counted=true;draft[f[0]]=Math.min(10,draft[f[0]]+1);drawProfile()};
+      var count=function(n){draft.counted=true;draft[f[0]]=n;draft.personas=draft.personas.filter(function(k){return fitsHome(k,draft)});drawProfile()};
+      m.onclick=function(){count(Math.max(f[2],draft[f[0]]-1))};pl.onclick=function(){count(Math.min(10,draft[f[0]]+1))};
       q.append(m,el('span','',String(draft[f[0]])),pl);l.append(q);pe.append(l)});
     var pm=$('profMembers');pm.textContent='';draft.members.forEach(function(m,i){var b=el('button','person'),g=el('span');b.type='button';g.style.display='flex';g.style.flexDirection='column';
       g.append(el('b','',m.name),el('span','',memLine(m)));b.append(g,el('span','','Edit'));b.onclick=function(){openMember(i)};pm.append(b)});
@@ -1113,6 +1125,7 @@
     $('profBuddy').value=p&&p.buddy||'';$('profBudget').value=p&&p.budget?p.budget:'';$('profAbout').value=p&&p.about||'';
     $('profMore').open=!!(p&&(p.avoid&&p.avoid.length||p.goal||p.eatOut||p.buddy||p.cuisines&&p.cuisines.length||p.cook!=='any'||p.shopDay||p.stores&&p.stores.length||p.budget));
     if(/^sec(Shop|Cook|Helper)$/.test(sec))$('profMore').open=true;
+    $('secType').open=sec==='secType'||!!(p&&p.about);
     drawProfile();$('profDlg').showModal();$('profH').tabIndex=-1;$('profH').focus();$('profDlg').scrollTop=0;
     /* opened from the list: straight to that section, and back to the list afterwards */
     if(sec&&$(sec)){sortBack=key||'';var t=$(sec);t.scrollIntoView({block:'start'});t.classList.remove('here');void t.offsetWidth;t.classList.add('here')}}
