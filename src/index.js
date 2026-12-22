@@ -3490,6 +3490,45 @@ function paceFrom(history, qty, unit) {
   const mid = last.length % 2 ? last[(last.length - 1) / 2] : (last[last.length / 2 - 1] + last[last.length / 2]) / 2;
   return { days: clamp(Math.round(mid), 1, 365), seen: last.length };
 }
+// A second opinion on the same purchases (21 Dec 2026). A long gap may be one slow purchase, or two or three with a receipt
+// Tote never saw. This weighs both: every length from 1 to 365 days is scored against the gaps, allowing for up to three
+// missed purchases, with how often receipts go missing and how irregular the home is worked out from the same gaps.
+// It answers a little early on purpose (the 45th percentile), since being late means they have already run out.
+// It runs silently beside paceFrom and is only counted (see "paceTrial" in health) until PACE_MODEL = "on". No model calls.
+function paceModel(history, qty, unit, typical) {
+  const seen = [];
+  history.forEach((h, i) => {
+    const next = history[i + 1];
+    const told = isDate(h.ran_out) && h.ran_out > h.bought && (!next || h.ran_out <= next.bought);
+    const end = told ? h.ran_out : next ? next.bought : '';
+    if (!end || dayGap(h.bought, end) < 1) return;
+    const scale = h.qty > 0 && qty > 0 && h.unit === unit ? clamp(qty / h.qty, 0.5, 2) : 1;
+    seen.push({ d: Math.max(0.5, dayGap(h.bought, end) * scale - (told ? 0 : 0.5)), told });
+  });
+  const obs = seen.slice(-8);
+  if (!obs.length) return null;
+  const out = [];
+  let total = 0;
+  for (let g = 0; g < 70; g++) {
+    const days = Math.exp((g / 69) * Math.log(365));
+    let p = 0;
+    // missing receipts is assumed unlikely until the gaps say otherwise, so one early top-up cannot turn every normal gap into two
+    for (const spread of [0.12, 0.22, 0.4]) for (const [miss, belief] of [[0.02, 0.7], [0.2, 0.2], [0.4, 0.1]]) {
+      let lp = typical > 0 ? -0.5 * (Math.log(days / typical) / 0.8) ** 2 : 0;
+      for (const o of obs) {
+        // "we're out" is exact; a gap to the next receipt may span 1 to 4 purchases
+        let like = 1e-4, w = o.told ? 1 : 1 - miss;
+        for (let k = 1; k <= (o.told ? 1 : 4); k++, w *= miss) like += w / (spread * (1 + 0.5 * (Math.log(o.d / (k * days)) / spread) ** 2) ** 1.5); // heavy tails, so one odd gap counts for little, as in a median
+        lp += Math.log(like);
+      }
+      p += belief * Math.exp(lp);
+    }
+    out.push({ days, p }); total += p;
+  }
+  let sum = 0;
+  const at = out.find((c) => (sum += c.p / total) >= 0.45) || out[out.length - 1];
+  return { days: clamp(Math.round(at.days), 1, 365), seen: obs.length };
+}
 // How often this home shops: the usual gap between the days something was bought, from the last nine of them. One long gap (a
 // holiday) does not move a median. Three shopping days are needed before it counts as known; until then the list looks one day
 // ahead, as it always has. Capped at a week, so a monthly shopper is not asked about a month of things at once.
@@ -3658,7 +3697,11 @@ async function apply(env, body, today, source, who) {
     if (day) try {
       await env.DB.prepare('INSERT INTO purchases (name_key, bought, qty, unit) VALUES (?, ?, ?, ?) ON CONFLICT(name_key, bought) DO UPDATE SET qty = COALESCE(qty, 0) + excluded.qty, unit = excluded.unit').bind(key, day, a.quantity, a.unit).run();
       const h = (await env.DB.prepare('SELECT bought, qty, unit, ran_out FROM purchases WHERE name_key = ? ORDER BY bought').bind(key).all()).results;
-      const pace = paceFrom(h, h.length ? h[h.length - 1].qty : a.quantity, a.unit);
+      const lastQty = h.length ? h[h.length - 1].qty : a.quantity;
+      // the typical number of days for a new thing helps the second opinion; 14 is the app's blank, so it says nothing
+      const typical = a.finishDays && a.finishDays !== 14 ? a.finishDays : 0;
+      try { await tryPace(env, h.filter((x) => x.bought < day), day, typical); } catch (e) { console.error('pace trial not counted', String((e && e.message) || e)); }
+      const pace = (env.PACE_MODEL === 'on' && paceModel(h, lastQty, a.unit, typical)) || paceFrom(h, lastQty, a.unit);
       if (pace) {
         finish = pace.days;
         learned = 1;
@@ -4480,6 +4523,24 @@ async function stepRun(env, max = EVAL_STEP, budgetMs = 40000) {
 // ---------- how Tote is doing with real people ----------
 // Weekly counts kept as small counters, so nothing private is stored to compute them.
 const weekOf = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10); };
+// The trial: the moment something is bought again, ask both what they would have said last time and count who was closer.
+// Where they had said "we're out" the true day is known, so those are counted on their own: a gap to the next receipt is
+// not the truth when a receipt went missing. Counts only; nothing about what was bought.
+async function tryPace(env, before, day, typical) {
+  const last = before[before.length - 1];
+  if (!last || before.length < 2 || day <= last.bought) return;
+  const old = paceFrom(before, last.qty, last.unit), next = paceModel(before, last.qty, last.unit, typical);
+  if (!old || !next) return;
+  const told = isDate(last.ran_out) && last.ran_out > last.bought && last.ran_out <= day;
+  const real = dayGap(last.bought, told ? last.ran_out : day), set = told ? 'told' : 'gap';
+  await bump(env, 'trial_' + set + '_n');
+  for (const [who, p] of [['old', old], ['new', next]]) {
+    await bump(env, 'trial_' + set + '_' + who + '_off', Math.abs(real - p.days));
+    // a reminder goes the day before; after they ran out is late
+    if (Math.max(2, p.days - 1) > real) await bump(env, 'trial_' + set + '_' + who + '_late');
+    else if (Math.max(2, p.days - 1) < real - 2) await bump(env, 'trial_' + set + '_' + who + '_early');
+  }
+}
 async function bump(env, name, by = 1) {
   try { await env.DB.prepare("INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = CAST(CAST(v AS REAL) + ? AS TEXT)").bind('stat:' + name + ':' + weekOf(utcDay()), String(by), by).run(); }
   catch (e) { console.error('stat not kept', String((e && e.message) || e)); }
@@ -4503,6 +4564,8 @@ async function health(env, today) {
       p50ms: ms.length ? ms[Math.floor(ms.length / 2)] : null,
       remindersSent: sent, remindAnswered: pct(stat('remind_add', w) + stat('remind_still', w) + stat('remind_stop', w), sent), remindUseful: pct(stat('remind_add', w), sent), remindEarly: pct(stat('remind_still', w), sent),
       pacePurchases: paceN, paceErrorDays: paceN ? Math.round((stat('pace_abs', w) / paceN) * 10) / 10 : null, paceWithin2: pct(stat('pace_ok', w), paceN),
+      // the second-opinion pace against today's, on the same repurchases. "told" (they had said we're out) is the fair one
+      paceTrial: ['told', 'gap'].reduce((all, set) => { const n = stat('trial_' + set + '_n', w), side = (who) => ({ daysOff: n ? Math.round((stat('trial_' + set + '_' + who + '_off', w) / n) * 10) / 10 : null, late: pct(stat('trial_' + set + '_' + who + '_late', w), n), early: pct(stat('trial_' + set + '_' + who + '_early', w), n) }); all[set] = { n, today: side('old'), trial: side('new') }; return all; }, {}),
       // chat turns that needed no model call (code or a remembered phrase), and tokens spent per chat turn
       noModel: pct(stat('turn_free', w), stat('turn_free', w) + stat('turn_model', w)), tokensPerTurn: stat('turn_free', w) + stat('turn_model', w) ? Math.round(stat('turn_tokens', w) / (stat('turn_free', w) + stat('turn_model', w))) : null,
       // model calls the small model took, and how often its work had to go up to the large one
