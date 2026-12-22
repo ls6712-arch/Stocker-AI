@@ -75,6 +75,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
 
   // scores off: nothing shown
   await p.click('#menuBtn'); await p.waitForTimeout(450); await p.click('#menuEdit'); await p.waitForSelector('#profDlg[open]', { timeout: 8000 });
+  await p.evaluate(() => { document.getElementById('secType').open = true; });
   await p.locator('#profHome button').first().click();
   await p.locator('#profAll .chip', { hasText: 'Peanuts' }).first().click();
   await p.locator('#profScores .chip').click(); await p.click('#profSave'); await p.waitForTimeout(900);

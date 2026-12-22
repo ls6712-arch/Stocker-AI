@@ -165,6 +165,7 @@ const URL = 'http://127.0.0.1:8799/';
 
   // ---- bugs 15, 16: profile
   await p.click('#menuBtn'); await p.waitForSelector('#menuDlg[open]'); await p.click('#menuEdit'); await p.waitForSelector('#profDlg[open]');
+  await p.evaluate(() => { document.getElementById('secType').open = true; });
   const vegan = p.locator('#profStyle .tile', { hasText: 'A plant-based home' });
   await vegan.click(); await wait(150);
   const onAfterPick = await p.locator('#profDiet .chip[aria-pressed=true]', { hasText: /Vegan/ }).count();

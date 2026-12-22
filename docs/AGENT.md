@@ -859,3 +859,13 @@ Not measured: a real phone camera, iPhone Safari, Android's own reader, real pac
 ## Catch-up merge (21 Dec 2026)
 
 `tote-sim100-1`, `tote-receipts-1` and `tote-scan-4` were built in November and never merged. All three are now on `main`; lines above that say they are not merged or not live are history.
+
+## Feedback round, 21 Dec (branch `tote-feedback-21dec`)
+
+- **Setup sheet:** who lives here, then allergies, then rules and diet. "Homes like yours" is folded at the end, and once the
+  people are counted only kinds that fit them are offered (`fitsHome` in `public/app.js`).
+- **At home:** the plain view lists what is in stock. What ran out sits behind "Show what ran out"; search and filters still find it.
+- **Counts:** "6 in stock, 9 to buy". The whole-home figure includes hand-added list entries, so it matches the List badge.
+- **List suggestions:** each asks one question, "Still have coffee?".
+- **Today:** a "Next shop" card whenever the list is not empty. It does not use up one of the three cards.
+- **Bar and tabs:** the camera button reads "Scan"; the fourth tab is "Check food"; the bar reads "Tell Tote".

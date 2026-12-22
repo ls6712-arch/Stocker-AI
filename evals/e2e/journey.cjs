@@ -57,6 +57,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   if (await p.locator('#helloDlg[open]').count()) { await p.click('#helloSkip'); await p.waitForTimeout(450); }
   if (!(await p.locator('#profDlg[open]').count())) { await p.click('#menuBtn'); await wait(300); await p.click('#menuEdit'); await wait(400); }
   check('The first-run profile sheet opens', (await p.locator('#profDlg[open]').count()) === 1);
+  await p.evaluate(() => { document.getElementById('secType').open = true; });
   await p.locator('#profHome button').first().click(); await wait(150);
   await p.locator('#profMembers button', { hasText: 'Add a person' }).click(); await wait(300);
   await p.fill('#memName', 'Leo');

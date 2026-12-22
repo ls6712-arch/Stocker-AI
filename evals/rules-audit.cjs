@@ -17,6 +17,7 @@ const URL = 'http://127.0.0.1:8799/';
   check('the household sheet offers house rules', await p.locator('#profHouse .chip').count() >= 5, await p.locator('#profHouse .chip').count());
   check('opposite: no house rule is chosen for a new home', (await p.locator('#profHouse .chip[aria-pressed=true]').count()) === 0);
   check('opposite: house rules cannot be typed in, only picked', (await p.locator('#profHouse .chip.add', { hasText: /add/i }).count()) === 0);
+  await p.evaluate(() => { document.getElementById('secType').open = true; });
   await p.locator('#profHome button').first().click();
   await tap('profHouse', 'Less sugar'); await tap('profHouse', 'No palm oil');
   check('a tapped rule shows as chosen', (await pressed('profHouse', 'No palm oil')) === 'true' && (await pressed('profHouse', 'Less sugar')) === 'true');

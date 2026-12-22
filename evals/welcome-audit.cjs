@@ -134,7 +134,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   await p.click('#menuBtn'); await p.wait(450);
   check('The household menu keeps "Get everything sorted", with the count', (await p.locator('#menuSort').isVisible()) && /3 of \d+ sorted/.test(await p.txt('#menuSort')), await p.txt('#menuSort'));
   await p.click('#menuEdit'); await p.wait(600);
-  check('Edit still opens everything at once: all twenty kinds of home and every section', (await p.open('profDlg')) === 1 && (await p.locator('#profHome .tile, #profStyle .tile').count()) === 20 && (await p.locator('#profHouse .chip').count()) >= 5, await p.locator('#profHome .tile, #profStyle .tile').count());
+  check('Edit still opens everything at once: the kinds of home that fit and every section', (await p.open('profDlg')) === 1 && (await p.locator('#profHome .tile, #profStyle .tile').count()) >= 10 && (await p.locator('#profHouse .chip').count()) >= 5, await p.locator('#profHome .tile, #profStyle .tile').count());
 
   // ---- 3. someone who says "Not now" ----
   const code = (await p.evaluate(async () => (await (await fetch('/api/homes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Asha' }) })).json()))).code;
