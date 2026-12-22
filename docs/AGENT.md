@@ -869,3 +869,9 @@ Not measured: a real phone camera, iPhone Safari, Android's own reader, real pac
 - **List suggestions:** each asks one question, "Still have coffee?".
 - **Today:** a "Next shop" card whenever the list is not empty. It does not use up one of the three cards.
 - **Bar and tabs:** the camera button reads "Scan"; the fourth tab is "Check food"; the bar reads "Tell Tote".
+- **First guess for a new thing** (`homeTempo`, `firstGuess` in `src/index.js`): until a thing has a pace of its own, the typical
+  figure is moved by how many live there, then by the home's own tempo once three things are learned. Kitchen, bathroom,
+  cleaning and kids only. `evals/coldstart.mjs` (in `npm test`), simulated: off by 7.4 days before, 4.7 after.
+- **Tried and not shipped:** longer history, trimmed and Huber estimators for learned paces (`evals/pace.mjs`): about one point
+  better at most, or fewer late reminders only by nagging earlier. The median stays.
+

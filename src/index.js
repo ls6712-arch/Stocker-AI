@@ -3490,6 +3490,22 @@ function paceFrom(history, qty, unit) {
   const mid = last.length % 2 ? last[(last.length - 1) / 2] : (last[last.length / 2 - 1] + last[last.length / 2]) / 2;
   return { days: clamp(Math.round(mid), 1, 365), seen: last.length };
 }
+// How fast this home goes through things, next to what is typical: 0.5 is twice as fast. Used only for a thing whose own pace is
+// not known yet. Until three things have been learned it goes by how many people live there (the typical figures suit about two
+// and a half); after that the home's own pace takes over, more the more things it rests on (evals/coldstart.mjs).
+function homeTempo(ratios, profile) {
+  const people = profile ? Math.max(1, num(profile.adults, 1) + num(profile.kids, 0)) : 0;
+  const size = people ? Math.log(clamp(Math.pow(2.5 / people, 0.6), 0.6, 1.6)) : 0;
+  const r = (ratios || []).filter((x) => x > 0).map(Math.log).sort((a, b) => a - b), n = r.length;
+  if (n < 3) return Math.exp(size);
+  const mid = n % 2 ? r[(n - 1) / 2] : (r[n / 2 - 1] + r[n / 2]) / 2, w = n / (n + 3);
+  return clamp(Math.exp(w * mid + (1 - w) * size), 0.5, 2);
+}
+const firstGuess = (typical, tempo) => clamp(Math.round(typical * tempo), 2, 365);
+async function tempoOf(env, profile) {
+  const rows = (await env.DB.prepare('SELECT name, finish_days FROM items WHERE learned = 1').all().catch(() => ({ results: [] }))).results;
+  return homeTempo(rows.map((r) => { const s = stapleFor(r.name); return s && s.finishDays ? r.finish_days / s.finishDays : 0; }), profile);
+}
 // How often this home shops: the usual gap between the days something was bought, from the last nine of them. One long gap (a
 // holiday) does not move a median. Three shopping days are needed before it counts as known; until then the list looks one day
 // ahead, as it always has. Capped at a week, so a monthly shopper is not asked about a month of things at once.
@@ -3525,6 +3541,7 @@ async function apply(env, body, today, source, who) {
   const packs = new Map((Array.isArray(body.actions) ? body.actions : []).filter((a) => a && a.pack).map((a) => [keyOf(String(a.name || '')), word(scrub(a.pack), 40)]));
   const eachOf = new Map((Array.isArray(body.actions) ? body.actions : []).filter((a) => a && a.each > 1).map((a) => [keyOf(String(a.name || '')), clamp(Math.round(num(a.each, 0)), 0, 60)]));
   const priceNotes = [];
+  let tempo = null; // worked out once, and only if something without a pace of its own is added
   for (const a of clean) {
     if (a.action === 'unlist') {
       const n = lc(a.name);
@@ -3666,6 +3683,8 @@ async function apply(env, body, today, source, who) {
       }
       await answered(env, key);
     } catch (e) { console.error('pace not learned', String((e && e.message) || e)); } // the purchase itself must still be saved
+    // no pace of its own yet: the typical figure, moved to how fast this home goes through things
+    if (!learned && ['Kitchen', 'Bathroom', 'Cleaning', 'Kids'].includes(a.area)) finish = firstGuess(a.finishDays, tempo === null ? (tempo = await tempoOf(env, profile)) : tempo);
     const base = day || today;
     const expiry = a.expiry || (a.shelfLifeDays > 0 ? addDays(base, a.shelfLifeDays) : null);
     const est = a.expiry ? 0 : 1;

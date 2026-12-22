@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { loadAgent } from './load.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const NAMES = ['paceFrom', 'remindText', 'digest', 'tick', 'localNow', 'dueSoon', 'review', 'migrate'];
+const NAMES = ['paceFrom', 'remindText', 'digest', 'homeTempo', 'firstGuess', 'tick', 'localNow', 'dueSoon', 'review', 'migrate'];
 
 
 // a stand-in for the Cloudflare database that runs the same SQL
@@ -61,6 +61,12 @@ async function main() {
   note('pace: milk bought every 3 days is learned as 3', A.paceFrom(buys(1, 4, 7, 10), 1, 'L').days === 3);
   note('pace: one holiday gap does not move it', A.paceFrom(buys(1, 4, 7, 21, 24, 27), 1, 'L').days === 3, A.paceFrom(buys(1, 4, 7, 21, 24, 27), 1, 'L'));
   note('pace: twice the amount is expected to last twice as long', A.paceFrom(buys(1, 4, 7), 2, 'L').days === 6);
+  const five = { adults: 3, kids: 2 }, one = { adults: 1, kids: 0 };
+  note('tempo: a new thing is expected to go faster in a home of five than for one person', A.firstGuess(14, A.homeTempo([], five)) < 14 && A.firstGuess(14, A.homeTempo([], one)) > 14, [A.homeTempo([], five), A.homeTempo([], one)]);
+  note('tempo: a home that has said nothing about itself keeps the typical figure', A.firstGuess(14, A.homeTempo([], null)) === 14);
+  note('tempo: two learned things are not enough to move it', A.homeTempo([0.3, 0.3], null) === 1);
+  note('tempo: a home that gets through things fast gets shorter first guesses, and one odd thing does not decide it', A.firstGuess(14, A.homeTempo([0.6, 0.6, 0.6, 0.6, 5], null)) < 12, A.homeTempo([0.6, 0.6, 0.6, 0.6, 5], null));
+  note('tempo: it never moves a guess by more than double', A.homeTempo(Array(20).fill(0.05), one) === 0.5 && A.homeTempo(Array(20).fill(40), five) === 2);
   note('pace: a single purchase teaches nothing yet', A.paceFrom(buys(1), 1, 'L') === null);
   const ran = buys(1, 9); ran[0].ran_out = day(6);
   note('pace: "we ran out" beats the gap to the next purchase', A.paceFrom(ran, 1, 'L').days === 5, A.paceFrom(ran, 1, 'L'));
