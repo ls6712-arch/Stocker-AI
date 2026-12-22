@@ -63,7 +63,8 @@
     "test:watch:browser": "node --no-warnings evals/e2e/server.mjs 8817 & sleep 2; node evals/watch-audit.cjs; s=$?; kill %1; exit $s",
     "test:health:real": "node --no-warnings evals/e2e/server.mjs 8830 & sleep 2; node --no-warnings evals/health/real.mjs --port=8830; s=$?; kill %1; exit $s",
     "test:sim": "node --no-warnings evals/sim100.mjs --set=1 --check --min=83",
-    "test:sim:fresh": "node --no-warnings evals/sim100.mjs --set=2"
+    "test:sim:fresh": "node --no-warnings evals/sim100.mjs --set=2",
+    "test:feedback:browser": "node --no-warnings evals/e2e/server.mjs 8816 & sleep 2; E2E_URL=http://127.0.0.1:8816 node evals/feedback-audit.cjs; s=$?; kill %1; exit $s"
   },
   "devDependencies": {
     "wrangler": "^4.162.0"
