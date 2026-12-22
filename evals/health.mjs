@@ -145,7 +145,7 @@ const P = {
   '8901000003331': { code: '8901000003331', product_name: 'Peanut Oat Clusters', brands: 'Field', quantity: '400 g', nutriscore_grade: 'a', nova_group: 3, additives_tags: [], ingredients_text_en: 'oats, peanuts, honey', allergens_tags: ['en:peanuts'], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   '8901000004444': { code: '8901000004444', product_name: 'Honey Flakes', brands: 'Sun', quantity: '500 g', nutriscore_grade: 'c', nova_group: 4, additives_tags: [], ingredients_text_en: 'corn, sugar, honey', allergens_tags: [], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   '8901000005557': { code: '8901000005557', product_name: 'Starter Formula', brands: 'Tiny', quantity: '800 g', nutriscore_grade: 'b', nova_group: 4, additives_tags: [], ingredients_text_en: 'milk, lactose', allergens_tags: ['en:milk'], categories_tags: ['en:infant-formulas'] },
-  '8901000006661': { code: '8901000006661', product_name: 'Blank Box', brands: 'Odd', quantity: '50 g', nutriscore_grade: 'unknown', ingredients_text_en: '', allergens_tags: [], categories_tags: ['en:snacks'] },
+  '8901000006677': { code: '8901000006677', product_name: 'Blank Box', brands: 'Odd', quantity: '50 g', nutriscore_grade: 'unknown', ingredients_text_en: '', allergens_tags: [], categories_tags: ['en:snacks'] },
   '8901000006660': { code: '8901000006660', product_name: 'Mystery Bar', brands: 'Odd', quantity: '50 g', nutriscore_grade: 'unknown', ingredients_text_en: 'dates, nuts', allergens_tags: ['en:nuts'], categories_tags: ['en:snacks'] },
 };
 const calls = { model: 0, search: [] };
@@ -201,7 +201,7 @@ await tryIt('worker', async () => {
   // or additive numbers it is read as an estimate, and only a pack with neither gets "could not find".
   check('opposite: no Nutri-Score still means no score out of 100', myst.scan.status === 200 && myst.scan.data.health && !('score' in myst.scan.data.health) && myst.scan.data.health.level === 'ingredients', myst.scan.data.health);
   check('it is read from its list as an estimate, and says so', myst.scan.data.health && /Ingredient watch/.test(myst.scan.data.health.line) && /no score out of 100/i.test(myst.scan.data.health.line) && !/could not find/i.test(myst.scan.data.health.line), myst.scan.data.health);
-  const blank = await scanApply('8901000006661');
+  const blank = await scanApply('8901000006677');
   check('opposite: no Nutri-Score, no ingredient list and no additive numbers: no score, and Tote says it could not find one', blank.scan.status === 200 && blank.scan.data.health && !('score' in blank.scan.data.health) && /could not find/i.test(blank.scan.data.health.line), blank.scan.data.health);
 
   const items = (await call('GET', '/api/items')).data;

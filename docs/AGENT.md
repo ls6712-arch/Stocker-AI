@@ -820,7 +820,7 @@ in `public/app.js`; checks `evals/watch.mjs` (`npm run test:watch`, 53 checks) a
 - **Not built.** The calculated level (nutrition table read from a label photo, scored by the Nutri-Score formula); the monthly
   "month in groceries" card and its coverage line; storing watch reads for receipt lines; keeping "e14xx".
 
-## Receipt ingredients (21 Dec 2026, branch `tote-receipt-ingredients-1`, not live)
+## Receipt ingredients (21 Dec 2026, branch `tote-receipt-ingredients-1`, live)
 
 After a receipt or order, the app sends its product lines to `/api/receipt/ingredients`. A pack this home has scanned by barcode is used exactly; any other line is searched by name in Open Food Facts and only products holding every word of the line are used. `labelCheck` and the flagged additives run on each, and a finding says in how many of the matches it appears. No good match, or the database not reached, is "not checked", never clear. At most 8 searches a request (the database allows 10 a minute for the whole app), answers kept a week. Produce and non-food lines are skipped.
 
@@ -855,3 +855,7 @@ Checks: `evals/allergens2.mjs` (`npm run test:allergens2`, part of `npm test`): 
 Checks: `evals/barcode.mjs` (`npm run test:barcode`, part of `npm test`, 42 of 42); `evals/barcode-audit.cjs` (`npm run test:barcode:photos`): 224 photos made by code (`scripts/barcode-images.mjs`, `scripts/barcode-damage.py`; 16 made-up numbers, India, US, EU, EAN-8, UPC-E; 14 kinds of damage: a coloured pack, blur, shake, tilt 12 and 35 degrees, an angle, dim light, glare, a can, a crumpled bag, too far, a thumb, heavy JPEG, a faded print), each read as 8 camera frames. Before: 69 right, 1 wrong (a partial EAN-8 that would have been looked up). After: 173 right, 0 wrong. A first-sight set with other numbers and smaller bars (`--fresh`, scored once): 65 right, 0 wrong before; 134 right, 0 wrong after. Never read by either: a thumb over the bars (as it should), hard shake, and on the fresh set, bars too small at a distance. `evals/barcode-walk.cjs` (`npm run test:barcode:walk`, 10 of 10): Chromium's stand-in camera plays a dim and a tilted photo and the right number is looked up in about 1.3 s; a thumb looks up nothing; under the live content policy. The photos are not kept in git; the scripts draw the same ones every time.
 
 Not measured: a real phone camera, iPhone Safari, Android's own reader, real packs. Open Food Facts and its photos could not be reached from Claude's workspace, so no real pack photos were used.
+
+## Catch-up merge (21 Dec 2026)
+
+`tote-sim100-1`, `tote-receipts-1` and `tote-scan-4` were built in November and never merged. All three are now on `main`; lines above that say they are not merged or not live are history.
