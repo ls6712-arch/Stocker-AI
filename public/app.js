@@ -423,12 +423,12 @@
     card.addEventListener('click',function(ev){var li=ev.target.closest&&ev.target.closest('li[data-id],li[data-doubt]');if(!li||ev.target.closest('button,input,form'))return;
       Array.prototype.forEach.call(card.querySelectorAll('.hl'),function(e){e.classList.remove('hl')});li.classList.add('hl');
       var key2=li.dataset.id||li.dataset.doubt;d.boxes.some(function(b){var st=markState(marks[b.id]||{name:''});if((st.id&&st.id===key2)||(st.doubt&&st.doubt===key2)){var e=fig.querySelector('[data-box="'+b.id+'"]');if(e)e.classList.add('hl');return true}return false})})}
-  function doneCard(v){if(!doneInfo||(!done.length&&!(doneInfo.doubts&&doneInfo.doubts.length)))return;
+  function doneCard(v){if(!doneInfo||(!done.length&&!(doneInfo.doubts&&doneInfo.doubts.length)&&!(doneInfo.unread&&doneInfo.unread.length)))return;
     var c=el('div','need'),hd=el('div','row'),g=el('div','grow');hd.append(g);g.append(el('h3','',doneInfo.title),el('div','sub',doneInfo.sub));c.append(hd);
     if(doneInfo.heard){var hp=el('p','heard',doneInfo.heard);c.append(hp)}
     if(doneInfo.health)c.append(scoreBlock(doneInfo.health,true));
     if(doneInfo.pack){var pb=packBlock(doneInfo.pack.claims,doneInfo.pack.additives);if(pb)c.append(pb)}
-    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);ingBlock(c);cartBlock(c);
+    shotView(c);var ul=el('ul','list');doneRows(ul);c.append(ul);doubtRows(c);unreadRows(c);ingBlock(c);cartBlock(c);
     remindAsk(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function remindAsk(c){var needsHome=isIOS&&!homeScreen;if(doneInfo.kind!=='bill'||pushOn||onceOff('push')||!(pushCan||needsHome))return;
@@ -1612,10 +1612,18 @@
       if(x.ingredients){var d=el('details');d.append(el('summary','','See ingredients'),el('p','sub',x.ingredients));li.append(d)}
       ul.append(li)});
     if(ul.children.length)box.append(ul);
-    if(!g.busy&&left){var u=el('details');u.append(el('summary','','Not checked ('+left+')'),el('p','sub',miss.map(function(x){return x.line}).concat(g.later||[]).join(', ')+'. Scan a barcode to check one exactly.'));box.append(u)}
+    if(!g.busy&&left){var u=el('details'),care=!!profile&&[profile].concat(profile.members||[]).some(function(m){return (m.allergies||[]).length||(m.rules||[]).indexOf('Celiac')>-1});u.open=care;u.append(el('summary','','Not checked ('+left+')'+(care?' for allergies':'')),el('p','sub',miss.map(function(x){return x.line}).concat(g.later||[]).join(', ')+'. Scan a barcode to check one exactly.'));box.append(u)}
     if(!g.busy&&g.later&&g.later.length)box.append(btn('mini','Check the rest',function(){var l=g.later,p=checkIngredients(doneInfo,l);$('ingBox').replaceWith(ingSection());return p}));
     if(!g.busy)box.append(el('p','sub','Labels from Open Food Facts. A name match can be wrong, and nothing here means a food is safe.'));
     return box}
+  /* lines of a receipt that could not be read: shown, and added with one tap, never dropped quietly */
+  function unreadRows(c){var un=(doneInfo&&doneInfo.unread)||[];if(!un.length)return;
+    var box=el('div','doubts');box.append(el('h3','','Lines I could not read'),el('p','sub','Tap Add on anything you want me to keep track of.'));var ul=el('ul','list');
+    un.forEach(function(name){var li=el('li','row'),g=el('div','grow');g.append(el('div','name',name));li.append(g,btn('mini','Add',async function(){
+      try{var r=await api('/api/apply',{method:'POST',body:JSON.stringify({source:'bill',auto:true,actions:[{action:'add',name:name,quantity:1,unit:'pcs',sure:true}]})});
+        if(r&&r.changes&&r.changes[0])done.push(r.changes[0]);doneInfo.unread=doneInfo.unread.filter(function(x){return x!==name});await refresh();toast('Added '+name+'.')}
+      catch(e){if(e.code!=='locked')toast(why(e,'Could not add that.'))}}));ul.append(li)});
+    box.append(ul);c.append(box)}
   function ingBlock(c){if(doneInfo&&doneInfo.ing)c.append(ingSection())}
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
@@ -1655,7 +1663,8 @@
   }
   function showResult(d,r){
     var dz=(d&&d.doubts)||[];
-    if((!r||!r.changes||!r.changes.length)&&dz.length){done=[];doneInfo={kind:d.kind,title:'I need a hand',sub:'I was not sure of these. Nothing was changed yet.',heard:'',doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null};go('today');window.scrollTo(0,0);return}
+    var un=(d&&d.unread)||[];
+    if((!r||!r.changes||!r.changes.length)&&(dz.length||un.length)){done=[];doneInfo={kind:d.kind,title:'I need a hand',sub:'I was not sure of these. Nothing was changed yet.',heard:'',unread:un.slice(),doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null};go('today');window.scrollTo(0,0);return}
     if(!r||!r.changes||!r.changes.length){
       toast(r&&r.missed&&r.missed.length?"I couldn't find "+r.missed.join(', ')+' in your things.':
         d&&d.kind==='voice'&&d.heard?'I heard “'+d.heard+'” but found nothing to add or use.':"I couldn't find any items in that. Try a clearer photo, or tell me instead.");return}
@@ -1670,7 +1679,7 @@
     var title=parts.join(', ')||'Done';
     if(d.empty)title='On your list: '+r.changes[0].name+(d.pack?' ('+d.pack+')':'');
     doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,show:show,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+look+(r.priceNote?' '+r.priceNote:'')+(d.more?' I take 40 things at a time, so '+d.more+' more '+(d.more===1?'was':'were')+' left out. Scan that part again.':'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
-      heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null,lines:d.lines||[],ing:null};
+      unread:un.slice(),heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null,lines:d.lines||[],ing:null};
     if(doneInfo.lines.length)checkIngredients(doneInfo,doneInfo.lines);
     go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
