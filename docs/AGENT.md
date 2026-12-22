@@ -904,3 +904,16 @@ The cost is more early reminders. The targets of 75% on time and 10% late are st
 **Watch:** `paceTrial.told` first (the day they ran out is known there); `paceTrial.gap` is unfair to the new model when a receipt went missing. Also `remindEarly`: the cost of this model is earlier reminders.
 
 **Not measured:** real households, the live app, how often receipts really go missing.
+
+## Closing the month simulation's gaps (21 Dec 2026, branch `tote-gaps-1`)
+
+- `labelCheck` reads the hidden names of a typed allergy (gram flour, chana, besan for chickpea), as `clashOf` does. Before, it answered "found no match".
+- Hidden names added: chole, bhujia, sev, pakora, mysore pak, boondi (chickpea); kaju (cashew, so the model is no longer asked about cashew).
+- Soy sauce counts as wheat. Broth, stock and oats say "may contain gluten" in a celiac home. Honey warns where a member is a baby (which makes that home `restricted`).
+- "Can Priya have soy sauce?" and "Can the baby have honey?" are answered by code.
+- The backup bill reader keeps "gluten free" (and the other "free" words) in the name, and returns `unread` lines, shown on the receipt card with Add.
+- A code-read purchase's first run-out guess follows household size (3 / people, held between 0.6 and 1.5).
+- Fruit is not counted as a vegetable in code dinner ideas.
+- "Not checked" on a receipt is open and says "for allergies" in an allergy or celiac home.
+- Not changed: the "Who's home this week?" card and the confirm-before-using step for dishes already existed.
+- Checks: `evals/gaps.mjs` (`npm run test:gaps`, part of `npm test`): 8 of 31 on the earlier code, 31 of 31 with these changes. Offline only.
