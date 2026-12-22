@@ -4,3 +4,5 @@ node_modules
 evals/e2e/shots
 evals/receipts/report.json
 wrangler.local.jsonc
+evals/barcode-images/
+evals/barcode-images-fresh/
