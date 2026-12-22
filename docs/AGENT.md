@@ -888,14 +888,14 @@ Not measured: a real phone camera, iPhone Safari, Android's own reader, real pac
 
 **Measured in simulation only** (`npm run test:predict:lab`, held-out seed 4, 250 homes, today → trial):
 
-The table is for the model used from the first gap; the three-gap rule that shipped is the `as it runs live` line of the lab.
+As shipped (three gaps before it speaks, read between grid points), held-out seed 6, today → live:
 
 | Receipts reaching Tote | Days off | On time | Late | Early |
 |---|---|---|---|---|
-| 100% | 1.41 → 1.44 | 71.2% → 71.6% | 15.8% → 11.3% | 13.1% → 17.1% |
-| 80% | 1.79 → 1.53 | 65.4% → 69.3% | 23.5% → 15.6% | 11.1% → 15.1% |
-| 60% | 2.67 → 1.86 | 54.2% → 62.5% | 36.6% → 24.5% | 9.3% → 13.0% |
-| 40% | 4.42 → 2.64 | 38.4% → 49.9% | 54.2% → 39.6% | 7.4% → 10.5% |
+| 100% | 1.42 → 1.40 | 71.0% → 71.7% | 16.2% → 13.8% | 12.8% → 14.4% |
+| 80% | 1.81 → 1.68 | 65.6% → 68.5% | 23.6% → 18.9% | 10.8% → 12.6% |
+| 60% | 2.67 → 2.30 | 54.9% → 60.6% | 36.3% → 28.9% | 8.7% → 10.5% |
+| 40% | 4.34 → 3.60 | 38.7% → 45.9% | 54.5% → 45.9% | 6.9% → 8.1% |
 
 The cost is more early reminders. The targets of 75% on time and 10% late are still not met.
 
