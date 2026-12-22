@@ -900,7 +900,7 @@ function labelCheck(prod, p) {
   const miss = (text) => { if (!missing.includes(text)) missing.push(text); };
   const listed = prod.ingredients.replace(LEFT_OUT, ' ');
   // what the pack says it is free of ("contains no coconut", "nut-free") is not an ingredient; the database's own tags still count
-  const said = prod.ingredients.replace(/\b(?:contains no|does not contain|free (?:from|of)|made without)\s+[^,.;()]*|\b[a-z]+[- ]free\b/g, ' ');
+  const said = prod.ingredients.replace(/\b(?:contains no|does not contain|free (?:from|of)|made without)\s+[^,.;()]*/g, ' ');
   const house = (key, name) => {
     const h = HOUSE[key];
     if (!h) return;
@@ -920,7 +920,7 @@ function labelCheck(prod, p) {
     for (const a of w.allergies) {
       const stem = a.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/(es|s)$/, '');
       if (!WORDS[a] && stem.length < 3) continue;
-      const listedHere = WORDS[a] ? !!allergenIn(a, said) : new RegExp('(^|[^\\p{L}])' + stem, 'u').test(said);
+      const listedHere = WORDS[a] ? !!allergenIn(a, said) : new RegExp('(^|[^\\p{L}])' + stem, 'u').test(said.replace(/\b[a-z]+[- ]free\b/g, ' '));
       if (has(prod.allergens, OFF[a]) || listedHere) say('contains ' + a.toLowerCase(), w.name);
       else if (has(prod.traces, OFF[a])) say('may contain ' + a.toLowerCase(), w.name);
     }
