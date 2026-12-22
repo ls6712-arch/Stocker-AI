@@ -3526,8 +3526,12 @@ function paceModel(history, qty, unit, typical) {
     out.push({ days, p }); total += p;
   }
   let sum = 0;
-  const at = out.find((c) => (sum += c.p / total) >= 0.45) || out[out.length - 1];
-  return { days: clamp(Math.round(at.days), 1, 365), seen: obs.length };
+  // read between the grid points (each holds the lengths half a step either side), so a steady pace is not rounded a day short
+  const step = Math.log(365) / 69;
+  let days = 365;
+  for (const c of out) { const share = c.p / total; if (sum + share >= 0.45) { days = c.days * Math.exp(((0.45 - sum) / share - 0.5) * step); break; } sum += share; }
+  // gaps are counted less half a day, so a steady pace sits on a half: round it up, as the median does
+  return { days: clamp(Math.round(days + 0.25), 1, 365), seen: obs.length };
 }
 // How fast this home goes through things, next to what is typical: 0.5 is twice as fast. Used only for a thing whose own pace is
 // not known yet. Until three things have been learned it goes by how many people live there (the typical figures suit about two
