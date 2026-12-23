@@ -1684,7 +1684,7 @@
     w.parts.forEach(function(p){if(!p.max)return;var row=el('div','whyrow'),hd=el('div','whyhd'),bar=el('div','whybar'),fill=el('i');hd.append(el('span','name',cap(p.k)),el('b','',p.got+' of '+p.max));
       fill.style.width=Math.round(p.got/p.max*100)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);row.append(hd,bar,el('p','sub',say[p.k]));box.append(row)});
     box.append(el('p','whysum',w.parts.filter(function(p){return p.max}).map(function(p){return p.got}).join(' + ')+' = '+r.score+' of 100'));
-    if(w.without!==null)box.append(el('p','sub',cap(w.low.line)+' moves it most. Without it, this receipt would be '+(r.guess.length?'about ':'')+w.without+'. '+cap(w.high.line)+' lifts it most.'));
+    if(w.without!==null)box.append(el('p','sub',cap(w.low.line)+' pulls it down most. Without it, this receipt would be '+(r.guess.length?'about ':'')+w.without+'. '+cap(w.high.line)+' lifts it most.'));
     if(w.gaps)box.append(el('p','sub',foods(w.gaps)+' had a part missing on file, so the other parts count for more there.'));
     return box}
   function learnBlock(){var d=el('details'),ul=el('ul','list');d.append(el('summary','','Learn how scoring works'));

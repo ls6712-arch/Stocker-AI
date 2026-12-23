@@ -27,7 +27,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8824';
   check('guesses are called guesses, with the range', /All 4 are my guess, matched by name/.test(t) && /It could be \d+ to \d+/.test(t));
   const sum = t.match(/(\d+) \+ (\d+) \+ (\d+) = (\d+) of 100/);
   check('"Why" is on the card without a tap, and its parts add up to the number', /Why \d+\?/.test(t) && sum && Number(sum[1]) + Number(sum[2]) + Number(sum[3]) === Number(sum[4]) && t.includes('About ' + sum[4] + ' of 100'));
-  check('it names what did it', /2 of 4 foods are ultra-processed/.test(t) && /Aspartame in acme corn chips/i.test(t) && /Acme cola drink moves it most/.test(t));
+  check('it names what did it', /2 of 4 foods are ultra-processed/.test(t) && /Aspartame in acme corn chips/i.test(t) && /Acme cola drink pulls it down most/.test(t));
   check('the lowest are named, with a better option to look for', /Lowest scores/i.test(t) && /Acme cola drink/i.test(t) && /Better options/.test(t));
   check('fresh food is said, and not in the number', /Plus 1 fresh fruit or vegetable/.test(t));
   const hide = process.env.SHOT && await p.addStyleTag({ content: '#toast,.toast,#tabbar,.tellbar,header{visibility:hidden!important}' });
