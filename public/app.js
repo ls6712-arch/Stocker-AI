@@ -1518,7 +1518,9 @@
   $('chatDlg').addEventListener('close',function(){if(window.Tote)Tote.talk(false);render()});
   window.addEventListener('tote-ready',function(){if(!$('app').hidden)render()});
   async function chatSend(payload,label){
-    if(chatBusy)return;var kk=String(payload.text||label||'').toLowerCase().replace(/\b(now|the|a|an|please)\b|[^a-z ]/g,'').replace(/\s+/g,' ').trim();if(kk)sent[kk]=1;if(COOKED.test(payload.text||'')&&!/^i also used/i.test(payload.text||''))sent.__cooked=dishOf(payload.text)||'it';if(!/^i also used/i.test(payload.text||''))pending=null;chatBusy=true;$('chatGo').disabled=true;$('chatTips').textContent='';
+    if(chatBusy)return;
+    var tr=!payload.audio&&/^\s*(jump|wiggle|dance|spin)[\s!.]*$/i.exec(payload.text||'');if(tr&&window.Tote){tr=tr[1].toLowerCase();bubble('me',label);bubble('bot',{jump:'Wheee!',wiggle:'Wiggle wiggle.',dance:'Dance break.',spin:'Ta-da!'}[tr]);Tote.trick(tr);$('chatLog').scrollTop=$('chatLog').scrollHeight;return}
+    var kk=String(payload.text||label||'').toLowerCase().replace(/\b(now|the|a|an|please)\b|[^a-z ]/g,'').replace(/\s+/g,' ').trim();if(kk)sent[kk]=1;if(COOKED.test(payload.text||'')&&!/^i also used/i.test(payload.text||''))sent.__cooked=dishOf(payload.text)||'it';if(!/^i also used/i.test(payload.text||''))pending=null;chatBusy=true;$('chatGo').disabled=true;$('chatTips').textContent='';
     var mine=bubble('me',label),wait=bubble('bot','Thinking\u2026');payload.history=chatHist.slice(-4);if(window.Tote)Tote.talk(true);
     var part=false;
     try{var r=null;
