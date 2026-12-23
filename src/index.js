@@ -3057,6 +3057,13 @@ const keepOff = (r, p) => { const c = rowClash(r, p); return c && (c.kind === 'a
 const unfitRow = (r, p) => { const u = unfit(r.name, p); if (u.startsWith('NOT') && !(r.cleared && /, allergy at home/.test(u))) return u; const c = keepOff(r, p); return c ? 'NOT SUITABLE, allergy at home: ' + c.what + '. Never suggest eating it' : u.startsWith('NOT') ? '' : u; };
 // The flag on an item: what its name says, for everyone it clashes with, and what its scanned label says. One never hides the
 // other: "usually contains milk, not for Mia" on top of "contains peanuts, for Leo" would tell Leo's parent nothing.
+// who a warning is for, so the bell can say "5 foods to check for Leo" once: names, or '' for the whole home
+function whoFor(it, p) {
+  const one = (w) => ({ ...p, allergies: [], diet: [], rules: [], avoid: [], members: [], ...w });
+  const names = p.members.filter((m) => rowClash(it, one({ members: [m] }))).map((m) => m.name);
+  if (!names.length || rowClash(it, one({ allergies: p.allergies, diet: p.diet, rules: p.rules }))) names.unshift('');
+  return names;
+}
 function liveWarn(it, p) {
   const kept = warnStillFits(it.warn, p) && !(it.cleared && /^(?:usually|may contain)/.test(it.warn)) ? it.warn : '', named = clashesOf(it.name, p, it.area).filter((c) => !it.cleared || c.word || c.kind === 'diet' || c.kind === 'baby').slice(0, 4);
   if (!kept) return named.map(clashWarn).join('; ');
@@ -5320,7 +5327,7 @@ async function api(request, env, url, ctx) {
     } catch (e) { console.error('learnt not read', String((e && e.message) || e)); }
     const profile = await getProfile(env);
     await markCleared(env, items, profile);
-    for (const it of items) { const c = keepOff(it, profile); it.off = !!c && c.kind === 'allergy'; if (it.warn) it.label = it.warn; it.warn = liveWarn(it, profile) || null; } // label: as scanned, so Undo can put it back
+    for (const it of items) { const c = keepOff(it, profile); it.off = !!c && c.kind === 'allergy'; if (it.warn) it.label = it.warn; it.warn = liveWarn(it, profile) || null; if (it.warn) it.who = whoFor(it, profile); } // label: as scanned, so Undo can put it back
     for (const x of extras) x.warn = homeWarn(bareEntry(x.text), profile) || null;
     // the competitor round: freshness at a glance, food used in time, what things cost last time, and where the list can go
     let shelf = { fresh: 0, soon: 0, past: 0 }, saved = { n: 0, amount: 0, currency: '', names: [] }, handoff = null;

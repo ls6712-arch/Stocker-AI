@@ -171,7 +171,9 @@
   function needCount(){return needs().filter(function(c){return c.k!=='list'}).length}
   /* "Later" holds everywhere until tomorrow: the things set aside, by id, so the bell, Today's cards and its headline agree */
   function asideIds(){var o={};offToday().forEach(function(id){var k=id.split(':')[1];if(k)o[k]=1});return o}
-  function asideCount(){var o=asideIds();return items.filter(function(i){return o[i.id]&&(needsUse(i)||needsBuy(i)||maybeLow(i)||i.unsure||i.warn)}).length}
+  function asideCount(){var off=offToday();return needCards(items.filter(needsUse),items.filter(needsBuy)).filter(function(c){return c.k!=='list'&&c.k!=='note'&&off.indexOf(c.id)>=0}).length}
+  /* a warning leaves Today only when every person's line it is in was set aside */
+  function warnAside(it){var off=offToday(),mine=warnGroups().filter(function(g){return g.its.indexOf(it)>=0});return mine.length>0&&mine.every(function(g){return off.indexOf(g.id)>=0})}
   function asideLine(n){return 'You set '+(n===1?'one thing':n+' things')+' aside until tomorrow.'}
   /* leaving a sheet: wait for it to close before going anywhere, or the browser cancels the move */
   function afterClose(d,fn){if(!d||!d.open){fn();return}var done=false,run=function(){if(done)return;done=true;window.removeEventListener('popstate',run);setTimeout(fn,0)};window.addEventListener('popstate',run);d.close();setTimeout(run,350)}
@@ -189,8 +191,9 @@
       return {text:e.d===0?'The '+lc(it.name)+(many1(it.name)?' want':' wants')+' using today':it.name+': '+lc(e.text),sub:areaOf(it)==='Kitchen'&&freezes(it)?'Use it soon, or put it in the freezer':areaOf(it)==='Kitchen'?'Use it soon':'Best before '+fmt(it.expiry),label:'Used it up',fn:function(){return useUp(it)}}}
     if(c.k==='out')return {text:"You're out of "+lc(it.name),sub:'An essential. It is on your list.',label:'Open list',nav:1,fn:function(){go('list')}};
     if(c.k==='many')return {text:'How many '+lc(it.name)+' are there?',sub:it.source==='shelf'?'I could not count them in your photo':'You did not say how many',label:'Answer',nav:1,fn:function(){go('today')}};
-    if(c.k==='warn')return {text:'Check the label on '+lc(it.name),sub:cap(it.warn)+(it.off&&needsUse(it)&&expiry(it).d>=0?'. Best by '+fmt(it.expiry):''),label:'Show me',nav:1,fn:function(){showItem(it)}};
-    if(c.k==='low')return {text:stale(it)?it.name+': '+outSince(it):it.name+' might be running low',sub:it.learned?'You usually buy it about every '+every(it.finish_days):'My guess from how long it usually lasts',label:'Add to list',fn:function(){return remindAnswer([it],'add')}};
+    if(c.k==='warn'){var one=c.its.length===1,f=c.its[0],who=c.who||'your home',food=c.its.every(function(i){return ['Kitchen','Kids'].indexOf(areaOf(i))>=0});
+      return {text:one?'Check the label on '+lc(f.name)+(c.who?' for '+who:''):c.its.length+(food?' foods':' things')+' to check for '+who,sub:one?cap(f.warn)+(f.off&&needsUse(f)&&expiry(f).d>=0?'. Best by '+fmt(f.expiry):''):c.its.map(function(i){return i.name}).join(', '),
+        label:'Show me',nav:1,fn:function(){if(one)return showItem(f);go('today');var k=$('checkThese');if(k)k.scrollIntoView({block:'center'})}}}
     return {text:c.text,sub:c.sub,label:c.label,nav:c.nav,fn:c.fn}}
   function drawBell(){var n=needCount(),away=asideCount(),dot=$('bellDot');dot.hidden=!n;dot.textContent=n>9?'9+':String(n);$('bell').setAttribute('aria-label',n?n+(n===1?' thing needs you':' things need you'):away?asideLine(away):'Nothing needs you right now');
     try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}}
@@ -302,7 +305,8 @@
   function guess(it){return it.qty>0&&!it.low&&daysFrom(runOut(it))<=(it.essential?3:1)&&-daysFrom(it.bought||it.added)>=2}
   function maybeLow(it){return !needsBuy(it)&&!needsUse(it)&&guess(it)}
   /* standing at the list, "low" means "out before I shop again": look ahead by how often this home shops, when that is known */
-  function ahead(it){if(needsBuy(it)||needsUse(it)||!(it.qty>0)||it.low)return false;var reach=Math.max(it.essential?3:1,shop&&shop.known?shop.days:1);return daysFrom(runOut(it))<=reach&&-daysFrom(it.bought||it.added)>=2}
+  /* not everything is bought every time: only what this home keeps buying, or marked essential, is suggested */
+  function ahead(it){if(!(it.learned||it.essential)||needsBuy(it)||needsUse(it)||!(it.qty>0)||it.low)return false;var reach=Math.max(it.essential?3:1,shop&&shop.known?shop.days:1);return daysFrom(runOut(it))<=reach&&-daysFrom(it.bought||it.added)>=2}
   function expiry(it){
     if(!it.expiry||it.qty<=0||it.frozen)return null;var d=daysFrom(it.expiry);
     if(d<0)return {cls:'bad',text:'Expired',d:d};
@@ -344,12 +348,16 @@
   function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
   function patchItem(it,body,msg){return async function(){try{await api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify(body)});await refresh();toast(msg)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}}}
   function btn(cls,label,fn){var b=el('button',cls,label);b.type='button';b.onclick=async function(){b.disabled=true;try{await fn()}finally{b.disabled=false}};return b}
+  /* one line for each person, naming every food in it, instead of one alert a food. The line's id holds its foods, so one set aside
+     until tomorrow comes back at once when another food joins it. */
+  function warnGroups(){var by={},order=[];items.filter(function(i){return i.warn&&i.qty>0}).forEach(function(it){(it.who&&it.who.length?it.who:['']).forEach(function(w){if(!by[w]){by[w]=[];order.push(w)}by[w].push(it)})});
+    return order.sort(function(a,b){return by[b].length-by[a].length}).map(function(w){var its=by[w].slice().sort(function(a,b){return (b.off?1:0)-(a.off?1:0)});return {who:w,its:its,id:'warn:'+w+':'+its.map(function(i){return i.id+i.warn}).sort().join(',')}})}
   function needCards(use,buy){var out=[];
     use.forEach(function(it){var e=expiry(it);if(it.off&&e.d>=0)return;out.push({p:e.d<0?0:e.d===0?1:4,it:it,k:'use',id:(e.d<0?'gone:':e.d===0?'today:':'soon:')+it.id})});
     buy.filter(function(i){return i.essential&&i.qty<=0}).forEach(function(it){out.push({p:2,it:it,k:'out',id:'out:'+it.id})});
     items.filter(function(i){return i.unsure&&i.qty>0}).forEach(function(it){out.push({p:3,it:it,k:'many',id:'many:'+it.id})});
-    items.filter(function(i){return i.warn&&i.qty>0}).forEach(function(it){out.push({p:3.5,it:it,k:'warn',id:'warn:'+it.id+':'+it.warn})});
-    items.filter(maybeLow).forEach(function(it){out.push({p:5,it:it,k:'low',id:'low:'+it.id})});
+    warnGroups().forEach(function(g){out.push({p:1.5,k:'warn',id:g.id,who:g.who,its:g.its})});
+    /* what may be running low is only a guess, so it waits on the List and never rings the bell */
     /* misses waiting for review are the owner's work, not the home's: they live in the household menu, never in this count */
     if(!pushOn&&!onceOff('push')&&(pushCan||(isIOS&&!homeScreen))&&items.some(function(i){return i.learned||i.essential}))out.push({p:5.5,k:'note',id:'push',once:true,text:'Let me remind you on this phone',sub:pushCan?'When something you buy regularly is due. Once a day at most.':'Add Stocker to your Home Screen first: Share, then Add to Home Screen',label:'Turn on',fn:pushEnable});
     if(!profile&&items.length)out.push({p:7,k:'note',id:'profile',text:'Tell me about your home',sub:'Allergies, who lives here, how you eat',label:'Set up',nav:1,fn:openProfile});
@@ -380,18 +388,9 @@
       if(use.length>4){var mr=btn('link','And '+(use.length-4)+' more at home',function(){stat='use';go('pantry')});mr.style.minHeight='44px';rows.push(mr)}
       cards.push(groupCard(urgent.length?'Use today':'Use first',use.length===1?'The '+use[0].name.toLowerCase()+(many1(use[0].name)?' go first':' goes first'):urgent.length?'These go first':'Use these in the next few days','',rows,
         kitUse.length&&kit?btn('btn primary block','Show me a dish with '+(kitUse.length===1?'it':'them'),cookIdeas):null))}
-    var outE=buy.filter(function(i){return i.essential&&i.qty<=0&&here(i)}),low=items.filter(maybeLow).filter(here).sort(function(a,b){return plan(a).days-plan(b).days});
-    /* the check-in: things whose day passed over a week ago are asked about together, one tap each or one for all */
-    var old=low.filter(stale);low=low.filter(function(i){return !stale(i)});
-    if(old.length){var shown=old.slice(0,4),or=shown.map(function(it){var line=itemLine(it,['warn','My guess'],cap(outSince(it))+'.'),acts=el('div','acts');
-        acts.append(btn('mini','Still have it',function(){return remindAnswer([it],'still')}),btn('mini','Add to list',function(){return remindAnswer([it],'add')}));var w=el('div');w.style.padding='8px 0';w.append(line,acts);return w});
-      cards.push(groupCard('Quick check-in','Still have these?','I have not heard about '+(old.length===1?'this':'these')+' in a while.',or,
-        shown.length>1?btn('btn primary block','I still have '+(shown.length===2?'both':'all '+shown.length),function(){return remindAnswer(shown,'still')}):null))}
-    if(outE.length||low.length){var rr=[];
-      outE.slice(0,3).forEach(function(it){rr.push(itemLine(it,['bad','Out'],'An essential. It is on your list.'))});
-      low.slice(0,3).forEach(function(it){rr.push(itemLine(it,['warn','My guess'],it.learned?'You buy it about every '+every(it.finish_days):'May be running low',btn('mini','Add',function(){return remindAnswer([it],'add')})))});
-      cards.push(groupCard('Running out',outE.length?"Don't run out":'These may be running low','',rr,null))}
-    var warn=items.filter(function(i){return i.warn&&i.qty>0&&here(i)}),many=items.filter(function(i){return i.unsure&&i.qty>0&&!asking(i)}).filter(here);
+    var outE=buy.filter(function(i){return i.essential&&i.qty<=0&&here(i)});
+    if(outE.length)cards.push(groupCard('Running out',"Don't run out",'',outE.slice(0,3).map(function(it){return itemLine(it,['bad','Out'],'An essential. It is on your list.')}),null));
+    var warn=items.filter(function(i){return i.warn&&i.qty>0&&!warnAside(i)}),many=items.filter(function(i){return i.unsure&&i.qty>0&&!asking(i)}).filter(here);
     if(warn.length||many.length){var cr=[];
       many.slice(0,2).forEach(function(it){var w=el('div');w.style.padding='8px 0';w.append(itemLine(it,['warn','How many?'],it.source==='shelf'?'I could not count these in your photo.':'You did not say how many.'),howMany(it.id,it.name,function(){refresh().catch(function(){})}));cr.push(w)});
       var dueAt=function(i){var e=expiry(i);return e?e.d:999};warn.sort(function(a,b){return (b.off?1:0)-(a.off?1:0)||dueAt(a)-dueAt(b)});
@@ -399,7 +398,7 @@
       var offs=warn.filter(function(i){return i.off}).length,showW=Math.max(3,offs);
       warn.slice(0,showW).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.'+(it.off&&needsUse(it)&&expiry(it).d>=0?' Best by '+fmt(it.expiry)+'.':''),btn('mini','Show',function(){showItem(it)})))});
       if(warn.length>showW){var mw=btn('link','And '+(warn.length-showW)+' more to check',openNudges);mw.style.minHeight='44px';cr.push(mw)}
-      cards.push(groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null))}
+      var ck=groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null);ck.id='checkThese';cards.push(ck)}
     if(!use.length&&kit){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
       cards.push(groupCard('Dinner idea','What can I cook tonight?','',[dr],btn('btn primary block','See ideas',cookIdeas)))}
     cards=cards.slice(0,3);
@@ -729,7 +728,7 @@
       var sug=items.filter(ahead).sort(function(a,b){return plan(a).days-plan(b).days});
       if(!sug.length)return;
       var known=!!(shop&&shop.known&&shop.days>1),ss=el('div','sec'),cs=el('div','card'),more=null;ss.id='soonLow';
-      ss.append(el('h2','',known?'Before your next shop':'Might be running low'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Going by your own pace where I know it, and a typical one where I do not. ')+'None of these are on your list unless you add them.'),cs);
+      ss.append(el('h2','',known?'Before your next shop':'Might be running low'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Only things you buy regularly or marked essential. ')+'None of these are on your list unless you add them.'),cs);
       sug.forEach(function(it,n){if(n>=3&&!moreLow)return;var wrap=el('div','sec'),r=el('div','row'),g=el('div','grow'),acts=el('div','acts'),ad=el('button','mini','Add to list'),no=el('button','mini','Still have it');
         g.append(el('div','name','Still have '+it.name.toLowerCase()+'?'),el('div','sub','Bought '+fmt(it.bought||it.added)+(it.learned?'. You buy it about every '+every(it.finish_days):'. It usually lasts about '+it.finish_days+' days')+'.'));r.append(iconFor(it),g);
         ad.type=no.type='button';ad.setAttribute('aria-label','Add '+it.name+' to the list');no.setAttribute('aria-label','Still have '+it.name);

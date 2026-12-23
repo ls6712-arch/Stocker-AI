@@ -18,6 +18,9 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   const uid = () => crypto.randomUUID();
   const put = (name, qty, days, lasts, category = 'Pantry') => sql('INSERT INTO items (id, name, name_key, qty, unit, category, bought, added, finish_days, area) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [uid(), name, name.toLowerCase(), qty, 'pack', category, ago(days), ago(days), lasts, 'Kitchen']);
   await put('Diapers', 1, 35, 10); await put('Coffee', 1, 38, 30); await put('Taco Shells', 2, 38, 30); await put('Dumplings', 4, 5, 30, 'Frozen'); await put('Cilantro', 0, 38, 6, 'Produce');
+  // three dated things that do need someone; what may be running low is only a guess and stays out of the bell (Sushmitha, 23 Dec)
+  const inDays = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('en-CA');
+  for (const x of ['Yogurt', 'Spinach', 'Ham']) { await put(x, 1, 1, 30, 'Produce'); await sql('UPDATE items SET expiry = ? WHERE name = ?', [inDays(2), x]); }
   const load = async () => { await p.reload(); await wait(1500); };
   const today = () => p.innerText('#v-today'), bell = () => p.getAttribute('#bell', 'aria-label');
 
@@ -28,15 +31,18 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   check('after Later the bell sheet says they are set aside', /set 3 things aside/.test(await p.innerText('#nudgeSub')), await p.innerText('#nudgeSub'));
   await p.keyboard.press('Escape'); await wait(500);
   const t = await today();
-  check('Today does not call everything in order while things run low', !/in order/i.test(t), t);
-  check('what was set aside leaves Today too', !/RUNNING OUT|STILL HAVE THESE/i.test(t), t);
+  check('what may be running low is not on Today or in the bell', !/RUNNING OUT|STILL HAVE THESE|running low|Diapers|Coffee/i.test(t), t);
+  check('what was set aside leaves Today too', !/USE FIRST/i.test(t), t);
   check('Today says where the set-aside things are', /set 3 things aside/.test(t), t);
   check('the bell label says the same', /set 3 things aside/.test(await bell()), await bell());
   await p.click('[data-tab=pantry]'); await wait(400);
   const home = await p.innerText('#v-pantry');
-  check('At home says what is in stock and what to buy', /4 in stock, 1 to buy/.test(home) && !/to check/.test(home), home);
+  check('At home says what is in stock and what to buy', /7 in stock, 1 to buy/.test(home) && !/to check/.test(home), home);
   await p.click('[data-tab=list]'); await wait(400);
-  check('the List tab still offers them', /diapers/i.test(await p.innerText('#v-list')));
+  check('a thing bought once is not suggested: not everything is bought every time', !/diapers|coffee/i.test(await p.innerText('#v-list')), await p.innerText('#v-list'));
+  await sql("UPDATE items SET learned = 1 WHERE name = 'Diapers'"); await load(); await p.click('[data-tab=list]'); await wait(400);
+  check('a thing this home keeps buying is, on the List', /Still have diapers\?/i.test(await p.innerText('#v-list')) && !/coffee/i.test(await p.innerText('#v-list')), await p.innerText('#v-list'));
+  await sql("DELETE FROM items WHERE name IN ('Yogurt', 'Spinach', 'Ham')"); await p.evaluate(() => localStorage.removeItem('stocker.nudgeOff')); await load();
 
   await p.click('[data-tab=today]'); await wait(300);
   await p.getByRole('button', { name: 'See ideas' }).click(); await wait(1200);
@@ -50,11 +56,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   // old guesses, the check-in, counts and the order of the List tab
   await sql('DELETE FROM items'); await put('Diapers', 1, 35, 10); await put('Coffee', 1, 60, 30); await put('Eggs', 6, 9, 10); await put('Cilantro', 0, 38, 6, 'Produce');
   await p.evaluate(() => localStorage.removeItem('stocker.nudgeOff')); await load();
-  let now = await today();
-  check('a guess weeks old is said as old, and asked about', /STILL HAVE THESE/i.test(now) && /Probably ran out by/.test(now), now);
-  check('a fresh guess stays in Running out', /RUNNING OUT[\s\S]*Eggs/i.test(now), now);
-  await p.getByRole('button', { name: 'I still have both' }).click(); await wait(1200);
-  check('one tap answers the check-in, and it goes', !/STILL HAVE THESE/i.test(await today()), await today());
+  check('old guesses do not ring the bell or fill Today', !/STILL HAVE THESE|RUNNING OUT/i.test(await today()) && /Nothing needs you/.test(await bell()), await bell());
   await p.click('[data-tab=pantry]'); await wait(400);
   let t2 = await p.innerText('#v-pantry');
   check('things at home counts only what is there', /3 in stock, 1 to buy/.test(t2), t2);
@@ -102,7 +104,14 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   check('"The carrots go first"', /The carrots go first/.test(first), first);
   await p.click('#bell'); await wait(500);
   const sheetText = await p.innerText('#nudgeList');
-  check('the bell says check the label, not use it soon', /Check the label on peanut butter/i.test(sheetText) && !/Peanut Butter: /.test(sheetText), sheetText);
+  check('the bell has one line for Leo, naming every food, not one alert each', /2 foods to check for Leo/.test(sheetText) && /Oat Crunch/.test(sheetText) && /Peanut Butter/.test(sheetText) && !/Check the label on/.test(sheetText) && !/Peanut Butter: /.test(sheetText), sheetText);
+  await p.locator('#nudgeList .nudge', { hasText: 'to check for Leo' }).getByRole('button', { name: 'Show me' }).click(); await wait(600);
+  check('Show me goes to the list of them on Today', (await p.locator('#checkThese').count()) === 1 && !(await p.locator('#nudgeDlg[open]').count()));
+  await p.click('#bell'); await wait(400); await p.locator('#nudgeList .nudge', { hasText: 'to check for Leo' }).locator('button', { hasText: 'Later' }).click(); await wait(300); await p.keyboard.press('Escape'); await wait(400);
+  check('Later sets the one line aside, on Today too', !(await card('Read the label')), await today());
+  await due('Peanut Bars', 9); await load(); await p.click('#bell'); await wait(400);
+  check('another food for Leo brings the line back at once, with all three', /3 foods to check for Leo/.test(await p.innerText('#nudgeList')), await p.innerText('#nudgeList'));
+  await p.keyboard.press('Escape'); await wait(300); await sql("DELETE FROM items WHERE name = 'Peanut Bars'"); await p.evaluate(() => localStorage.removeItem('stocker.nudgeOff')); await load(); await p.click('#bell'); await wait(400);
   await p.keyboard.press('Escape'); await wait(500);
   // more warnings than fit: an allergy at home is never folded away
   for (const x of ['Peanut Brittle', 'Peanut Sauce', 'Peanut Cookies']) await due(x, 20);

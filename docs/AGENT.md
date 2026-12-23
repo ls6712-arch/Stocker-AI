@@ -986,3 +986,11 @@ Checks: `evals/receipt-score.mjs` (in `npm test`) and `evals/receipt-score-audit
 - **Not done, on her word:** a fixed reply after someone has eaten an allergen. **Being discussed:** fewer things in the bell.
 
 Checks: `evals/ask-label.mjs` (26, in `npm test`), `receipt-score-audit.cjs` (21), one more in `screens-audit.cjs`. Not measured: real label data, a real phone.
+
+## A quieter bell (23 Dec 2026, branch `tote-bell-1`, not live)
+
+Sushmitha: too many notifications is a bad thing, and not everything is bought every time.
+- **One line per person** (`warnGroups` in `app.js`, `it.who` from `whoFor`): "5 foods to check for Leo", with every food named. Show me goes to them on Today (or to the item when there is one). Later sets the line aside until tomorrow; it returns at once when another food joins it or a warning changes. Today still lists every allergy warning.
+- **Running low is not an alert.** It left the bell, Today and the count, and so did the "Still have these?" card. It is on the List, and only for things this home keeps buying (`learned`) or marked essential. An essential that is out still shows on Today and in the bell.
+- Not changed: the phone reminder (at most one a day, for things bought regularly or essential).
+- `screens-audit.cjs`: the checks for running-low cards were replaced by their opposites, on her decision.
