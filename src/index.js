@@ -1037,20 +1037,43 @@ function judgeLine(line, list, exact, profile) {
 // with the lowest and highest beside it. When they are more than SPREAD points apart the name does not say which food it is, so
 // no number is made up for it. The app adds the lines up (receiptScore in app.js) and shows each one.
 const SPREAD = 25;
+// What one product is made of, for that item's own card: the list as the pack gives it, the processing markers in it, every
+// additive by name (and, for one with an official warning, who gave it and where to read it) and the figures per 100 g. All of
+// it is what the product database holds for that pack; code only, nothing is written by the model.
+function itemRead(p) {
+  if (!p) return null;
+  const w = ingredientWatch(p), text = String(p.ingredients || '').replace(/^\s*ingredients?\s*[:\-]\s*/i, '').trim();
+  const listed = text.replace(LEFT_OUT, ' ').toLowerCase(), adds = additivesOf(p);
+  for (const [e, x] of Object.entries(WATCH)) if (listed && x.rx.test(listed) && !adds.some((a) => a.code === e)) adds.push({ code: e, ins: 'INS ' + e.slice(1), name: x.name, role: '', watch: true });
+  return {
+    name: [p.brand, p.name].filter(Boolean).join(' '), code: p.code || '', made: text.slice(0, 1500), partial: !!text && listPartial(text), nova: p.nova || 0,
+    markers: w ? w.markers.concat(w.early).map((m) => ({ name: m.name, as: m.as || '' })) : [],
+    adds: adds.map((a) => ({ ins: a.ins, name: a.name, role: a.role, ...(WATCH[a.code] ? { why: WATCH[a.code].why, src: SRC[WATCH[a.code].src] } : {}) })),
+    per100: p.per100 || null,
+  };
+}
+// with no Nutri-Score there is no number, but the list can still be read (Ingredient watch). For a name match the band is given
+// only when every matching product with a band has the same one.
+function noGrade(list, exact, why) {
+  const withList = list.filter((p) => p.ingredients || (p.additives || []).length);
+  if (!withList.length) return { kind: 'none', why };
+  const bands = new Set(withList.map((p) => (ingredientWatch(p) || {}).band).filter(Boolean));
+  return { kind: 'none', why, band: bands.size === 1 ? [...bands][0] : '', exact, read: itemRead(withList[0]) };
+}
 const NEVER_NAME = /\b(?:infant|baby|toddler) (?:formula|food|cereal)\b|\bformula\b|(?<!root |ginger )\bbeers?\b|\bwines?\b(?! vinegar)|\b(?:vodka|whisk(?:e)?y|tequila|rum|gin|prosecco|champagne|cider beer|multivitamins?|vitamins?|supplements?|protein powder|creatine)\b/;
 function lineHealth(line, list, exact, rows) {
   if (exact) {
     const p = list[0], kept = (rows || []).find((r) => r.code && r.code === p.code), h = kept ? healthOf(kept) : null, s = h || healthScore(p);
-    if (s) return { kind: 'pack', score: s.score, low: s.score, high: s.score, of: 1, name: [p.brand, p.name].filter(Boolean).join(' '), code: p.code || '', detail: s };
-    return p.never || NEVER_NAME.test(line.toLowerCase()) ? { kind: 'never' } : { kind: 'none', why: 'no Nutri-Score on file for the pack you scanned' };
+    if (s) return { kind: 'pack', score: s.score, low: s.score, high: s.score, of: 1, name: [p.brand, p.name].filter(Boolean).join(' '), code: p.code || '', detail: s, read: itemRead(p) };
+    return p.never || NEVER_NAME.test(line.toLowerCase()) ? { kind: 'never' } : noGrade(list, true, 'no Nutri-Score on file for the pack you scanned');
   }
   if (NEVER_NAME.test(line.toLowerCase()) || (list.length && list.filter((p) => p.never).length * 2 > list.length)) return { kind: 'never' };
   if (!list.length) return { kind: 'none', why: 'no product with that name' };
   const got = list.map((p) => ({ p, s: healthScore(p) })).filter((x) => x.s).sort((a, b) => a.s.score - b.s.score);
-  if (!got.length) return { kind: 'none', why: 'no Nutri-Score on file for ' + (list.length === 1 ? 'the matching product' : 'any of ' + list.length + ' matching products') };
+  if (!got.length) return noGrade(list, false, 'no Nutri-Score on file for ' + (list.length === 1 ? 'the matching product' : 'any of ' + list.length + ' matching products'));
   const low = got[0].s.score, high = got[got.length - 1].s.score, mid = got[Math.floor((got.length - 1) / 2)];
   if (high - low > SPREAD) return { kind: 'mixed', low, high, of: got.length, why: got.length + ' matching products score from ' + low + ' to ' + high + ', too far apart to guess' };
-  return { kind: 'guess', score: mid.s.score, low, high, of: got.length, name: [mid.p.brand, mid.p.name].filter(Boolean).join(' '), code: mid.p.code || '', detail: { level: 'official', ...mid.s } };
+  return { kind: 'guess', score: mid.s.score, low, high, of: got.length, name: [mid.p.brand, mid.p.name].filter(Boolean).join(' '), code: mid.p.code || '', detail: { level: 'official', ...mid.s }, read: itemRead(mid.p) };
 }
 async function checkReceipt(env, lines, profile, cc) {
   const packs = (await env.DB.prepare("SELECT v FROM settings WHERE k LIKE 'pack:%'").all()).results.map((r) => { try { return JSON.parse(r.v); } catch (e) { return null; } }).filter(Boolean);
@@ -1086,21 +1109,32 @@ async function checkReceipt(env, lines, profile, cc) {
 // alcohol and supplements are never scored. The score reads the label data; it is not a verdict on the food or on the person,
 // so it never says healthy, unhealthy, safe or junk, and never counts calories. On unless the home turns it off (scoresOn).
 const scoresOn = (profile) => !profile || profile.scores !== false;
+// where each warning comes from, so anyone can open it and read it (checked 23 Dec 2026)
+const SRC = {
+  colour: 'https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf',
+  red3: 'https://content.govdelivery.com/accounts/USFDA/bulletins/3ccd978',
+  tio2: 'https://eur-lex.europa.eu/eli/reg/2022/63/oj/eng',
+  nitrite: 'https://publications.iarc.who.int/112',
+  bha: 'https://inchem.org/documents/iarc/vol40/butylatedhydroxyanisole.html',
+  bvo: 'https://www.fda.gov/food/food-additives-petitions/brominated-vegetable-oil-bvo',
+  bromate: 'https://mail.fssai.gov.in/upload/media/5a9e6ec79cd7eFSSAI_News_Potassium_FNB_21_02_2018.pdf',
+  aspartame: 'https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released',
+};
 const WATCH = {
-  e102: { name: 'Tartrazine', why: 'EU: must carry a warning about activity and attention in children', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
-  e104: { name: 'Quinoline yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /quinoline yellow/ },
-  e110: { name: 'Sunset yellow', why: 'EU: must carry a warning about activity and attention in children', rx: /sunset yellow|\byellow (?:no\.? ?|# ?)?6\b/ },
-  e122: { name: 'Carmoisine', why: 'EU: must carry a warning about activity and attention in children', rx: /carmoisine|azorubine/ },
-  e124: { name: 'Ponceau 4R', why: 'EU: must carry a warning about activity and attention in children', rx: /ponceau/ },
-  e129: { name: 'Allura red', why: 'EU: must carry a warning about activity and attention in children', rx: /allura red|\bred (?:no\.? ?|# ?)?40\b/ },
-  e127: { name: 'Erythrosine', why: 'FDA: no longer allowed in US food from 2027', rx: /erythrosine?|\bred (?:no\.? ?|# ?)?3\b/ },
-  e171: { name: 'Titanium dioxide', why: 'EU: no longer allowed in food since 2022', rx: /titanium dioxide/ },
-  e249: { name: 'Potassium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /potassium nitrite/ },
-  e250: { name: 'Sodium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', rx: /sodium nitrite/ },
-  e320: { name: 'BHA', why: 'IARC: possibly carcinogenic (group 2B)', rx: /\bbha\b|butylated hydroxyanisole/ },
-  e443: { name: 'Brominated vegetable oil', why: 'FDA: no longer allowed in US food since 2024', rx: /brominated vegetable oil|\bbvo\b/ },
-  e924: { name: 'Potassium bromate', why: 'EU, UK and FSSAI: not allowed in food', rx: /potassium bromate/ },
-  e951: { name: 'Aspartame', why: 'IARC: possibly carcinogenic (group 2B, 2023)', rx: /aspartame/ },
+  e102: { name: 'Tartrazine', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
+  e104: { name: 'Quinoline yellow', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /quinoline yellow/ },
+  e110: { name: 'Sunset yellow', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /sunset yellow|\byellow (?:no\.? ?|# ?)?6\b/ },
+  e122: { name: 'Carmoisine', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /carmoisine|azorubine/ },
+  e124: { name: 'Ponceau 4R', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /ponceau/ },
+  e129: { name: 'Allura red', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /allura red|\bred (?:no\.? ?|# ?)?40\b/ },
+  e127: { name: 'Erythrosine', why: 'FDA: no longer allowed in US food from 2027', src: 'red3', rx: /erythrosine?|\bred (?:no\.? ?|# ?)?3\b/ },
+  e171: { name: 'Titanium dioxide', why: 'EU: no longer allowed in food since 2022', src: 'tio2', rx: /titanium dioxide/ },
+  e249: { name: 'Potassium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', src: 'nitrite', rx: /potassium nitrite/ },
+  e250: { name: 'Sodium nitrite', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', src: 'nitrite', rx: /sodium nitrite/ },
+  e320: { name: 'BHA', why: 'IARC: possibly carcinogenic (group 2B)', src: 'bha', rx: /\bbha\b|butylated hydroxyanisole/ },
+  e443: { name: 'Brominated vegetable oil', why: 'FDA: no longer allowed in US food since 2024', src: 'bvo', rx: /brominated vegetable oil|\bbvo\b/ },
+  e924: { name: 'Potassium bromate', why: 'EU, UK and FSSAI: not allowed in food', src: 'bromate', rx: /potassium bromate/ },
+  e951: { name: 'Aspartame', why: 'IARC: possibly carcinogenic (group 2B, 2023). WHO and FAO food additive experts kept the daily limit unchanged', src: 'aspartame', rx: /aspartame/ },
 };
 const NUTRI_PTS = { a: 60, b: 45, c: 30, d: 15, e: 0 };
 const NOVA_PTS = { 1: 30, 2: 20, 3: 15, 4: 0 };

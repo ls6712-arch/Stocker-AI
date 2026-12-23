@@ -973,3 +973,10 @@ After a receipt or order, `/api/receipt/ingredients` returns `health` with each 
 - Scores off in the profile: no receipt score. The score is not stored; it goes when the receipt card is closed.
 
 Checks: `evals/receipt-score.mjs` (in `npm test`) and `evals/receipt-score-audit.cjs` (a browser walk). **Not measured:** how many real receipt lines find the right product. The 25 points and the half are choices to set from real receipts.
+
+## Every item on a receipt (23 Dec 2026)
+Under the receipt score, "Every item" lists each line with its own score, or why it has none, lowest first. An item opens to what it
+is made of, its NOVA group and processing markers, every additive by name (with who warned or banned it and a link, for those in
+WATCH), and figures per 100 g. All from the product database and code; the model writes nothing. A name match is shown as a guess.
+With no Nutri-Score there is no number; an Ingredient watch band is shown when every matching product reads the same.
+Sources are in SRC (src/index.js); a WATCH entry without one fails `evals/receipt-score.mjs`.

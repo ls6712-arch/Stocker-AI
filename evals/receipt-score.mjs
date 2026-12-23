@@ -43,6 +43,19 @@ ok('scores turned off: no health read at all, the labels are still checked', r.i
 down = true; r = await run(['acme never seen']); down = false;
 ok('database not reached is "not looked up", never "no match"', !r.items.length && r.later.length === 1, r);
 
+// each item on its own: what it is made of, processing, additives with their source, and figures
+shelf = { 'acme corn chip': [P('Corn Chips', 'd', 4, { ingredients_text: 'corn, sunflower oil, maltodextrin, aspartame', nutriments: { sugars_100g: 3, salt_100g: 1.2 } })],
+  'acme red snack': [P('Red Snack', 'unknown', 0, { ingredients_text: 'sugar, colour (e129), flavouring' })],
+  'acme two snack': [P('Two Snack', 'unknown', 0, { ingredients_text: 'sugar, colour (e129), flavouring, emulsifier' }), P('Two Snack Plain', 'unknown', 0, { ingredients_text: 'oats, salt' })] };
+r = await run(['acme corn chips', 'acme red snack', 'acme two snack']);
+let rd = h('acme corn chips').read;
+ok('made of, processing markers and figures come from the scored product', rd && /maltodextrin/.test(rd.made) && rd.nova === 4 && rd.markers.some((m) => m.name === 'Sweetener') && rd.per100.sugar === 3 && rd.per100.salt === 1.2, rd);
+ok('a warning named only in words is listed, with who gave it and a link', rd.adds.some((a) => a.name === 'Aspartame' && /IARC/.test(a.why) && /^https:\/\/www\.who\.int\//.test(a.src)), rd.adds);
+ok('no Nutri-Score: no number, but the list is read', h('acme red snack').score === undefined && /processing markers/.test(h('acme red snack').band) && h('acme red snack').read.adds.some((a) => /Allura red/i.test(a.name) && a.src), h('acme red snack'));
+ok('matches that read differently give no band', h('acme two snack').band === '', h('acme two snack'));
+{ const src = fs.readFileSync(path.join(ROOT, 'src/index.js'), 'utf8'), w = src.slice(src.indexOf('const WATCH = {'), src.indexOf('\n};', src.indexOf('const WATCH = {'))), keys = [...w.matchAll(/src: '(\w+)'/g)].map((m) => m[1]), list = src.slice(src.indexOf('const SRC = {'), src.indexOf('const WATCH = {'));
+  ok('every warning has a source', keys.length === (w.match(/why: /g) || []).length && keys.every((k) => new RegExp('\\n  ' + k + ": 'https://").test(list)), keys); }
+
 // adding up
 const it = (kind, score, low = score, high = score) => ({ line: 'x', health: { kind, score, low, high } }), none = { line: 'y', health: { kind: 'none', why: '' } }, never = { line: 'z', health: { kind: 'never' } };
 const add = (items, more = {}) => receiptScore({ items, later: [], fresh: [], other: [], ...more });
