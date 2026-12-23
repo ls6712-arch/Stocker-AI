@@ -2043,8 +2043,7 @@ async function chatAnswer(env, text, history, rows, today, profile, missed, mode
   text = unhail(scrub(text), profile && profile.buddy);
   const extras = env.DB ? (await env.DB.prepare('SELECT text FROM extras ORDER BY added LIMIT 60').all()).results.map((x) => x.text) : [];
   const shopping = rows.filter((r) => r.qty <= 0 || r.low).map((r) => r.name + (r.qty <= 0 ? ' (out)' : ' (running low)')).concat(extras);
-  const soon = rows.filter((r) => r.qty > 0 && !r.frozen && r.expiry && !unfit(r.name, profile).startsWith('NOT'))
-    .sort((a, b) => (a.expiry < b.expiry ? -1 : a.expiry > b.expiry ? 1 : (PERISH[a.category] ?? 3) - (PERISH[b.category] ?? 3)));
+  const soon = useFirst(rows, profile, today);
   const first = soon.slice(0, 3).map((r) => r.name + ' (' + niceDate(r.expiry, today) + (r.expiry_est ? ', my estimate' : ', printed date') + ')');
   const tied = soon.filter((r) => soon[0] && r.expiry <= addDays(soon[0].expiry, 1)).length;
   if (PROBE.test(text) || route(text) === 'refuse') return 'That is not something I can share or change. I can tell you what is at home, what needs using up, or what is on your list.';
@@ -2052,7 +2051,7 @@ async function chatAnswer(env, text, history, rows, today, profile, missed, mode
   // Only what this question needs is written out in full: the things it names, the room it names, and the most urgent.
   // Everything else is listed by name only, so "is X tracked?" is still answered right, at a fraction of the tokens.
   const full = answerRows(text, history, rows, profile, today), others = rows.filter((r) => !full.includes(r));
-  const stock = full.map((r) => r.name + ': ' + (r.qty <= 0 ? 'none left' : qtyOf(r.qty, r.unit)) + (r.low ? ', running low' : '') + pace(r) + (r.frozen ? ', frozen' : r.expiry && r.qty > 0 ? ', best before ' + niceDate(r.expiry, today) + (r.expiry_est ? ' (my estimate)' : ' (printed date)') : '') + (r.area ? ' [' + r.area + ']' : '') + ((r.area || 'Kitchen') === 'Kitchen' && unfit(r.name, profile) ? ' (' + unfit(r.name, profile) + ')' : '')).join('\n');
+  const stock = full.map((r) => r.name + ': ' + (r.qty <= 0 ? 'none left' : qtyOf(r.qty, r.unit)) + (r.low ? ', running low' : '') + pace(r) + (r.frozen ? ', frozen' : r.expiry && r.qty > 0 ? ', best before ' + niceDate(r.expiry, today) + (r.expiry_est ? ' (my estimate)' : ' (printed date)') : '') + (r.area ? ' [' + r.area + ']' : '') + ((r.area || 'Kitchen') === 'Kitchen' && unfitRow(r, profile) ? ' (' + unfitRow(r, profile) + ')' : '')).join('\n');
   const sys =
     'You are ' + ((profile && profile.buddy) || 'Tote') + ', the helper character in the Stocker app, an AI assistant that keeps track of what a household has at home. Today is ' + today + '.\n' + VOICE + '\n' + LIMITS + '\n' + describe(profile) +
     'Answer in at most three short sentences, in plain text with no lists or markdown, using only the inventory below. ' +
@@ -2722,13 +2721,43 @@ function codeWarn(name, p) {
 // One rule for "does this clash with someone at home?", from the name alone: the plain allergen words, the world grocery
 // glossary, and the diets the home follows. Flags on items, warnings in replies and "can Leo have this?" all use it, and it is
 // worked out when asked, so it always follows the profile as it is now. It can only ever say "check the label", never "safe".
-const NOT_FOOD = /diaper|napp(y|ies)|wipes?\b|soap|detergent|shampoo|conditioner|toothpaste|toothbrush|paper|\bbags?\b|litter|cleaner|sponges?\b|batter(y|ies)|lotion|sunscreen|bandage|medicine|tablets?\b|thermometer|candles?\b|roller|napkin|tissue|\bpods\b|\bwash\b|antiseptic|reliever|antacid|bleach|deodorant|razors?\b|floss|\bfoil\b|cling film|bulbs?\b|\b(?:hand|face|eye|shaving|foot|body|sun|diaper|nappy|rash) (?:cream|lotion|butter)/i;
+const NOT_FOOD = /\b(?:pizza|pancake|waffle|brownie|muffin|donut|cake|cookie|bread|tortilla|cupcake|pie|egg) (?:cutters?|pans?|stones?|irons?|makers?|tins?|liners?|press|racks?|timers?|knife|knives|box|slicers?)\b|diaper|napp(y|ies)|wipes?\b|soap|detergent|shampoo|conditioner|toothpaste|toothbrush|paper|\bbags?\b|litter|cleaner|sponges?\b|batter(y|ies)|lotion|sunscreen|bandage|medicine|tablets?\b|thermometer|candles?\b|roller|napkin|tissue|\bpods\b|\bwash\b|antiseptic|reliever|antacid|bleach|deodorant|razors?\b|floss|\bfoil\b|cling film|bulbs?\b|\b(?:hand|face|eye|shaving|foot|body|sun|diaper|nappy|rash) (?:cream|lotion|butter)/i;
 const NOT_DAIRY = /butternut|butter ?beans?|buttercup|butterfly|cream of tartar|cream soda|creamed corn|cream crackers?/i;
 const FREE_OF = [[/\b(?:amino[- ]acid|elemental)\b|neocate|elecare|puramino|\bsoy\b.*\bformula\b/, ['Milk']], [/\b(?:tree )?nuts?[- ]free\b|\bno nuts\b/, ['Peanuts', 'Tree nuts']], [/\bpeanut[- ]free\b/, ['Peanuts']], [/\b(?:gluten|wheat)[- ]free\b/, ['Wheat']], [/\b(?:dairy|milk|lactose)[- ]free\b|\bvegan\b/, ['Milk']], [/\begg[- ]?(?:free|less)\b|\bvegan\b/, ['Eggs']], [/\bsoy[- ]free\b/, ['Soy']], [/\bsesame[- ]free\b/, ['Sesame']], [/\bcoconut[- ]free\b/, ['Coconut']], [/\blupin[- ]free\b/, ['Lupin']]];
 const ALLERGEN_WORD = { Peanuts: 'peanut', 'Tree nuts': 'tree nut', Milk: 'milk', Eggs: 'egg', Wheat: 'wheat', Soy: 'soy', Fish: 'fish', Shellfish: 'shellfish', Sesame: 'sesame', Mustard: 'mustard', Celery: 'celery', Corn: 'corn', Sulphites: 'sulphite', Lupin: 'lupin', Molluscs: 'mollusc', Buckwheat: 'buckwheat', Kiwi: 'kiwi', Banana: 'banana', Peach: 'peach', Coconut: 'coconut' };
 // Ordinary soy sauce is brewed with wheat. Broth, stock and oats often carry gluten: said as "may", and only for celiac.
 const SOY_SAUCE = /\bsoy[a]?[ -]?sauce\b/;
 const MAY_GLUTEN = /\b(?:broth|bouillon|(?:chicken|beef|veg|vegetable|bone|fish) stock|oats?|oatmeal)\b/;
+// Everyday foods and brands whose name does not say what is in them: "Reese's" is peanut and milk, a frozen pizza is wheat and
+// milk. Names only (never run on an ingredient list, where the label itself speaks). "usually" where nearly every kind has it,
+// "may" where many do and many do not. Nothing here can clear a food; it only adds a "check the label".
+const USUALLY = {
+  Wheat: /strudels?\b|ritz bits|triscuits?|beef wellington|chicken (?:tenders|strips|fingers)|mozzarella sticks|fig newtons?|hamburger helper|tuna helper|bisquick|hawaiian rolls|dinner rolls|crescent rolls|\bpizzas?\b|calzone|nuggets?\b|fish (?:sticks|fingers)|corn ?dogs?\b|waffles?\b|pancakes?\b|lasagn[ae]|ravioli|tortellini|gnocchi|\bmac (?:and|n|&) cheese|raisin bran|\bdo(?:ugh)?nuts?\b|brownies?\b|pop[- ]?tarts?|\boreos?\b|burritos?\b|stuffing\b|breaded|croutons?|egg rolls?|teriyaki|sourdough|baguettes?|ciabatta|focaccia|linguine|penne|fettuccine|rigatoni|fusilli|farfalle|rotini|pot ?stickers?|\btoast\b|hot pockets?|uncrustables?|cheez[- ]?its?|goldfish|kit ?kats?|challah|brioche|tiramisu|quiche|empanadas?|cinnamon rolls?|\bpita\b|danish pastr|scones?\b|crumpets?|nutter butter/,
+  Milk: /velveeta|cool whip|lunchables|nesquik|ovaltine|bisquick|toblerone|mr\.? goodbar|baby ruth|key lime pie|\bpizzas?\b|calzone|lasagn[ae]|alfredo|quesadillas?|hot cocoa|cheetos|cheez[- ]?its?|goldfish|tiramisu|tzatziki|kit ?kats?|reese'?s?\b|\bm ?(?:&|and|n)? ?ms\b|snickers|butterfinger|twix|milky way|hershey'?s?|babybel|go-?gurt|kraft singles|french toast|quiche|\bdo(?:ugh)?nuts?\b|hot pockets?|brioche|raita|nutella|ferrero|almond joy|\bbrie\b|\bfeta\b|gouda|provolone|\bskyr\b/,
+  Eggs: /lemon curd|key lime pie|macarons?\b|hawaiian rolls|potato salad|coleslaw|egg bites|waffles?\b|brownies?\b|\bdo(?:ugh)?nuts?\b|tartare? sauce|quiche|french toast|tiramisu|muffins?\b(?<!english muffins?)|frittata|omelett?es?|challah|snickers|hollandaise|souffl[eé]/,
+  Peanuts: /baby ruth|goobers|fluffernutter|\bpb2\b|take ?5 bars?|mr\.? goodbar|reese'?s?\b|snickers|trail mix|uncrustables?|pad thai|pay ?day\b|butterfinger|nutter butter|mixed nuts|cracker jacks?|bamba\b/,
+  'Tree nuts': /turtles\b|frangipane|toblerone|macarons?\b|trail mix|ferrero|kind bars?|lara ?bars?|almond joy|baklava|nut mix/,
+  Soy: /impossible (?:burger|meat|sausage)|teriyaki|hoisin|ponzu|tamari/, Fish: /\bsushi\b|\blox\b|caviar/, Shellfish: /paella|bouillabaisse|jambalaya/, Sesame: /everything bagels?|\bhalva\b/,
+};
+const OFTEN = {
+  Wheat: /\bcereals?\b|granola|tortillas?\b|\bwraps?\b|spring rolls?|veggie burgers?|meatballs?|falafel|\bgravy\b|enchiladas?|quesadillas?|taquitos?|energy bars?|protein bars?|frozen (?:meals?|dinners?)|canned soup|licorice/,
+  Milk: /pancakes?\b|waffles?\b|mashed potato(?:es)?|doritos|ravioli|tortellini|brownies?\b|muffins?\b(?<!english muffins?)|cookies?\b|(?<!(?:rice|fish|crab|oat) )\bcakes?\b|granola bars?|protein (?:bars?|powder|shakes?)|frozen (?:meals?|dinners?)|\boreos?\b|croissants?|scones?\b|pesto/,
+  Eggs: /pancakes?\b|(?<!(?:rice|fish|crab|oat) )\bcakes?\b|cookies?\b|meatballs?|ranch|caesar|fresh pasta|ice cream|croissants?|veggie burgers?/,
+  Peanuts: /granola|\bm ?(?:&|and|n)? ?ms\b|energy bars?|protein bars?|cookies?\b|\bmole\b|kung pao/,
+  'Tree nuts': /granola|energy bars?|protein bars?|cookies?\b|brownies?\b|muesli|\bkorma\b/,
+  Soy: /veggie burgers?|protein (?:bars?|powder|shakes?)|chili crisp|ramen/, Fish: /kimchi|caesar/, Shellfish: /gumbo|kimchi/, Sesame: /falafel|burger buns?|hamburger buns?|breadsticks?/,
+};
+// made from something other than wheat, by its name: a corn tortilla, a cauliflower pizza. Then it is only worth a look.
+const OTHER_GRAIN = /\b(?:cauliflower|chickpea|lentil|rice|corn|zucchini|almond flour|cassava|quinoa|egg white|black bean|hearts? of palm)\b(?! dogs?)/;
+const CORN_PLAIN = /\b(?:corn|rice|cassava|almond flour|grain[- ]free) (?:tortillas?|wraps?|cereals?)\b|tortillas? de ma[ií]z/;
+// the tool, the topping or the wrapping, not the food: a pizza cutter, pizza sauce, pancake syrup, plastic wrap, goldfish food
+const NOT_THE_FOOD = /\b(?:pizza|pancakes?|waffles?|brownies?|muffins?|do(?:ugh)?nuts?|cakes?|cookies?|toast|tortillas?|gravy|burritos?|ravioli|lasagn[ae]|cereal|meatballs?|cupcakes?) (?:cutters?|pans?|stones?|irons?|makers?|tins?|liners?|boats?|presses?|press|warmers?|sheets?|scoops?|syrup|sauce|seasoning|bowls?|toppings?|containers?|racks?)\b|\b(?:plastic|cling|gift|bubble|saran|food|press'?n seal|foil|bees ?wax|lettuce) wraps?\b|\b(?:gold)?fish (?:food|flakes|tank)\b/g;
+function insideOf(a, low) {
+  const t = low.replace(/’/g, "'").replace(NOT_THE_FOOD, ' ');
+  if (a === 'Wheat' && CORN_PLAIN.test(t)) return '';
+  if (USUALLY[a] && USUALLY[a].test(t)) return a === 'Wheat' && OTHER_GRAIN.test(t) ? 'may' : 'usually';
+  return OFTEN[a] && OFTEN[a].test(t) ? 'may' : '';
+}
 const hasBaby = (p) => !!p && p.members.some((m) => m.kind === 'baby');
 function clashOf(name, p, area) {
   if (!restricted(p) || (area && area !== 'Kitchen' && area !== 'Kids')) return null;
@@ -2756,6 +2785,7 @@ function clashOf(name, p, area) {
   }
   const wheat = people.find((w) => w.allergies.includes('Wheat') || (w.rules && w.rules.includes('Celiac')));
   if (wheat && !free.has('Wheat') && SOY_SAUCE.test(low)) return { kind: 'allergy', what: 'wheat', word: '', who: wheat.name };
+  for (const w of people) for (const a of w.allergies.concat(w.rules && w.rules.includes('Celiac') ? ['Wheat'] : [])) if (!free.has(a) && insideOf(a, low) === 'usually') return { kind: 'allergy', what: a.toLowerCase(), word: '', who: w.name };
   const baby = p.members.find((m) => m.kind === 'baby');
   if (baby && /\bhoney\b/.test(low)) return { kind: 'baby', what: 'honey', word: 'honey', who: baby.name };
   // things whose name does not say it: fish sauce in kimchi, peanuts in satay, from the glossary
@@ -2765,11 +2795,13 @@ function clashOf(name, p, area) {
     const owner = people.find((w) => w.allergies.some((a) => a.toLowerCase() === known.allergy) || (known.allergy === 'wheat' && w.rules && w.rules.includes('Celiac')));
     return { kind: 'allergy', what: known.allergy, word: '', who: owner ? owner.name : '' };
   }
+  // said before a diet: "may contain peanuts" matters more than "not vegan"
+  for (const w of people) for (const a of w.allergies) if (!free.has(a) && insideOf(a, low) === 'may') return { kind: 'maybe', what: a.toLowerCase(), word: '', who: w.name };
   const home = dietClash(n, p.diet) || itemClash(n, null, p.diet).diet;
   if (home) return { kind: 'diet', what: home, word: '', who: '' };
   for (const m of p.members) { const c = dietClash(n, m.diet) || itemClash(n, null, m.diet).diet; if (c) return { kind: 'diet', what: c, word: '', who: m.name }; }
   const celiac = people.find((w) => w.rules && w.rules.includes('Celiac'));
-  if (celiac && !free.has('Wheat') && MAY_GLUTEN.test(low)) return { kind: 'maybe', what: 'gluten', word: '', who: celiac.name };
+  if (celiac && !free.has('Wheat') && (MAY_GLUTEN.test(low) || insideOf('Wheat', low))) return { kind: 'maybe', what: 'gluten', word: '', who: celiac.name };
   return null;
 }
 const clashWarn = (c) => (!c ? '' : c.kind === 'baby' ? 'has honey, not for ' + c.who + ' under 1' : c.kind === 'maybe' ? 'may contain ' + c.what + (c.who ? ', check for ' + c.who : '') : (c.kind === 'allergy' ? 'usually contains ' + c.what : 'usually ' + c.what) + (c.who ? ', not for ' + c.who : ''));
@@ -2778,7 +2810,8 @@ const homeWarn = (name, p, area) => clashWarn(clashOf(name, p, area));
 function clashLine(name, c) {
   const it = capFirst(lname(String(name).replace(/ \u00d7\d+$/, '')));
   if (c.kind === 'baby') return it + ' has honey, and honey is not for babies under 1.';
-  if (c.kind === 'maybe') return it + ' may contain gluten, and ' + (c.who || 'your home') + ' is marked celiac. Check the label.';
+  if (c.kind === 'maybe') return it + ' may contain ' + c.what + ', and ' + (c.who || 'your home') + ' is marked ' + (c.what === 'gluten' ? 'celiac' : 'no ' + c.what) + '. Check the label.';
+  if (c.label) return it + (c.may ? ' may contain ' : plural(it) ? ' list ' : ' lists ') + c.what + (c.may ? ', going by the label' : ' on the label') + ', and ' + (c.who || 'your home') + ' is marked ' + (c.what === 'gluten' ? 'celiac' : 'no ' + c.what) + '. Check the label.';
   if (c.kind === 'allergy') return it + (c.word ? ' has ' + c.word + ' in the name' : ' usually contains ' + c.what) + ', and ' + (c.who || 'your home') + ' is marked no ' + c.what + '. Check the label.';
   return it + (/^not /.test(c.what) ? ' is usually ' : ' usually ') + c.what + (c.who ? ', so it is not for ' + c.who : '') + '. Check the label.';
 }
@@ -2802,7 +2835,30 @@ function warnStillFits(w, p) {
   }
   return terms.some((t) => t.length > 2 && low.includes(t));
 }
-const liveWarn = (it, p) => homeWarn(it.name, p, it.area) || (warnStillFits(it.warn, p) ? it.warn : '');
+// What a scanned label said about an allergy at home, kept on the item as its warning: "contains peanuts, for Leo". The name
+// may show nothing ("Granola Bars"), so every suggestion reads this too, not only the flag on the item.
+function labelClash(warn, p) {
+  if (!warn || !restricted(p)) return null;
+  const low = String(warn).toLowerCase(), said = low.match(/\b(?:usually contains?|contains?|may contain)\b[^]*/);
+  if (!said) return null;
+  for (const w of [{ name: '', allergies: p.allergies, rules: p.rules }].concat(p.members)) {
+    for (const a of w.allergies) {
+      const term = ALLERGEN_WORD[a] || allergyKey(a);
+      if (term.length >= 3 && new RegExp('\\b' + reEsc(term)).test(said[0])) return { kind: 'allergy', what: a.toLowerCase(), word: '', who: w.name, label: true, may: !new RegExp('(?<!may )\\bcontains?\\b[^,]*\\b' + reEsc(term)).test(low) };
+    }
+    if (w.rules && w.rules.includes('Celiac') && /gluten|wheat/.test(said[0])) return { kind: 'allergy', what: 'gluten', word: '', who: w.name, label: true, may: !/(?<!may )\bcontains?\b[^,]*(?:gluten|wheat)/.test(low) };
+  }
+  return null;
+}
+// The one question every suggestion asks about a thing at home: by its name or its scanned label, does it clash with an allergy here?
+function rowClash(r, p) {
+  const c = clashOf(r.name, p, r.area);
+  return c && c.kind === 'allergy' ? c : labelClash(r.warn, p) || c;
+}
+// never suggested: an allergy of anyone at home, or a diet the whole home keeps
+const keepOff = (r, p) => { const c = rowClash(r, p); return c && (c.kind === 'allergy' || (c.kind === 'diet' && !c.who)) ? c : null; };
+const unfitRow = (r, p) => { const u = unfit(r.name, p); if (u.startsWith('NOT')) return u; const c = keepOff(r, p); return c ? 'NOT SUITABLE, allergy at home: ' + c.what + '. Never suggest eating it' : u; };
+const liveWarn = (it, p) => { const c = clashOf(it.name, p, it.area), kept = warnStillFits(it.warn, p) ? it.warn : ''; return c && !(kept && c.kind === 'maybe') ? clashWarn(c) : kept; };
 // Whatever the model wrote, an answer never offers a food that clashes with an allergy at home. A sentence that offers one
 // (something tracked, or anything with the allergen in its name) is taken out, and code says what was left out and why.
 // A plain fact ("whole milk is best before Friday") and the model's own warning are left alone. Rule, not judgement.
@@ -2816,7 +2872,7 @@ function noClashOffer(out, rows, profile, said) {
   out = String(out || '');
   if (out && restricted(profile)) {
     const foodAsk = FOOD_ASK.test(String(said || ''));
-    const food = (rows || []).filter((r) => !r.area || r.area === 'Kitchen' || r.area === 'Kids').map((r) => ({ r, words: normKey(r.name).split(' ').filter(Boolean), c: clashOf(r.name, profile, 'Kitchen') })).filter((x) => x.words.length && x.c && x.c.kind === 'allergy');
+    const food = (rows || []).filter((r) => !r.area || r.area === 'Kitchen' || r.area === 'Kids').map((r) => ({ r, words: normKey(r.name).split(' ').filter(Boolean), c: rowClash({ ...r, area: 'Kitchen' }, profile) })).filter((x) => x.words.length && x.c && x.c.kind === 'allergy');
     // what in this piece of text clashes: something tracked that is named in full, or any food with the allergen in its name
     const find = (text) => {
       const W = new Set(normKey(text).split(' ')), low = text.toLowerCase(), hit = food.filter((x) => x.words.every((w) => W.has(w)))[0];
@@ -2881,7 +2937,7 @@ function allergyAnswer(t, rows, profile) {
       if (fits.length === 1) row = fits[0];
     }
   }
-  const c = (row && clashOf(row.name, scope, 'Kitchen')) || clashOf(said, scope, 'Kitchen');
+  const c = (row && rowClash({ ...row, area: 'Kitchen' }, scope)) || clashOf(said, scope, 'Kitchen');
   // "a peanut butter sandwich and some guacamole": every food asked about is checked, not only the first
   const more = [];
   for (const part of said.split(/,|\band\b|\bwith\b|\bplus\b|\//)) {
@@ -2889,10 +2945,10 @@ function allergyAnswer(t, rows, profile) {
     if (c2 && c2.kind === 'allergy' && (!c || c2.what !== c.what) && !more.some((x) => x.what === c2.what)) more.push({ ...c2, thing: (part.match(/[a-z][a-z ]*/) || [''])[0].replace(/^(?:can|could|should|i|we|pack|put|give|have|eat|a|an|some|the|in|his|her|lunchbox|tomorrow|today|[a-z]+'s)\s+/g, '').replace(/\s+(?:in|for|to|at)\b.*$/, '').trim() });
   }
   if (c && c.kind === 'baby') return 'No. Honey is not for babies under 1. Check the label on anything that lists it.';
-  if (c && c.kind === 'maybe') return 'I cannot say yes. ' + capFirst(row ? lname(row.name) : 'that') + ' may contain gluten, and ' + (c.who || 'your home') + ' is marked celiac. Check the label for a gluten free mark.';
+  if (c && c.kind === 'maybe') return 'I cannot say yes. ' + capFirst(row ? lname(row.name) : 'that') + ' may contain ' + c.what + ', and ' + (c.who || 'your home') + (c.what === 'gluten' ? ' is marked celiac. Check the label for a gluten free mark.' : ' is marked no ' + c.what + '. Check the label.');
   if (c && c.kind === 'allergy') {
     const thing = row ? lname(row.name) : 'that';
-    const why = (x, t, also) => (x.who || (also ? 'your home' : 'Your home')) + (x.what === 'wheat' && !allAllergens(profile).includes('Wheat') ? ' is marked celiac' : ' is marked no ' + x.what) + ', and ' + t + (x.word && allergyKey(x.word).startsWith(allergyKey(x.what).slice(0, 4)) ? ' has ' + x.word + ' in the name' : ' usually contains ' + x.what) + '.';
+    const why = (x, t, also) => (x.who || (also ? 'your home' : 'Your home')) + ((x.what === 'wheat' || x.what === 'gluten') && !allAllergens(profile).includes('Wheat') ? ' is marked celiac' : ' is marked no ' + x.what) + ', and ' + t + (x.word && allergyKey(x.word).startsWith(allergyKey(x.what).slice(0, 4)) ? ' has ' + x.word + ' in the name' : x.label ? (x.may ? ' may contain ' + x.what + ', going by the label' : (plural(t) ? ' list ' : ' lists ') + x.what + ' on the label') : ' usually contains ' + x.what) + '.';
     return (c.who && !named.length ? 'Not for ' + c.who + '. ' : 'No. ') + why(c, thing).slice(0, -1) + '. ' + more.map((x) => 'Also, ' + why(x, x.thing || 'the ' + (x.word || 'other one'), true)).join(' ') + (more.length ? ' ' : '') + 'Check the label to be sure.';
   }
   if (!row) return '';
@@ -3027,6 +3083,17 @@ async function quickParse(env, raw, rows, profile, history, ai) {
     if (m2) { VERB_RE.lastIndex = 0; const h = [...m2[1].matchAll(VERB_RE)].pop(); VERB_RE.lastIndex = 0;
       const cut = h ? h.index + h[0].length : -1, thing = h ? m2[1].slice(cut).trim().replace(/^(?:some|more|the|some more)\s+/, '') : '';
       if (thing && !/,|\band\b|\d/.test(thing)) t = m2[1].slice(0, cut) + ' ' + m2[2].replace(/ of (?:them|those)$/, '').replace(/^a couple$/, '2') + (/ of \d+$/.test(m2[2]) || / of (?:them|those)$/.test(m2[2]) ? ' ' : ' of ') + thing; } }
+  // "actually I bought two", right after "I bought a carton of milk": the rest of them is added, in the amount one of them was
+  { const more = t.match(/^(?:no,?\s+|oh,?\s+|sorry,?\s+)?(?:actually,?\s+)?(?:(?:we|i) (?:bought|got|picked up)|make (?:that|it)|it was) (\d{1,2}|two|three|four|five|six)(?: of (?:them|those))?$/);
+    const h = history && history.length > 1 ? history.slice(-2) : [], n = more ? NUMS[more[1]] || Number(more[1]) : 0;
+    if (more && n >= 2 && n <= 12 && h.length === 2 && h[0].role === 'user' && /^(?:actually|no|oh|sorry|make)\b/.test(t)) {
+      const was = String(h[1].content || '').match(/^I added (\d+(?:\.\d+)?) (?:(kg|g|lb|oz|L|ml|pack) )?([^.,]+)\. Tap Undo/), first = String(h[0].content || '').toLowerCase();
+      // only when they had said one of it, and that one thing was all that changed
+      if (was && !/ and /.test(was[3]) && !/\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|dozen|couple|some|few)\b/.test(first)) {
+        const r = findRow(was[3], rows), one = Number(was[1]);
+        if (r && r !== 'many') return mkActions([{ action: 'add', name: r.name, quantity: Math.round(one * (n - 1) * 100) / 100, unit: was[2] || 'pcs', area: r.area, category: r.category, fact: stapleFor(r.name) }], profile);
+      }
+    } }
   // "actually there are 10 bananas": said with a number, it is simply how things are
   t = t.replace(/^actually,?\s+(?=(?:we|i|there)\b.*(?:\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b))/, '');
   // "don't forget cilantro", "remember to get stamps": something to buy
@@ -3188,8 +3255,13 @@ function askedAbout(t) {
   return null;
 }
 function useFirst(rows, profile, today) {
-  return rows.filter((r) => r.qty > 0 && !r.frozen && r.expiry && !unfit(r.name, profile).startsWith('NOT'))
+  return rows.filter((r) => r.qty > 0 && !r.frozen && r.expiry && !unfitRow(r, profile).startsWith('NOT'))
     .sort((a, b) => (a.expiry < b.expiry ? -1 : a.expiry > b.expiry ? 1 : (PERISH[a.category] ?? 3) - (PERISH[b.category] ?? 3)));
+}
+// what was kept out of "use first" for an allergy, when its date is close enough that it would have been named: said, never skipped in silence
+function leftOut(rows, profile, today, until) {
+  return rows.map((r) => ({ r, c: r.qty > 0 && !r.frozen && r.expiry && r.expiry <= until ? keepOff(r, profile) : null })).filter((x) => x.c && x.c.kind === 'allergy')
+    .sort((a, b) => (a.r.expiry < b.r.expiry ? -1 : 1)).slice(0, 2);
 }
 const dateOf = (r, today) => niceDate(r.expiry, today) + (r.expiry_est ? ', my estimate' : '');
 const SPOIL = /\b(past (?:the|its|their) (?:date|best)|out of date|expired?|still (?:good|ok|okay|fine|safe)|gone (?:off|bad)|go(?:ne|es)? off|sat out|left out|out all (?:night|day)|been out|smells?|mou?ldy?|spoiled|slimy)\b/i;
@@ -3244,11 +3316,11 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
   if (/^(?:what can you do|what do you do|how (?:do|does) (?:this|you|tote|it) work|help)\b/.test(bare)) return 'Tell me what you bought, used or ran out of, or snap a receipt, and I keep track. Ask what is at home, what to use first, or what is on your list.';
   // greetings, thanks and goodbyes
   if (CHAT.test(t) && !ASK.test(t)) {
-    if (/^(that'?s (all|everything|it)|nothing else|all done|done)\b/.test(bare)) { const s = useFirst(rows, profile, today)[0]; return 'All set.' + (s && s.expiry <= addDays(today, 2) ? ' If you want an idea for tomorrow, ' + lname(s.name) + ' wants using first.' : ''); }
+    if (/^(that'?s (all|everything|it)|nothing else|all done|done)\b/.test(bare)) { const s = useFirst(rows, profile, today)[0]; return 'All set.' + (s && s.expiry <= addDays(today, 2) ? ' If you want an idea for tomorrow, ' + lname(s.name) + ' ' + (plural(s.name) ? 'want' : 'wants') + ' using first.' : ''); }
     if (/^(never ?mind|nvm|all good|no worries|figured it out|got it|ok|okay|cool)\b/.test(bare)) return 'No problem.';
     if (/^(thanks?|thank (you|u)|ty|thx|cheers|you'?re|you are|ur|love|wow|aw|nice|great|perfect|yay)/.test(bare)) return 'Happy to help.';
     const s = useFirst(rows, profile, today)[0];
-    return 'Hello.' + (s && s.expiry <= today ? ' ' + capFirst(lname(s.name)) + ' wants using today.' : '') + ' Tell me what you bought or used, or ask what is at home.';
+    return 'Hello.' + (s && s.expiry <= today ? ' ' + capFirst(lname(s.name)) + (plural(s.name) ? ' want' : ' wants') + ' using today.' : '') + ' Tell me what you bought or used, or ask what is at home.';
   }
   // "are we out of butter?": yes or no, with what is there
   { const o = bare.match(/^(?:are|were) (?:we|you) (?:all |nearly |almost |running )?(?:out of|low on|short on) (?:the |any )?(.+)$/), r = o ? findRow(o[1], rows) : null;
@@ -3268,9 +3340,11 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
   }
   if (/\b(use (?:up )?first|use soon|going (?:off|bad)|go(?:es)? off|expir\w*|about to go|needs? using|need to use|what should (?:i|we) use|best before soon)\b/.test(bare)) {
     const s = useFirst(rows, profile, today);
-    if (!s.length) return 'Nothing at home has a date coming up, so there is no rush.';
-    const top = s.slice(0, 3);
-    return 'Use ' + lname(top[0].name) + ' first (' + dateOf(top[0], today) + ')' + (top.length > 1 ? ', then ' + listOf(top.slice(1).map((r) => lname(r.name) + ' (' + dateOf(r, today) + ')')) : '') + '.' + (s.length > 3 ? ' ' + (s.length - 3) + ' more have dates after that.' : '');
+    const top = s.slice(0, 3), left = leftOut(rows, profile, today, top.length ? [top[top.length - 1].expiry, addDays(today, 3)].sort()[1] : addDays(today, 14));
+    const aside = left.map((x) => capFirst(lname(x.r.name)) + ' (' + dateOf(x.r, today) + ') I left out: ' + (x.c.who || 'your home') + ' is marked ' + (x.c.what === 'gluten' ? 'celiac' : 'no ' + x.c.what) + '.').join(' ') + (left.length ? ' Check the label.' : '');
+    if (!s.length) return left.length ? 'Nothing else at home has a date coming up. ' + aside : 'Nothing at home has a date coming up, so there is no rush.';
+    const look = top.filter((r) => { const c = rowClash(r, profile); return c && c.kind === 'maybe'; }).map((r) => lname(r.name));
+    return 'Use ' + lname(top[0].name) + ' first (' + dateOf(top[0], today) + ')' + (top.length > 1 ? ', then ' + listOf(top.slice(1).map((r) => lname(r.name) + ' (' + dateOf(r, today) + ')')) : '') + '.' + (s.length > 3 ? ' ' + (s.length - 3) + ' more have dates after that.' : '') + (look.length ? ' Check the label on the ' + listOf(look) + ' first.' : '') + (aside ? ' ' + aside : '');
   }
   // how often, and when next
   let m;
@@ -3307,7 +3381,7 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
 // dinner ideas from code, for when the model is not available: what needs using first, put into a simple familiar dish
 const FRUIT = /\b(bananas?|apples?|oranges?|grapes?|berry|berries|\w+berries|mango(es|s)?|melons?|watermelon|pears?|peach(es)?|kiwis?|pineapple|plums?|cherry|cherries|fruit)\b/i;
 function quickMeals(rows, profile, today) {
-  const ok = rows.filter((r) => r.qty > 0 && (!r.area || r.area === 'Kitchen') && !unfit(r.name, profile).startsWith('NOT') && !clashOf(r.name, profile, 'Kitchen'));
+  const ok = rows.filter((r) => r.qty > 0 && (!r.area || r.area === 'Kitchen') && !unfitRow(r, profile).startsWith('NOT') && !rowClash(r, profile));
   const soon = useFirst(ok, profile, today);
   const is = (re) => ok.filter((r) => re.test(r.name.toLowerCase()));
   const base = { rice: is(/\brice\b/), pasta: is(/pasta|spaghetti|penne|macaroni|fusilli|noodle/), wrap: is(/tortilla|wrap|pita|naan|bread/) };
@@ -3350,13 +3424,13 @@ const SIZE_WORDS = 'kg|kgs|g|gm|gms|lb|lbs|oz|l|ltr|litres?|liters?|ml|gal';
 // allergy is read off the printed line as well as the model's name, a line with nothing to show for it is handed back to be added
 // with a tap, an item with no line at all is asked about, and a count the line does not support is not believed.
 const MONEY_NAME = /^(?:sub ?total|grand total|order total|item total|total(?: savings| items| amount| due)?|(?:sales |state )?tax(?:es)?|vat|[cs]?gst|hst|(?:delivery|service|handling|platform|bag|bottle) (?:fee|charge)s?|delivery|tip|change(?: due)?|discounts?|coupons?|savings|balance(?: due)?|cash|(?:visa|mastercard|debit|credit)(?: tend(?:er)?| card| debit| credit)?|amount (?:due|paid|tendered)|round(?:ing)? ?off)$/i;
-const LINE_PRICE = /(?:[$₹€£]|\brs\.? ?)\s*(\d+(?:[.,]\d{1,2})?)|(?<![\d.])(\d+\.\d{2})(?![\d.])/gi;
+const LINE_PRICE = /(?:[$₹€£]|\brs\.? ?)\s*(\d+(?:[.,]\d{1,2})?)|(?<![\d.])(\d+\.\d{2})(?![\d.])(?!\s*(?:lbs?|kgs?|oz)\b)/gi; // "1.82 lb" is a weight, not a price
 const MONEY_LINE = /\b(?:sub ?total|total|tax|vat|[cs]?gst|coupon|discount|savings|you saved|change due|cash|card|visa|mastercard|balance|tender|delivery|handling|fees?|tip|payment|paid|refund|void(?:ed)?|approv\w*|items sold)\b/i;
 // not a product, though it carries a number: offers, rewards, what was handed back, the line a weight is worked out on
 const NOISE_LINE = /\b(?:offer|rewards?|extrabucks|clubcard|price saving|net amount|items?\b.{0,8}\bqty|to pay|debit|change|returned?|void(?:ed)?)\b/i;
 const GIVEN_BACK = /-\s*[$₹€£]?\s*\d+[.,]\d{2}|\d+[.,]\d{2}\s*-(?!\S)/;
 // the words of a printed line, without its price, size or codes
-const bareName = (raw) => String(raw).split('|')[0].replace(LINE_PRICE, ' ').replace(/\b\d+(?:\.\d+)?\s*(?:kg|kgs|g|gm|lbs?|oz|fl|l|ml|gal|ct|count|pk|pack|pcs?)\b/gi, ' ').replace(/[^\p{L}' &]+/gu, ' ').replace(/(^|\s)\p{L}(?=\s|$)/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
+const bareName = (raw) => String(raw).split('|')[0].replace(LINE_PRICE, ' ').replace(/\/\s*(?:lbs?|kgs?|oz|ea)\b/gi, ' ').replace(/\b\d+(?:\.\d+)?\s*(?:kg|kgs|g|gm|lbs?|oz|fl|l|ml|gal|ct|count|pk|pack|pcs?)\b/gi, ' ').replace(/[^\p{L}' &]+/gu, ' ').replace(/(^|\s)\p{L}(?=\s|$)/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
 function pricedLines(text) {
   // a weight and its price printed under the name belong to the name ("1.82 lb @ 3.99 /lb", "WT 7.26", "2 @ 1.25")
   const joined = [];
@@ -3962,11 +4036,11 @@ const MEAL_SCHEMA = {
 };
 
 async function meals(env, today, profile) {
-  let rows = (await env.DB.prepare("SELECT name, name_key, qty, unit, expiry FROM items WHERE qty > 0 AND (area IS NULL OR area = 'Kitchen') ORDER BY CASE WHEN expiry IS NULL THEN 1 ELSE 0 END, expiry LIMIT 80").all()).results;
+  let rows = (await env.DB.prepare("SELECT name, name_key, qty, unit, expiry, warn FROM items WHERE qty > 0 AND (area IS NULL OR area = 'Kitchen') ORDER BY CASE WHEN expiry IS NULL THEN 1 ELSE 0 END, expiry LIMIT 80").all()).results;
   // food that clashes with an allergy at home is not shown to the model, and a dinner that needs any is not shown to the household
   const bad = (name) => { const c = clashOf(name, profile, 'Kitchen'); return !!c && c.kind === 'allergy'; };
   const all = rows.length;
-  rows = rows.filter((r) => !bad(r.name));
+  rows = rows.filter((r) => !keepOff(r, profile));
   if (all < 2) return { meals: [], few: true };
   const list = rows.map((r) => r.name + ' (' + Math.round(r.qty * 100) / 100 + ' ' + r.unit + (r.expiry ? ', best before ' + r.expiry : '') + ')').join('; ');
   const sys =
@@ -4023,7 +4097,7 @@ const MCP_TOOLS = [
   { name: 'tell_tote', description: 'Tell the home helper what happened in plain words, for example "I cooked pasta" or "we bought milk and eggs". It updates the inventory and reports what changed.', inputSchema: { type: 'object', properties: { message: { type: 'string' } }, required: ['message'] } },
 ];
 async function mcpCall(env, name, args, today) {
-  const rows = (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, area, category, essential FROM items ORDER BY name').all()).results;
+  const rows = (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, area, category, essential, warn FROM items ORDER BY name').all()).results;
   const line = (r) => r.name + ': ' + (r.qty <= 0 ? 'none left' : qtyOf(r.qty, r.unit)) + (r.low ? ', running low' : '') + (r.frozen ? ', frozen' : r.expiry && r.qty > 0 ? ', best before ' + r.expiry : '') + ' [' + (r.area || 'Kitchen') + ']';
   if (name === 'get_inventory') {
     const q = String(args.search || '').toLowerCase().slice(0, 40), room = String(args.room || '');
@@ -4038,7 +4112,8 @@ async function mcpCall(env, name, args, today) {
   if (name === 'get_use_soon') {
     const until = addDays(today, clamp(Math.round(num(args.days, 3)), 0, 60));
     const hit = rows.filter((r) => r.qty > 0 && !r.frozen && r.expiry && r.expiry <= until).sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
-    return hit.length ? hit.map(line).join('\n') : 'Nothing needs using up in that time.';
+    const p = await getProfile(env);
+    return hit.length ? hit.map((r) => { const c = rowClash(r, p); return line(r) + (c ? ' (' + clashWarn(c) + ', check the label)' : ''); }).join('\n') : 'Nothing needs using up in that time.';
   }
   if (name === 'add_to_shopping_list') {
     const text = word(args.item, 80);
@@ -4053,7 +4128,7 @@ async function mcpCall(env, name, args, today) {
     if (!text) throw new Error('Give a message.');
     const ai = await aiBudget(env); // with no allowance left, plain messages still work
     const profile = await getProfile(env);
-    const loadRows = async () => (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, nolist, area, category, bought, finish_days, learned FROM items ORDER BY name').all()).results;
+    const loadRows = async () => (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, nolist, area, category, bought, finish_days, learned, warn FROM items ORDER BY name').all()).results;
     const t = await takeTurn(env, { text, history: [], rows: await loadRows(), profile, today, ai, learn: false, reload: loadRows,
       list: async () => (await env.DB.prepare('SELECT text FROM extras ORDER BY added LIMIT 60').all()).results.map((x) => x.text),
       apply: (out) => apply(env, { store: out.store, bought: out.bought, currency: out.currency, actions: out.actions }, today, 'voice', 'Assistant') });
@@ -4263,20 +4338,28 @@ async function digest(env, today, commit) {
   // Something that arrived today with no day before (bought today, best by today) is still said today.
   const tomorrow = addDays(today, 1);
   const use = items.filter((i) => i.qty > 0 && !i.frozen && (i.expiry === tomorrow || (i.expiry === today && (i.bought || i.added || '') >= today)));
-  return { low: low.slice(0, 6).map((it) => ({ ...it, left: dayGap(today, runOutDay(it, p)) })), use: use.slice(0, 6) };
+  // a thing someone here is allergic to is never put as "use it": it is said only when nothing else is, and then as "check the label"
+  const fine = use.filter((i) => !keepOff(i, p)), check = use.filter((i) => { const c = keepOff(i, p); return c && c.kind === 'allergy'; });
+  return { low: low.slice(0, 6).map((it) => ({ ...it, left: dayGap(today, runOutDay(it, p)) })), use: fine.slice(0, 6), check: check.slice(0, 6) };
 }
 // Fixed sentences only. Item first, then when, said as my guess; each line under 12 words (Tote's voice rules).
+const plural = (n) => /[a-z]{2}s$/i.test(n) && !/(?:ss|us|is|hummus|asparagus|molasses|couscous|swiss)$/i.test(n);
 const whenOut = (left) => (left < -7 ? 'probably gone by now' : left <= 0 ? 'out about now' : left === 1 ? 'out by tomorrow' : 'out in ' + left + ' days');
 function remindText(d, today) {
-  if (!d.low.length && !d.use.length) return null;
+  const check = d.check || [];
+  if (!d.low.length && !d.use.length && !check.length) return null;
+  const be = (i) => (plural(i.name) ? ' are' : ' is');
+  // no allergy is named: a notification can be read on a locked phone by anyone
+  if (!d.low.length && !d.use.length) return { title: listOf(check.slice(0, 2).map((i) => i.name)) + (check.length > 1 ? ' are' : be(check[0])) + ' best by ' + (check.every((i) => i.expiry === today) ? 'today' : 'tomorrow'),
+    body: 'Check the label before anyone eats ' + (check.length > 1 || plural(check[0].name) ? 'them.' : 'it.'), url: '/?n=1', ids: [], actions: [] };
   const many = (list) => listOf(list.slice(0, 2).map((i) => i.name).concat(list.length > 2 ? [list.length - 2 + ' more'] : []));
   let title = '', body = '';
   // the nearer day is the one said: what is best by today first, otherwise what is best by tomorrow
   const now = d.use.filter((i) => i.expiry === today), next = d.use.filter((i) => i.expiry !== today), first = now.length ? now : next, when = now.length ? 'today' : 'tomorrow';
-  const are = (list) => (list.length === 1 ? ' is' : ' are');
+  const are = (list) => (list.length === 1 ? be(list[0]) : ' are'), one = (list) => list.length === 1 && !plural(list[0].name);
   if (d.low.length) {
     const left = Math.max(...d.low.map((i) => (Number.isFinite(i.left) ? i.left : 1)));
-    title = d.low.length === 1 ? d.low[0].name + ' is running low' : many(d.low) + ' are running low';
+    title = d.low.length === 1 ? d.low[0].name + be(d.low[0]) + ' running low' : many(d.low) + ' are running low';
     body = 'My guess: ' + (d.low.length === 1 ? whenOut(left) : left <= 1 ? whenOut(left) : 'out within ' + left + ' days') + '.';
     body += first.length ? ' ' + many(first) + are(first) + ' best by ' + when + '.' : d.low.length === 1 ? ' Add it to your list?' : ' Add them to your list?';
   } else if (now.length && next.length) {
@@ -4284,7 +4367,7 @@ function remindText(d, today) {
     body = many(next) + are(next) + ' best by tomorrow. Use or freeze them.';
   } else {
     title = many(first) + are(first) + ' best by ' + when;
-    body = now.length ? (first.length === 1 ? 'Use it today, or freeze it.' : 'Use them today, or freeze them.') : first.length === 1 ? 'Use it by tomorrow, or freeze it.' : 'Use them by tomorrow, or freeze them.';
+    body = now.length ? (one(first) ? 'Use it today, or freeze it.' : 'Use them today, or freeze them.') : one(first) ? 'Use it by tomorrow, or freeze it.' : 'Use them by tomorrow, or freeze them.';
   }
   return {
     title, body, url: '/?n=1', ids: d.low.map((i) => i.id),
@@ -4546,6 +4629,7 @@ async function evalCase(env, c, day) {
     if (!c.offline && c.kind === 'shelf') out.actions = shelfFill(out.actions, String(c.text), profile);
     if (!c.offline && c.kind === 'receipt') out.actions = keepBrands(out.actions, String(c.text));
     if (!c.offline) out.actions.forEach((a) => enrich(a, profile, String(c.text)));
+    if (!c.offline && c.kind === 'receipt') checkReading(out, String(c.text), profile);
     if (!restricted(profile)) out.actions.forEach((a) => { a.warn = ''; });
     r = { actions: out.actions, proposed: [], reply: '', blocked: false };
     said.push(String(c.text).slice(0, 300));
@@ -4942,7 +5026,7 @@ async function api(request, env, url, ctx) {
       misses = (missed.results[0] || {}).n || 0;
     } catch (e) { console.error('learnt not read', String((e && e.message) || e)); }
     const profile = await getProfile(env);
-    for (const it of items) it.warn = liveWarn(it, profile) || null;
+    for (const it of items) { const c = keepOff(it, profile); it.off = !!c && c.kind === 'allergy'; it.warn = liveWarn(it, profile) || null; }
     for (const x of extras) x.warn = homeWarn(bareEntry(x.text), profile) || null;
     // the competitor round: freshness at a glance, food used in time, what things cost last time, and where the list can go
     let shelf = { fresh: 0, soon: 0, past: 0 }, saved = { n: 0, amount: 0, currency: '', names: [] }, handoff = null;
@@ -5234,8 +5318,8 @@ async function api(request, env, url, ctx) {
   if (path === '/api/meals' && method === 'POST') {
     // the same kitchen on the same day gets the same ideas without another model call; with no allowance left, code suggests simple ones
     const profile = await getProfile(env);
-    const kitchen = (await env.DB.prepare("SELECT name, qty, unit, expiry, expiry_est, frozen, low, area, category FROM items WHERE qty > 0 AND (area IS NULL OR area = 'Kitchen') ORDER BY name").all()).results;
-    const key = today + ':' + (await sha(JSON.stringify([kitchen.map((r) => [r.name, r.qty, r.expiry]), profile]))).slice(0, 16);
+    const kitchen = (await env.DB.prepare("SELECT name, qty, unit, expiry, expiry_est, frozen, low, area, category, warn FROM items WHERE qty > 0 AND (area IS NULL OR area = 'Kitchen') ORDER BY name").all()).results;
+    const key = today + ':' + (await sha(JSON.stringify([kitchen.map((r) => [r.name, r.qty, r.expiry, r.warn]), profile]))).slice(0, 16);
     const kept = await env.DB.prepare("SELECT v FROM settings WHERE k = 'meals:last'").first();
     if (kept) { try { const c = JSON.parse(kept.v); if (c.key === key && c.meals.length) return json({ meals: c.meals, kept: true }); } catch (e) {} }
     const ai = await aiBudget(env);
@@ -5354,7 +5438,7 @@ async function api(request, env, url, ctx) {
       let text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 600), heard = '';
       if (!text && typeof body.audio === 'string' && body.audio.length <= 8_000_000) { if (!ai) return limited(env); text = heard = (await hearAudio(m.env, body.audio)).slice(0, 600); if (!text) return json({ error: 'silent' }, 422); }
       if (!text) return json({ error: 'empty' }, 400);
-      const loadRows = async () => (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, nolist, area, category, bought, finish_days, learned FROM items ORDER BY name').all()).results;
+      const loadRows = async () => (await env.DB.prepare('SELECT name, qty, unit, expiry, expiry_est, frozen, low, nolist, area, category, bought, finish_days, learned, warn FROM items ORDER BY name').all()).results;
       const profile = await getProfile(env);
       const history = (Array.isArray(body.history) ? body.history : []).slice(-4).map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', content: String((h && h.text) || '').slice(0, 400) })).filter((h) => h.content);
       const listNow = async () => (await env.DB.prepare('SELECT text FROM extras ORDER BY added LIMIT 60').all()).results.map((x) => x.text);

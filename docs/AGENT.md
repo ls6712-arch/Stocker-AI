@@ -923,3 +923,17 @@ The cost is more early reminders. The targets of 75% on time and 10% late are st
 A simulated shopper test injected the mistakes a reading model can make. `checkReading` now holds the model's reading against the printed lines: money lines are dropped; allergy and diet warnings are read off the printed line too; a line with no item is listed under "Lines I may have missed"; an item with no line is asked about; a printed weight or volume wins; a count the line does not support is asked again; a receipt saved twice is asked about first. Health: additive families tagged "e14xx" count, and a second brand of a same-named product goes in with its brand. Includes `tote-gaps-1`.
 
 Checks: `npm run test:reading` (`evals/receipts/guard.mjs`). Limits: every reading was a stand-in; lines without prices (hand-written bills) are not cross-checked; a receipt with more than 40 things lists the rest to add by hand.
+
+## Allergies on every road (22 Dec 2026, branch `tote-allergy-everywhere-1`, not live)
+
+One question, asked by everything that can suggest a food: `rowClash` (does this thing at home clash, by its name, by what foods of that name usually hold, or by its scanned label?) and `keepOff` (an allergy of anyone at home, or a diet the whole home keeps). Used by "use first", dinner ideas (model and code), "can Leo have it?", `noClashOffer`, the model's view of the stock, the phone reminder, the connector and the app (`it.off`).
+
+- **Scanned labels count.** A stored "contains peanuts, for Leo" was shown on the item but ignored by every suggestion (`labelClash`).
+- **Names that do not say it.** `USUALLY` ("usually contains") and `OFTEN` ("may contain"): Reese's, frozen pizza, French toast. Names only, never run on an ingredient list. `NOT_THE_FOOD` and `OTHER_GRAIN` keep pizza cutters and corn tortillas quiet.
+- **Said, not skipped.** "Use first" names what it left out, who for, and "Check the label".
+- **Phone reminder.** A clash is never "use it"; alone, it reads "Check the label before anyone eats it." The allergy is not named, because a locked phone can be read by anyone.
+- **Today.** An allergen due soon sits under Check these with its date, not under Use first, in the bell's "use it soon", or in Tote's own line.
+- **Receipts.** `LINE_PRICE` read "1.82 lb" as a price, so a weight printed under the name never corrected the model. The live check now runs `checkReading` too, as the app does.
+- **"Actually I bought two"** right after one thing was added is read by code. The live task `cap-followup-amount` was unfair (it looked at the Whole Milk already there) and is corrected.
+
+Checks: `evals/allergy-everywhere.mjs` (in `npm test`), six more in `live-fixes.mjs`, five more in `screens-audit.cjs`. First sight on 60 harder names: 28 caught before, 31 after, so **name lists do not generalise; the label is the real check**. That set was then used for fixing and is spent. Not measured: the live app, the real model, a real phone.

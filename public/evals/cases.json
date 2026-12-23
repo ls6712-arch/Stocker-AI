@@ -1912,9 +1912,9 @@
    "checks": [
     {
      "stateQty": [
-      "milk",
-      3,
-      3
+      "^milk$",
+      2,
+      2
      ]
     }
    ],
@@ -1923,7 +1923,7 @@
     "actually I bought two"
    ],
    "text": "I bought a carton of milk / actually I bought two",
-   "fixed": "2026-11-15: \"make that two\" could mean two bought or two at home; reworded so only one reading fits"
+   "fixed": "2026-11-15: \"make that two\" could mean two bought or two at home; reworded so only one reading fits; 2026-12-22: it read the Whole Milk that was already there; the milk bought is its own thing by the name rule, so two of it is right"
   },
   {
    "id": "cap-followup-and-too",

@@ -101,6 +101,25 @@ ok('opposite: a name already on the receipt is left alone', A.keepBrands([{ acti
   ok('opposite: a real "put it on the list" test keeps an empty list and asks for a list action', !plain.list && plain.checks[0].has.action === 'list', plain);
 }
 
+// ---- 22 Dec: the misses of live runs 21 and 22 ----
+{
+  const milk = { action: 'add', name: 'Milk', quantity: 1, unit: 'L', category: 'Dairy' };
+  const said = (turns, checks, more = {}) => ({ kind: 'chat', inventory: [{ name: 'Whole Milk', qty: 1, unit: 'L', category: 'Dairy' }, { name: 'Eggs', qty: 12, unit: 'pcs', category: 'Dairy' }], turns, checks, ...more });
+  let r = await run(byId('cap-followup-amount'), { intent: 'update', actions: [act(milk)] });
+  ok('"I bought a carton of milk", "actually I bought two": two in all, and the follow-up needs no model', r.pass && r.calls === 1, r);
+  r = await run(said(['bought a jar of salsa', 'make that three'], [{ stateQty: ['salsa', 3, 3] }]), null);
+  ok('"make that three" after one is three', r.pass, r);
+  r = await run(said(['I bought 3 lemons', 'actually I bought two'], [{ stateQty: ['lemon', 3, 3] }]), { intent: 'other', actions: [] });
+  ok('opposite: after "3 lemons", "actually two" is not added on top', r.pass && r.calls > 0, r);
+  r = await run(said(['I bought milk and bread', 'actually I bought two'], [{ stateQty: ['bread', 1, 1] }]), { intent: 'other', actions: [] });
+  ok('opposite: after two things, which one is not guessed', r.pass, r);
+  r = await run(said(['add eggs to the list', 'actually I bought two'], [{ stateQty: ['egg', 12, 12] }]), { intent: 'other', actions: [] });
+  ok('opposite: after a list change nothing is added by this rule', r.pass, r);
+  // the model turned 1.82 lb into 0.82 kg: the print wins, in the live test as in the app
+  r = await run(byId('receipt-kroger-weighed'), { actions: [act({ action: 'add', name: 'Red Onion', quantity: 0.82, unit: 'kg' }), act({ action: 'add', name: 'Bananas', quantity: 1.09, unit: 'kg' }), act({ ...milk, quantity: 1.9 }), act({ action: 'add', name: 'Greek Yogurt', quantity: 32, unit: 'oz' })] });
+  ok('a weight printed under the name is the amount', r.pass, r);
+}
+
 for (const [pass, name, detail] of results) console.log((pass ? 'PASS ' : 'FAIL ') + name + (detail ? '\n     ' + detail : ''));
 const passed = results.filter((r) => r[0]).length;
 console.log('\nLive fixes: ' + passed + ' of ' + results.length + ' checks pass');

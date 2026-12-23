@@ -53,7 +53,7 @@
   var RULES=['Celiac','Lactose intolerant','Low salt','Low sugar','Diabetic'],HOUSE=['Less sugar','Less salt','No palm oil','No MSG','No artificial colours','Less fat','Less saturated fat','No artificial sweeteners','No hydrogenated oils','Fewer preservatives'],AVOID=['Mushrooms','Onions','Cilantro','Spicy food','Seafood','Olives','Eggplant'],GOALS=[['waste','Waste less'],['spend','Spend less'],['healthy','Eat healthier'],['time','Save time'],['stock','Never run out']],
     KINDS=[['adult','Adult'],['teen','Teenager'],['child','Child'],['toddler','Toddler'],['baby','Baby'],['older','Older adult'],['visitor','Visits often']];
   var PLANT=/peanut butter|almond butter|oat milk|almond milk|soy milk|coconut milk/i,DAIRY=/milk|yogurt|cheese|butter|cream|whey|parmesan|mozzarella|cheddar|paneer|ghee|custard|pizza|lasagn|chocolate|frozen meals/i,MEAT=/chicken|beef|pork|turkey|salmon|tuna|fish|meat|hot dog|bacon|ham\b/i,WHEAT=/bread|pasta|noodle|cereal|flour|tortilla|pizza|cracker/i;
-  var CLASH={Peanuts:/peanut/i,'Tree nuts':/almond|walnut|cashew|pecan|hazelnut|pistachio/i,Eggs:/\begg/i,Soy:/tofu|soy|edamame|tempeh/i,Fish:/salmon|tuna|fish/i,Shellfish:/shrimp|prawn|crab|lobster/i,Sesame:/sesame|tahini|hummus/i,Molluscs:/oyster(?! mushroom)|squid|clam|mussel|scallop|octopus|calamari/i,Buckwheat:/buckwheat|soba|kuttu/i,Kiwi:/kiwi/i,Banana:/banana(?! pepper)|plantain/i,Peach:/peach|nectarine/i,Coconut:/coconut/i,Lupin:/lupin/i};
+  var CLASH={Peanuts:/peanut|granola bar/i,Milk:/formula|protein powder|granola bar/i,'Tree nuts':/granola bar|almond|walnut|cashew|pecan|hazelnut|pistachio/i,Eggs:/\begg/i,Soy:/tofu|soy|edamame|tempeh/i,Fish:/salmon|tuna|fish/i,Shellfish:/shrimp|prawn|crab|lobster/i,Sesame:/sesame|tahini|hummus/i,Molluscs:/oyster(?! mushroom)|squid|clam|mussel|scallop|octopus|calamari/i,Buckwheat:/buckwheat|soba|kuttu/i,Kiwi:/kiwi/i,Banana:/banana(?! pepper)|plantain/i,Peach:/peach|nectarine/i,Coconut:/coconut/i,Lupin:/lupin/i};
   var FISHY=/salmon|tuna|fish|shrimp|prawn|crab|lobster/i,PORK=/pork|bacon|ham\b|hot dog/i;
   function everyone(key){var out=profile[key].slice();(profile.members||[]).forEach(function(m){m[key].forEach(function(x){if(out.indexOf(x)<0)out.push(x)})});return out}
   function mentions(name,list){var l=' '+name.toLowerCase();return list.some(function(x){var w=x.toLowerCase().replace(/(es|s)$/,'');return w.length>2&&l.indexOf(' '+w)>-1})}
@@ -63,7 +63,7 @@
     if(!profile||NOTFOOD.test(name)&&!/baby food/i.test(name))return true;var dairy=DAIRY.test(name)&&!PLANT.test(name),d=everyone('diet'),a=everyone('allergies'),r=everyone('rules'),has=function(l,x){return l.indexOf(x)>-1};
     if(has(a,'Milk')&&dairy)return false;if((has(a,'Wheat')||has(r,'Celiac'))&&(WHEAT.test(name)||/oats|barley|malt|granola/i.test(name)))return false;
     for(var k in CLASH)if(has(a,k)&&CLASH[k].test(name))return false;
-    if(mentions(name,a.filter(function(x){return ALLERGENS.indexOf(x)<0}))||mentions(name,profile.avoid||[]))return false;
+    if(mentions(name,a.filter(function(x){return ALLERGENS.indexOf(x)<0}).concat(hiddenWords()))||mentions(name,profile.avoid||[]))return false;
     if(has(d,'Vegan')&&(dairy||MEAT.test(name)||/\begg|honey/i.test(name)))return false;
     if((has(d,'Vegetarian')||has(d,'Eggetarian')||has(d,'Jain'))&&MEAT.test(name))return false;
     if(has(d,'Pescatarian')&&MEAT.test(name)&&!FISHY.test(name))return false;
@@ -72,6 +72,7 @@
     if((has(d,'Dairy-free')||has(r,'Lactose intolerant'))&&dairy)return false;if(has(d,'Gluten-free')&&WHEAT.test(name))return false;
     return true;
   }
+  function hiddenWords(){var h=profile.hidden||{},o=[];Object.keys(h).forEach(function(k){o=o.concat(h[k])});return o}
   var ALIAS={dadbusy:'mom',momsolo:'dad'};
   function pers(){return profile?(profile.personas||[profile.persona]):[]}
   function starterList(){var lists=pers().map(function(k){return STARTER[ALIAS[k]||k]}),out=[],extra=[];
@@ -184,8 +185,8 @@
   /* the same thing as a short row, for the bell's sheet */
   function nudgeOf(c){var it=c.it,lc=function(x){return x.toLowerCase()};
     if(c.k==='use'){var e=expiry(it);
-      if(e.d<0)return {text:it.name+' is past its date',sub:'Best before '+fmt(it.expiry),label:'Threw it away',fn:function(){return binIt(it)}};
-      return {text:e.d===0?'The '+lc(it.name)+' wants using today':it.name+': '+lc(e.text),sub:areaOf(it)==='Kitchen'&&freezes(it)?'Use it soon, or put it in the freezer':areaOf(it)==='Kitchen'?'Use it soon':'Best before '+fmt(it.expiry),label:'Used it up',fn:function(){return useUp(it)}}}
+      if(e.d<0)return {text:it.name+(many1(it.name)?' are past their date':' is past its date'),sub:'Best before '+fmt(it.expiry),label:'Threw it away',fn:function(){return binIt(it)}};
+      return {text:e.d===0?'The '+lc(it.name)+(many1(it.name)?' want':' wants')+' using today':it.name+': '+lc(e.text),sub:areaOf(it)==='Kitchen'&&freezes(it)?'Use it soon, or put it in the freezer':areaOf(it)==='Kitchen'?'Use it soon':'Best before '+fmt(it.expiry),label:'Used it up',fn:function(){return useUp(it)}}}
     if(c.k==='out')return {text:"You're out of "+lc(it.name),sub:'An essential. It is on your list.',label:'Open list',nav:1,fn:function(){go('list')}};
     if(c.k==='many')return {text:'How many '+lc(it.name)+' are there?',sub:it.source==='shelf'?'I could not count them in your photo':'You did not say how many',label:'Answer',nav:1,fn:function(){go('today')}};
     if(c.k==='warn')return {text:'Check the label on '+lc(it.name),sub:cap(it.warn),label:'Show me',nav:1,fn:function(){showItem(it)}};
@@ -204,17 +205,17 @@
   function say(text,how){moment=text;clearTimeout(momentTimer);momentTimer=setTimeout(function(){moment=null;if(!$('app').hidden)renderToday()},7000);
     if(!$('app').hidden)renderToday();if(window.Tote){if(how==='party')Tote.celebrate();else if(how==='oops'){Tote.mood('oops');setTimeout(function(){if(!busy&&!$('app').hidden)renderToday()},4200)}else Tote.hop()}}
   function oops(text){toast(text);if(window.Tote&&!$('chatDlg').open){Tote.mood('oops');setTimeout(function(){if(!busy&&!$('app').hidden)renderToday()},4200)}}
-  function toteLine(use,buy,n){
+  function toteLine(use,buy,n){var dueOff=use.filter(function(i){return i.off&&expiry(i).d>=0});use=use.filter(function(i){return dueOff.indexOf(i)<0});
     if(moment)return moment;
     if(!items.length)return 'Nothing to look after yet. Show me a receipt and I will take it from there.';
     if(!n&&asideCount())return asideLine(asideCount());
     var gone=use.filter(function(i){return expiry(i).d<0}),now=use.filter(function(i){return expiry(i).d===0}),ess=buy.filter(function(i){return i.essential&&i.qty<=0});
     if(profile&&profile.shopDay===DAYS[today().getDay()])return "It's shopping day"+(profile.store?' at '+profile.store:'')+'. '+(buy.length+extras.length)+' on the list.';
     if(ess.length)return "We're out of "+ess[0].name.toLowerCase()+". I've put it on the list.";
-    if(now.length)return 'The '+now[0].name.toLowerCase()+(now.length>1?' and '+(now.length-1)+' more want':' wants')+' using today.';
+    if(now.length)return 'The '+now[0].name.toLowerCase()+(now.length>1?' and '+(now.length-1)+' more want':many1(now[0].name)?' want':' wants')+' using today.';
     if(gone.length)return gone.length===1?'The '+gone[0].name.toLowerCase()+' has gone past its date. Worth a look.':gone.length+' things have gone past their date. Worth a look.';
     var soon=use.filter(function(i){return expiry(i).d>0});
-    if(soon.length)return 'The '+soon[0].name.toLowerCase()+(soon.length>1?' and '+(soon.length===2?'the '+soon[1].name.toLowerCase():(soon.length-1)+' more'):'')+(soon.length>1?' want':' wants')+' using in the next few days.';
+    if(soon.length)return 'The '+soon[0].name.toLowerCase()+(soon.length>1?' and '+(soon.length===2?'the '+soon[1].name.toLowerCase():(soon.length-1)+' more'):'')+(soon.length>1||many1(soon[0].name)?' want':' wants')+' using in the next few days.';
     if(n)return n===1?'One thing to look at, then you are done.':'A few quick taps and you are done.';
     var listed=buy.length+extras.length;if(listed)return 'Nothing else needs you. Your list has '+listed+(listed===1?' thing.':' things.');
     return "Everything's in order. I'll keep watching."}
@@ -338,11 +339,12 @@
   }
   /* Today: Tote first, then at most three things that want a person, each with one big button */
   var doneInfo=null;
+  function many1(n){return /[a-z]{2}s$/i.test(n)&&!/(ss|us|is|molasses|couscous|swiss)$/i.test(n)}
   function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
   function patchItem(it,body,msg){return async function(){try{await api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify(body)});await refresh();toast(msg)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}}}
   function btn(cls,label,fn){var b=el('button',cls,label);b.type='button';b.onclick=async function(){b.disabled=true;try{await fn()}finally{b.disabled=false}};return b}
   function needCards(use,buy){var out=[];
-    use.forEach(function(it){var e=expiry(it);out.push({p:e.d<0?0:e.d===0?1:4,it:it,k:'use',id:(e.d<0?'gone:':e.d===0?'today:':'soon:')+it.id})});
+    use.forEach(function(it){var e=expiry(it);if(it.off&&e.d>=0)return;out.push({p:e.d<0?0:e.d===0?1:4,it:it,k:'use',id:(e.d<0?'gone:':e.d===0?'today:':'soon:')+it.id})});
     buy.filter(function(i){return i.essential&&i.qty<=0}).forEach(function(it){out.push({p:2,it:it,k:'out',id:'out:'+it.id})});
     items.filter(function(i){return i.unsure&&i.qty>0}).forEach(function(it){out.push({p:3,it:it,k:'many',id:'many:'+it.id})});
     items.filter(function(i){return i.warn&&i.qty>0}).forEach(function(it){out.push({p:3.5,it:it,k:'warn',id:'warn:'+it.id+':'+it.warn})});
@@ -369,11 +371,13 @@
   /* a "How many?" the card after a scan is already asking is not asked a second time on the same screen */
   function asking(it){return !!doneInfo&&done.some(function(c){return c.id===it.id&&c.unsure})}
   function todayCards(use,buy){var cards=[],kit=items.filter(function(i){return areaOf(i)==='Kitchen'&&i.qty>0}).length>=2,aside=asideIds(),listN=buy.length+extras.length;
-    var here=function(i){return !aside[i.id]};use=use.filter(here);
+    var here=function(i){return !aside[i.id]};
+    /* what someone here is allergic to is never put forward to use up: it sits under Check these, with its date */
+    use=use.filter(function(i){return here(i)&&!(i.off&&expiry(i).d>=0)});
     if(use.length){var urgent=use.filter(function(i){return expiry(i).d<=0}),kitUse=use.filter(function(i){return areaOf(i)==='Kitchen'&&expiry(i).d>=0});
       var rows=use.slice(0,4).map(function(it){var e=expiry(it);return itemLine(it,whenPill(it),'',e.d<0?btn('mini','Threw it away',function(){return binIt(it)}):btn('mini','Used it all',function(){return useUp(it)}))});
       if(use.length>4){var mr=btn('link','And '+(use.length-4)+' more at home',function(){stat='use';go('pantry')});mr.style.minHeight='44px';rows.push(mr)}
-      cards.push(groupCard(urgent.length?'Use today':'Use first',use.length===1?'The '+use[0].name.toLowerCase()+' goes first':urgent.length?'These go first':'Use these in the next few days','',rows,
+      cards.push(groupCard(urgent.length?'Use today':'Use first',use.length===1?'The '+use[0].name.toLowerCase()+(many1(use[0].name)?' go first':' goes first'):urgent.length?'These go first':'Use these in the next few days','',rows,
         kitUse.length&&kit?btn('btn primary block','Show me a dish with '+(kitUse.length===1?'it':'them'),cookIdeas):null))}
     var outE=buy.filter(function(i){return i.essential&&i.qty<=0&&here(i)}),low=items.filter(maybeLow).filter(here).sort(function(a,b){return plan(a).days-plan(b).days});
     /* the check-in: things whose day passed over a week ago are asked about together, one tap each or one for all */
@@ -389,7 +393,8 @@
     var warn=items.filter(function(i){return i.warn&&i.qty>0&&here(i)}),many=items.filter(function(i){return i.unsure&&i.qty>0&&!asking(i)}).filter(here);
     if(warn.length||many.length){var cr=[];
       many.slice(0,2).forEach(function(it){var w=el('div');w.style.padding='8px 0';w.append(itemLine(it,['warn','How many?'],it.source==='shelf'?'I could not count these in your photo.':'You did not say how many.'),howMany(it.id,it.name,function(){refresh().catch(function(){})}));cr.push(w)});
-      warn.slice(0,3).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.',btn('mini','Show',function(){showItem(it)})))});
+      warn.sort(function(a,b){return (b.off?1:0)-(a.off?1:0)});
+      warn.slice(0,3).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.'+(it.off&&needsUse(it)&&expiry(it).d>=0?' Best by '+fmt(it.expiry)+'.':''),btn('mini','Show',function(){showItem(it)})))});
       cards.push(groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null))}
     if(!use.length&&kit){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
       cards.push(groupCard('Dinner idea','What can I cook tonight?','',[dr],btn('btn primary block','See ideas',cookIdeas)))}
@@ -611,7 +616,7 @@
     var m=el('div','more'),txt=el('span');m.style.borderTop='0';m.style.paddingTop='0';
     txt.textContent=(it.bought?'Bought '+fmt(it.bought):'Purchase date not recorded')+(it.store?' at '+it.store:'')+'. '+
       (it.expiry?(it.expiry_est&&daysFrom(it.expiry)>=150?'':'Best before '+fmt(it.expiry)+(it.expiry_est?' (my estimate). ':'. ')):'')+
-      (needsBuy(it)?'On your shopping list.':it.frozen?'In the freezer, so the date is on hold.':needsUse(it)?'Use it up before then.':p.days<0?'By my guess this should be nearly gone.':'My guess: you will run out around '+fmt(p.date)+', '+p.why+'.');
+      (needsBuy(it)?'On your shopping list.':it.frozen?'In the freezer, so the date is on hold.':it.off?'Check the label before anyone eats it.':needsUse(it)?'Use it up before then.':p.days<0?'By my guess this should be nearly gone.':'My guess: you will run out around '+fmt(p.date)+', '+p.why+'.');
     var rm=el('button','danger','Remove');rm.type='button';rm.setAttribute('aria-label','Remove '+it.name);
     rm.onclick=async function(){var copy=Object.assign({},it);try{await api('/api/items/'+it.id,{method:'DELETE'});items=items.filter(function(i){return i!==it});render();toast('Removed '+it.name+'.','Undo',restoreItem(copy,false))}catch(er){if(er.code!=='locked')toast(why(er,'Could not remove it.'))}};
     m.append(txt,rm);panel.append(m);wrap.append(panel);return wrap;

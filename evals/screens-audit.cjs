@@ -86,6 +86,28 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   await p.keyboard.press('Escape'); await wait(500);
   await sql('DELETE FROM extras'); await load();
   check('a home with nothing low is still in order', /in order/i.test(await today()), await today());
+  // 22 Dec: food someone here is allergic to is never under "use first": it sits under Check these, with its date
+  await sql('DELETE FROM items'); await sql('DELETE FROM extras');
+  const soonDay = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('en-CA');
+  const due = async (name, d, warn = null) => { await put(name, 1, 0, 30, 'Pantry'); await sql('UPDATE items SET expiry = ?, warn = ? WHERE name = ?', [soonDay(d), warn, name]); };
+  await due('Peanut Butter', 1); await due('Oat Crunch', 1, 'contains peanuts, for Leo'); await due('Carrots', 2);
+  const setHome = (allergies) => p.evaluate((a) => fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'mom', personas: ['mom'], adults: 2, kids: 1, members: [{ name: 'Leo', kind: 'child', allergies: a }] }) }), allergies);
+  await setHome(['Peanuts']); await load();
+  const card = async (title) => { const c = p.locator('#v-today .need', { hasText: title }); return (await c.count()) ? c.first().innerText() : ''; };
+  let first = await card('goes first') || await card('go first') || await card('next few days'), chk = await card('Read the label');
+  check('an allergen is not under use first, by its name or its scanned label', /Carrots/.test(first) && !/Peanut|Oat Crunch/.test(first), first);
+  check('it is under Check these, with why and its date', /Peanut Butter/.test(chk) && /Oat Crunch/.test(chk) && /Leo/.test(chk) && /Best by/.test(chk), chk);
+  const bubble = await p.locator('#v-today .says').innerText();
+  check('Tote\'s own line does not put it forward either', /carrots want using/.test(bubble) && !/peanut|oat crunch/i.test(bubble), bubble);
+  check('"The carrots go first"', /The carrots go first/.test(first), first);
+  await p.click('#bell'); await wait(500);
+  const sheetText = await p.innerText('#nudgeList');
+  check('the bell says check the label, not use it soon', /Check the label on peanut butter/i.test(sheetText) && !/Peanut Butter: /.test(sheetText), sheetText);
+  await p.keyboard.press('Escape'); await wait(500);
+  if (process.env.SHOT) { await p.click('[data-tab=today]'); await wait(500); await p.screenshot({ path: process.env.SHOT }); }
+  await setHome([]); await load();
+  first = await card('goes first') || await card('go first') || await card('next few days');
+  check('with no allergy it is an ordinary thing to use first', /Peanut Butter/.test(first), first);
   check('no page errors', !errs.length, errs.join('; '));
   console.log('screens in the browser: ' + ok + ' of ' + n);
   await b.close(); process.exit(ok < n ? 1 : 0);
