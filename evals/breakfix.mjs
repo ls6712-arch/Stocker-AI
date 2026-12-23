@@ -145,6 +145,8 @@ check('opposite: Jamaican beef patties are pastry', (A.clashOf('Jamaican Beef Pa
   check('a cold, two kids and three people are not things at home', (await h.items()).length === 1, (await h.items()).map((i) => i.name));
   await h.chat('we have 3 mangoes'); check('opposite: "we have 3 mangoes" is', (await h.items()).some((i) => /mango/i.test(i.name) && i.qty === 3));
   r = (await h.chat('do we have eggs, milk and cheese?')).reply; check('three things asked with a comma are three things', /You have 30 eggs/.test(r) && /Milk is not tracked/.test(r) && !/Eggs milk/.test(r), r);
+  r = (await h.chat("do we have eggs, I'm baking?")).reply; check('opposite: a remark after the comma is not a thing', /You have 30 eggs/.test(r) && !/baking/i.test(r), r);
+  r = (await h.chat('do we have eggs, dragonfruit and milk?')).reply; check('a thing I do not know in the middle is not skipped in silence', /dragonfruit is not tracked/i.test(r) && /Milk is not tracked/.test(r), r);
   r = (await h.chat('what did we buy yesterday?')).reply; check('"yesterday" is not a thing to buy', !/purchase of yesterday/.test(r), r);
   r = (await h.chat('grab batteries')).reply; check('"grab batteries" goes on the list', (await h.list()).includes('Batteries') && !/Grab batteries is not/.test(r), r);
   check('"thanks" gets a thank-you', (await h.chat('thanks')).reply === 'Happy to help.');

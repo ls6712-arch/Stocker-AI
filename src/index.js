@@ -3353,6 +3353,7 @@ function mkActions(acts, profile) {
 }
 
 // ---- answering with code ----
+const ASIDE = /^\s*(?:and |but |or |so |because |for |as |since |please\b|tote\b)?(?:i|i'm|i'll|we|we're|it|it's|he|she|they|my|our|for|so|because|as|since|please|tote|to)\b/; // "..., I'm baking": a remark, not another thing
 // what a question is about: "do we have any butter?" -> ["butter"]; "kya mere paas rice hai" -> ["rice"]
 function askedAbout(t) {
   t = String(t || '').toLowerCase().replace(/[^a-z0-9', ]+/g, ' ').replace(/[\s,]*,[\s,]*/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
@@ -3370,8 +3371,8 @@ function askedAbout(t) {
     const q = m[1].replace(/\s+(?:left|at home|in the (?:fridge|pantry|freezer|house|cupboard)|still|anymore|any more|right now|now|in stock|at all)+$/g, '').replace(/\s+(?:left|at home|still|now)$/g, '').replace(/^(?:the|any|some|more)\s+/, '').trim();
     const parts = q.split(/\s*(?:,|\band\b|\bor\b)\s*/).filter(Boolean);
     // "eggs, milk and cheese" is three things; "eggs, I'm baking" is not two
-    if (parts.length && parts.every((x) => readPiece(x) && x.split(' ').length <= 4 && (!q.includes(',') || stapleFor(x) || itemMatch(x)))) return parts;
-    if (q.includes(',')) { const lone = q.split(',')[0].trim(); if (lone && readPiece(lone) && lone.split(' ').length <= 4) return [lone]; }
+    if (parts.length && parts.every((x) => readPiece(x) && x.split(' ').length <= 4 && (!q.includes(',') || stapleFor(x) || itemMatch(x) || (x.split(' ').length <= 2 && !ASIDE.test(x))))) return parts;
+    if (q.includes(',') && ASIDE.test(q.slice(q.indexOf(',') + 1))) { const lone = q.split(',')[0].trim(); if (lone && readPiece(lone) && lone.split(' ').length <= 4) return [lone]; }
   }
   return null;
 }
