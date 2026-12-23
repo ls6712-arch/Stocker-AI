@@ -292,12 +292,21 @@ function frame(dt) {
   R.render(scene, cam);
 }
 
-let last = 0;
+/* Drawing costs battery and can stall a slow phone, so: 30 pictures a second at rest, every frame only
+   while Tote is moving, and on a device that cannot keep up, half the fur and a picture only now and then. */
+let last = 0, seen = 0, cost = 0, drew = false, light = false;
+function thin() { light = true; let k = 0; scene.traverse((o) => { if (o.material && o.material.uniforms && o.material.uniforms.uLayer) { if (k++ % 2) o.visible = false; } }); }
 function loop() {
-  cancelAnimationFrame(raf); last = performance.now();
+  cancelAnimationFrame(raf); last = seen = performance.now(); drew = false;
   const step = (ms) => {
     if (!R || !canvas.isConnected || document.hidden) return; // stop drawing when off screen
-    frame(Math.max(0, Math.min(.05, (ms - last) / 1000))); last = ms; raf = requestAnimationFrame(step);
+    // the gap after a drawn frame is what that frame cost
+    if (drew) { cost += (Math.min(400, ms - seen) - cost) * .25; drew = false; if (!light && cost > 45) thin(); }
+    seen = ms;
+    const moving = state.act || state.press || state.party || state.talk;
+    const wait = light && cost > 45 ? Math.min(1200, cost * (moving ? 2 : 8)) : (moving ? 0 : 30);
+    if (ms - last >= wait) { frame(Math.max(0, Math.min(.08, (ms - last) / 1000))); last = ms; drew = true; }
+    raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
 }
