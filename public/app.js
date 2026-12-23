@@ -1402,6 +1402,11 @@
   async function commit(d){
     var acts=(d&&d.actions)||[];if(!acts.length)return null;
     var r=await api('/api/apply',{method:'POST',body:JSON.stringify({source:d.kind,store:d.store||'',bought:d.bought||(d.kind==='shelf'?'':iso(today())),currency:d.currency||'',actions:acts})});
+    /* the same receipt again: nothing is saved unless the person says it was a second shop */
+    if(r&&r.repeat){
+      if(!window.confirm('You already added this receipt'+(r.repeat.store?' from '+r.repeat.store:'')+'. Add it again?'))return {repeat:r.repeat,changes:[]};
+      r=await api('/api/apply',{method:'POST',body:JSON.stringify({source:d.kind,store:d.store||'',bought:d.bought||iso(today()),currency:d.currency||'',actions:acts,again:true})});
+    }
     var had=items.length;await refresh();
     if(r&&r.added)say(!had?'My first things to look after. Thank you.':'Put away '+r.added+(r.added===1?' thing.':' things.')+(r.used?' Updated '+r.used+' more.':''),!had?'party':'hop');
     return r;
@@ -1631,10 +1636,11 @@
     return box}
   /* lines of a receipt that could not be read: shown, and added with one tap, never dropped quietly */
   function unreadRows(c){var un=(doneInfo&&doneInfo.unread)||[];if(!un.length)return;
-    var box=el('div','doubts');box.append(el('h3','','Lines I could not read'),el('p','sub','Tap Add on anything you want me to keep track of.'));var ul=el('ul','list');
-    un.forEach(function(name){var li=el('li','row'),g=el('div','grow');g.append(el('div','name',name));li.append(g,btn('mini','Add',async function(){
-      try{var r=await api('/api/apply',{method:'POST',body:JSON.stringify({source:'bill',auto:true,actions:[{action:'add',name:name,quantity:1,unit:'pcs',sure:true}]})});
-        if(r&&r.changes&&r.changes[0])done.push(r.changes[0]);doneInfo.unread=doneInfo.unread.filter(function(x){return x!==name});await refresh();toast('Added '+name+'.')}
+    var box=el('div','doubts');box.append(el('h3','','Lines I may have missed'),el('p','sub','These are on the receipt. Tap Add on anything you want me to keep track of.'));var ul=el('ul','list');
+    /* a line with an allergy or diet warning goes first */
+    un.slice().sort(function(x,y){return (y.warn?1:0)-(x.warn?1:0)}).forEach(function(u){var name=u.name||u,li=el('li','row'),g=el('div','grow');g.append(el('div','name',name));if(u.warn)g.append(el('span','pill warn',u.warn));li.append(g,btn('mini','Add',async function(){
+      try{var r=await api('/api/apply',{method:'POST',body:JSON.stringify({source:'bill',auto:true,actions:[{action:'add',name:name,quantity:1,unit:'pcs',sure:true,warn:u.warn||''}]})});
+        if(r&&r.changes&&r.changes[0])done.push(r.changes[0]);doneInfo.unread=doneInfo.unread.filter(function(x){return x!==u});await refresh();toast('Added '+name+'.')}
       catch(e){if(e.code!=='locked')toast(why(e,'Could not add that.'))}}));ul.append(li)});
     box.append(ul);c.append(box)}
   function ingBlock(c){if(doneInfo&&doneInfo.ing)c.append(ingSection())}
@@ -1675,6 +1681,7 @@
     catch(e){if(e.code!=='locked')toast('Could not undo everything. Check the At home tab.');try{await refresh()}catch(er){}}
   }
   function showResult(d,r){
+    if(r&&r.repeat){toast('Left as it was. That receipt is already saved.');return}
     var dz=(d&&d.doubts)||[];
     var un=(d&&d.unread)||[];
     if((!r||!r.changes||!r.changes.length)&&(dz.length||un.length)){done=[];doneInfo={kind:d.kind,title:'I need a hand',sub:'I was not sure of these. Nothing was changed yet.',heard:'',unread:un.slice(),doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null};go('today');window.scrollTo(0,0);return}

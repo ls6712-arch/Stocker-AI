@@ -917,3 +917,9 @@ The cost is more early reminders. The targets of 75% on time and 10% late are st
 - "Not checked" on a receipt is open and says "for allergies" in an allergy or celiac home.
 - Not changed: the "Who's home this week?" card and the confirm-before-using step for dishes already existed.
 - Checks: `evals/gaps.mjs` (`npm run test:gaps`, part of `npm test`): 8 of 31 on the earlier code, 31 of 31 with these changes. Offline only.
+
+## The reading, checked against the receipt (22 Dec 2026, branch `tote-ten-1`, not live)
+
+A simulated shopper test injected the mistakes a reading model can make. `checkReading` now holds the model's reading against the printed lines: money lines are dropped; allergy and diet warnings are read off the printed line too; a line with no item is listed under "Lines I may have missed"; an item with no line is asked about; a printed weight or volume wins; a count the line does not support is asked again; a receipt saved twice is asked about first. Health: additive families tagged "e14xx" count, and a second brand of a same-named product goes in with its brand. Includes `tote-gaps-1`.
+
+Checks: `npm run test:reading` (`evals/receipts/guard.mjs`). Limits: every reading was a stand-in; lines without prices (hand-written bills) are not cross-checked; a receipt with more than 40 things lists the rest to add by hand.

@@ -818,7 +818,7 @@ function productFrom(d) {
     code: /^\d{6,14}$/.test(String(p.code || '')) ? String(p.code) : '',
     grade: /^[a-e]$/i.test(String(p.nutriscore_grade || '')) ? String(p.nutriscore_grade).toLowerCase() : '',
     nova: [1, 2, 3, 4].includes(Number(p.nova_group)) && String(p.nova_group).trim() !== '' ? Number(p.nova_group) : 0,
-    additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e\d{3,4}[a-z]?$/.test(t)).slice(0, 40),
+    additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e(?:\d{3,4}[a-z]?|14xx)$/.test(t)).slice(0, 40),
     cats: tags(p.categories_tags).slice(0, 40),
     // what the front of the pack says, as far as the database has it: its name, its common name and its claim labels
     says: [p.product_name, p.generic_name_en || p.generic_name].filter(Boolean).join(' . ').toLowerCase().replace(/\s+/g, ' ').slice(0, 300),
@@ -3345,6 +3345,133 @@ const currencyOf = (text) => (/₹|\brs\.? ?\d|\binr\b/i.test(text) ? 'INR' : /\
 const MONEY_RX = /(?:₹|\brs\.?|\binr\b|\$|£|€)\s*(\d+(?:\.\d{1,2})?)/gi;
 const NOT_ITEM = /\b(sub\s?total|total|tax|vat|gst|bag|coupon|discount|savings|saved|change|cash|card|visa|balance|tender|points|thank|charges?|fees?|tip|order(?:ed|s)?|deliver\w*|paid|payment|upi|invoice|address|wallet|cashback|promo|refund|void(?:ed)?|rider|rating|reorder|support|\d+ min(?:ute)?s?)\b/;
 const SIZE_WORDS = 'kg|kgs|g|gm|gms|lb|lbs|oz|l|ltr|litres?|liters?|ml|gal';
+// ---------- the reading, checked against the receipt ----------
+// The model reads the receipt; code then holds its reading against what is printed. Money lines never become things at home, an
+// allergy is read off the printed line as well as the model's name, a line with nothing to show for it is handed back to be added
+// with a tap, an item with no line at all is asked about, and a count the line does not support is not believed.
+const MONEY_NAME = /^(?:sub ?total|grand total|order total|item total|total(?: savings| items| amount| due)?|(?:sales |state )?tax(?:es)?|vat|[cs]?gst|hst|(?:delivery|service|handling|platform|bag|bottle) (?:fee|charge)s?|delivery|tip|change(?: due)?|discounts?|coupons?|savings|balance(?: due)?|cash|(?:visa|mastercard|debit|credit)(?: tend(?:er)?| card| debit| credit)?|amount (?:due|paid|tendered)|round(?:ing)? ?off)$/i;
+const LINE_PRICE = /(?:[$₹€£]|\brs\.? ?)\s*(\d+(?:[.,]\d{1,2})?)|(?<![\d.])(\d+\.\d{2})(?![\d.])/gi;
+const MONEY_LINE = /\b(?:sub ?total|total|tax|vat|[cs]?gst|coupon|discount|savings|you saved|change due|cash|card|visa|mastercard|balance|tender|delivery|handling|fees?|tip|payment|paid|refund|void(?:ed)?|approv\w*|items sold)\b/i;
+// not a product, though it carries a number: offers, rewards, what was handed back, the line a weight is worked out on
+const NOISE_LINE = /\b(?:offer|rewards?|extrabucks|clubcard|price saving|net amount|items?\b.{0,8}\bqty|to pay|debit|change|returned?|void(?:ed)?)\b/i;
+const GIVEN_BACK = /-\s*[$₹€£]?\s*\d+[.,]\d{2}|\d+[.,]\d{2}\s*-(?!\S)/;
+// the words of a printed line, without its price, size or codes
+const bareName = (raw) => String(raw).split('|')[0].replace(LINE_PRICE, ' ').replace(/\b\d+(?:\.\d+)?\s*(?:kg|kgs|g|gm|lbs?|oz|fl|l|ml|gal|ct|count|pk|pack|pcs?)\b/gi, ' ').replace(/[^\p{L}' &]+/gu, ' ').replace(/(^|\s)\p{L}(?=\s|$)/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
+function pricedLines(text) {
+  // a weight and its price printed under the name belong to the name ("1.82 lb @ 3.99 /lb", "WT 7.26", "2 @ 1.25")
+  const joined = [];
+  for (const l of dropOrders(String(text || '')).split('\n')) {
+    if (joined.length && /^\s*(?:wt\b|\d+(?:\.\d+)?\s*(?:lb|kg|oz)?\s*@)/i.test(l)) joined[joined.length - 1] += ' ' + l.trim(); else joined.push(l);
+  }
+  const all = orderLines(joined.join('\n')), piped = all.filter((l) => l.includes('|'));
+  const out = [];
+  for (let raw of piped.length ? piped : all) {
+    // a saving printed under an item comes off its price, not the item off the receipt
+    const off = raw.match(new RegExp('\\s*\\S*\\s+(?:' + GIVEN_BACK.source + ')\\s*\\S?$'));
+    if (off && off.index > 0 && [...raw.slice(0, off.index).matchAll(LINE_PRICE)].length) raw = raw.slice(0, off.index);
+    if (GIVEN_BACK.test(raw)) { // a voided or returned line takes the earlier line of that name with it
+      const gone = bareName(raw), at = out.findIndex((l) => l.name === gone);
+      if (at > -1) out.splice(at, 1);
+      continue;
+    }
+    if (MONEY_LINE.test(raw) || NOISE_LINE.test(raw) || STORE_NAMES.some((x) => x[1].test(raw.toLowerCase()) && !/\d\.\d{2}/.test(raw))) continue;
+    const prices = [...raw.matchAll(LINE_PRICE)].map((m) => Number(String(m[1] || m[2]).replace(',', '.')));
+    if (!prices.length && !piped.length) continue;
+    const bare = bareName(raw);
+    if (bare.length < 3 || /^(?:(?:lb|lbs|kg|oz|ea|wt|at)\s*)+$/i.test(bare)) continue;
+    out.push({ raw, name: bare, prices });
+  }
+  return out;
+}
+// one word of the model's name against one word of the print: the same, cut short ("veg"), with letters left out ("mlk", "whl"),
+// or one letter off ("peamut")
+function likeWord(a, b) {
+  if (a === b) return true;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s.length < 3 || s[0] !== l[0]) return false;
+  if (l.startsWith(s)) return true;
+  if (l.length - s.length <= 1 && s.length >= 4) {
+    let i = 0; while (i < s.length && s[i] === l[i]) i++;
+    if (s.slice(i + (s.length === l.length ? 1 : 0)) === l.slice(i + 1)) return true;
+  }
+  let i = 0; for (const c of l) if (c === s[i]) i++;
+  return i === s.length && s.length * 3 >= l.length * 2;
+}
+function lineScore(a, line) {
+  const words = normItem(a.name).split(' ').filter((w) => w.length > 2), printed = normItem(line.name).split(' ').filter((w) => w.length > 1);
+  const share = words.length ? words.filter((w) => printed.some((x) => likeWord(w.replace(/s$/, ''), x.replace(/s$/, '')))).length / words.length : 0;
+  const known = stapleFor(line.name) || itemInfo(line.name);
+  const same = !!known && keyOf(known.name) === keyOf(a.name);
+  const priced = a.price > 0 && line.prices.some((x) => Math.abs(x - a.price) < 0.005);
+  if (!priced && !same && share < 0.5) return 0;
+  return share * 3 + (same ? 2 : 0) + (priced ? 2.5 : 0);
+}
+function checkReading(out, text, profile) {
+  out.actions = out.actions.filter((a) => !(a.action === 'add' && MONEY_NAME.test(a.name.trim())));
+  const lines = pricedLines(text);
+  if (lines.length < 2) return out; // a typed note, not a receipt
+  const adds = out.actions.filter((a) => a.action === 'add');
+  const pairs = [];
+  lines.forEach((l, i) => adds.forEach((a, j) => { const n = lineScore(a, l); if (n) pairs.push([n, i, j]); }));
+  pairs.sort((x, y) => y[0] - x[0]);
+  const lineOf = new Map(), of = new Map();
+  for (const [, i, j] of pairs) if (!lineOf.has(i) && !of.has(j)) { lineOf.set(i, j); of.set(j, [i]); }
+  // the same thing bought on two lines belongs to the one item
+  for (const [, i, j] of pairs) if (!lineOf.has(i) && of.has(j) && lines[of.get(j)[0]].name === lines[i].name) { lineOf.set(i, j); of.get(j).push(i); }
+  const unread = [], careful = !!profile && restricted(profile);
+  lines.forEach((l, i) => {
+    const warn = careful ? homeWarn(l.name, profile, 'Kitchen') || '' : '';
+    if (lineOf.has(i)) { const a = adds[lineOf.get(i)]; if (warn && !a.warn) a.warn = warn; }
+    else unread.push({ name: titleCase(l.name), warn });
+  });
+  adds.forEach((a, j) => {
+    const mine = (of.get(j) || []).map((i) => lines[i]);
+    if (!mine.length) return;
+    const printed = mine.map((l) => l.raw.replace(LINE_PRICE, ' ')).join(' ');
+    // a weight or volume printed on the line is the amount, whatever the model said
+    const amounts = mine.map((l) => lineAmount(l.raw.replace(LINE_PRICE, ' '))), first = amounts[0];
+    if (first && a.unit !== 'pcs' && amounts.every((m) => m && m.unit === first.unit)) { a.quantity = Math.round(amounts.reduce((t, m) => t + m.quantity, 0) * 100) / 100; a.unit = first.unit; return; }
+    const big = a.unit === 'pcs' ? a.quantity >= 4 : ['kg', 'L', 'lb'].includes(a.unit) && a.quantity >= 10;
+    if (!big) return;
+    // a count the print supports: a number on the line, two of them multiplied ("12 ct, Qty 2"), times the lines it is on, or a dozen
+    const nums = (printed.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => n > 0 && n <= 200);
+    if (/\b(?:dozen|doz|dz)\b/i.test(printed)) nums.push(12);
+    const ways = new Set([mine.length]);
+    nums.forEach((x, i) => { ways.add(x); ways.add(x * mine.length); nums.forEach((y, j) => { if (i !== j) ways.add(x * y); }); });
+    if (!ways.has(a.quantity)) { a.quantity = 1; a.sure = false; a.each = 0; }
+  });
+  // no line for it and no line left over that it could be: the model made it up, or so it seems, so it is asked about
+  if (!unread.length) {
+    const loose = adds.filter((a, j) => !of.has(j));
+    if (loose.length && loose.length < adds.length) {
+      out.actions = out.actions.filter((a) => !loose.includes(a));
+      out.doubts = (out.doubts || []).concat(loose.map((a) => ({ name: a.name, why: 'maybe' })));
+    }
+  }
+  if (unread.length) out.unread = unread.slice(0, 20);
+  return out;
+}
+// The same receipt saved twice doubles everything at home, so it is asked about first. Kept: the shop, the day and each line's
+// name and price, for the last thirty receipts.
+function receiptMark(body) {
+  const adds = (Array.isArray(body.actions) ? body.actions : []).filter((a) => a && a.action === 'add');
+  const prices = adds.map((a) => Number(a.price)).filter((v) => v > 0).map((v) => v.toFixed(2)).sort();
+  const names = adds.map((a) => keyOf(String(a.name || ''))).filter(Boolean).sort();
+  if (prices.length < 2 && names.length < 3) return null;
+  return { store: String(body.store || '').toLowerCase().replace(/[^a-z0-9]/g, ''), bought: String(body.bought || ''), prices, names };
+}
+function sameReceipt(a, b) {
+  if (a.store !== b.store || (a.bought && b.bought && a.bought !== b.bought)) return false;
+  const key = a.prices.length >= 2 && b.prices.length >= 2 ? 'prices' : 'names';
+  const left = b[key].slice();
+  const shared = a[key].filter((v) => { const i = left.indexOf(v); if (i < 0) return false; left.splice(i, 1); return true; }).length;
+  return shared >= 0.8 * Math.max(a[key].length, b[key].length);
+}
+async function seenReceipts(env) {
+  const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'receipts'").first();
+  try { const v = JSON.parse((row && row.v) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+
 // a line that holds only an amount or a price ("500 ml x 2", "₹58") belongs to the item on the line above it
 function orderLines(text) {
   const out = [];
@@ -5196,7 +5323,15 @@ async function api(request, env, url, ctx) {
   if (path === '/api/apply' && method === 'POST') {
     const body = await request.json().catch(() => null);
     if (!body || !Array.isArray(body.actions)) return json({ error: 'bad_actions' }, 400);
-    return json(await apply(env, body, today, SOURCES.includes(body.source) ? body.source : 'hand', me));
+    const source = SOURCES.includes(body.source) ? body.source : 'hand';
+    const mark = (source === 'bill' || source === 'text') && !body.auto ? receiptMark(body) : null;
+    const past = mark ? await seenReceipts(env) : [];
+    const had = mark && !body.again ? past.find((p) => sameReceipt(mark, p)) : null;
+    // only while what it brought is still at home: after an undo the receipt is new again
+    if (had && (await env.DB.prepare('SELECT COUNT(*) n FROM items WHERE qty > 0 AND name_key IN (' + had.names.map(() => '?').join(',') + ')').bind(...had.names).first()).n) return json({ repeat: { at: had.at, store: String(body.store || '') }, changes: [], added: 0, used: 0 });
+    const result = await apply(env, body, today, source, me);
+    if (mark) await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('receipts', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify([{ ...mark, at: today }].concat(past.filter((p) => !sameReceipt(mark, p))).slice(0, 30))).run();
+    return json(result);
   }
 
   if (path === '/api/receipt/ingredients' && method === 'POST') {
@@ -5416,7 +5551,7 @@ async function api(request, env, url, ctx) {
       if (!out && !ai && kind === 'text') { const rows = (await env.DB.prepare('SELECT name, qty, unit FROM items').all()).results; out = quickReceipt(text, rows, profile); out.offline = true; }
       if (!out) {
         if (seen && !seen.text) out = { intent: 'update', store: '', bought: '', currency: '', actions: [] }; // nothing certain to read: only the questions remain
-        else try { out = sanitize(await structure(env, kind, text, today, known, profile), kind); if (seen) { const k = keepSeen(out.actions, seen.names); out.actions = shelfFill(k.actions, seen.text, profile); out.unseen = k.dropped; } if (kind === 'bill' || kind === 'text') out.actions = keepBrands(out.actions, text); out.actions.forEach((a) => enrich(a, profile, kind === 'bill' || kind === 'shelf' ? text : '')); await learnFacts(env, out.actions); }
+        else try { out = sanitize(await structure(env, kind, text, today, known, profile), kind); if (seen) { const k = keepSeen(out.actions, seen.names); out.actions = shelfFill(k.actions, seen.text, profile); out.unseen = k.dropped; } if (kind === 'bill' || kind === 'text') out.actions = keepBrands(out.actions, text); out.actions.forEach((a) => enrich(a, profile, kind === 'bill' || kind === 'shelf' ? text : '')); if (kind === 'bill' || kind === 'text') out = checkReading(out, text, profile); await learnFacts(env, out.actions); }
         catch (e) {
           // the allowance ran out while reading a pasted receipt or order: code reads the lines it knows, the same as with no credits
           if (kind !== 'text' || !isQuota(e)) throw e;
@@ -5430,6 +5565,12 @@ async function api(request, env, url, ctx) {
       const label = product ? labelCheck(product, profile) : null;
       if (product) await keepPack(env, product);
       if (label) out.actions.forEach((a) => { if (a.action === 'add') a.warn = label.warn; });
+      // two brands under one name would share a score and a shelf: the second one goes in with its brand
+      if (product && product.brand) for (const a of out.actions) {
+        if (a.action !== 'add') continue;
+        const other = await env.DB.prepare('SELECT code FROM scores WHERE name_key = ?').bind(keyOf(a.name).slice(0, 60)).first();
+        if (other && other.code && product.code && other.code !== product.code && !normKey(a.name).includes(normKey(product.brand))) a.name = (product.brand + ' ' + a.name).slice(0, 60);
+      }
       // the health score is worked out and kept for every scan; it is shown only in a home that turned scores on
       let health = null;
       if (product) {

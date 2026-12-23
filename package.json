@@ -72,7 +72,8 @@
     "test:barcode:photos": "node evals/barcode-audit.cjs",
     "test:barcode:fresh": "node evals/barcode-audit.cjs --fresh",
     "test:barcode:walk": "node evals/barcode-walk.cjs",
-    "test:gaps": "node --no-warnings evals/gaps.mjs"
+    "test:gaps": "node --no-warnings evals/gaps.mjs",
+    "test:reading": "node --no-warnings evals/e2e/server.mjs 8840 & sleep 2; node --no-warnings evals/receipts/guard.mjs 8840; s=$?; kill %1; exit $s"
   },
   "devDependencies": {
     "wrangler": "^4.162.0",
