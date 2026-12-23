@@ -990,9 +990,9 @@ function receiptLines(text) {
 }
 const matchWords = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORTS[w] || w).join(' ').split(' ').filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 const sameProduct = (words, prod) => { const have = new Set(matchWords(prod.brand + ' ' + prod.name)); return words.every((w) => have.has(w)); };
-const slimProduct = (p) => ({ name: p.name, brand: p.brand, code: p.code, ingredients: String(p.ingredients || '').slice(0, 1500), allergens: p.allergens, traces: p.traces, labels: p.labels, per100: p.per100, drink: p.drink, additives: p.additives });
+const slimProduct = (p) => ({ name: p.name, brand: p.brand, code: p.code, ingredients: String(p.ingredients || '').slice(0, 1500), allergens: p.allergens, traces: p.traces, labels: p.labels, per100: p.per100, drink: p.drink, additives: p.additives, grade: p.grade, nova: p.nova, never: (p.cats || []).some((c) => NOT_SCORED.test(c)) });
 async function searchProducts(env, q, cc) {
-  const root = rootDB(env), key = 'ofs:' + (cc || '') + ':' + q;
+  const root = rootDB(env), key = 'ofs2:' + (cc || '') + ':' + q;
   const hit = await root.prepare('SELECT v FROM settings WHERE k = ?').bind(key).first();
   if (hit) { try { const c = JSON.parse(hit.v); if (Date.now() - c.at < 7 * 86400000) return c.list; } catch (e) { /* read again */ } }
   // the database allows 10 searches a minute from one address, for all homes together
@@ -1006,7 +1006,7 @@ async function searchProducts(env, q, cc) {
   } catch (e) { return null; } // not reached is "not checked", never "no match"
   const list = (Array.isArray(data.products) ? data.products : []).map((p) => productFrom({ status: 1, product: p })).filter(Boolean).map(slimProduct);
   await root.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(key, JSON.stringify({ at: Date.now(), list })).run();
-  if (Math.random() < 0.05) await root.prepare("DELETE FROM settings WHERE k IN (SELECT k FROM settings WHERE k LIKE 'ofs:%' ORDER BY k LIMIT max(0, (SELECT COUNT(*) FROM settings WHERE k LIKE 'ofs:%') - 500))").run();
+  if (Math.random() < 0.05) await root.prepare("DELETE FROM settings WHERE k LIKE 'ofs:%' OR k IN (SELECT k FROM settings WHERE k LIKE 'ofs2:%' ORDER BY k LIMIT max(0, (SELECT COUNT(*) FROM settings WHERE k LIKE 'ofs2:%') - 500))").run();
   return list;
 }
 // a pack scanned by barcode is remembered for this home, so the same thing on a later receipt is checked against that exact label
@@ -1031,28 +1031,51 @@ function judgeLine(line, list, exact, profile) {
   const warn = findings.some((f) => /^(contains|may contain|not labelled|has )/.test(f.what));
   return { line, status: warn ? 'warn' : findings.length ? 'note' : 'none', exact, matched: n, example: [usable[0].brand, usable[0].name].filter(Boolean).join(' '), ingredients: usable[0].ingredients.slice(0, 600), findings };
 }
+// ---------- a receipt's health score ----------
+// One line of a receipt, scored or not, and always with the reason. A pack this home scanned has its own score. Otherwise the
+// products whose names hold every word of the line are scored by the same published parts, and the middle one is taken as a guess,
+// with the lowest and highest beside it. When they are more than SPREAD points apart the name does not say which food it is, so
+// no number is made up for it. The app adds the lines up (receiptScore in app.js) and shows each one.
+const SPREAD = 25;
+const NEVER_NAME = /\b(?:infant|baby|toddler) (?:formula|food|cereal)\b|\bformula\b|(?<!root |ginger )\bbeers?\b|\bwines?\b(?! vinegar)|\b(?:vodka|whisk(?:e)?y|tequila|rum|gin|prosecco|champagne|cider beer|multivitamins?|vitamins?|supplements?|protein powder|creatine)\b/;
+function lineHealth(line, list, exact, rows) {
+  if (exact) {
+    const p = list[0], kept = (rows || []).find((r) => r.code && r.code === p.code), h = kept ? healthOf(kept) : null, s = h || healthScore(p);
+    if (s) return { kind: 'pack', score: s.score, low: s.score, high: s.score, of: 1, name: [p.brand, p.name].filter(Boolean).join(' '), code: p.code || '', detail: s };
+    return p.never || NEVER_NAME.test(line.toLowerCase()) ? { kind: 'never' } : { kind: 'none', why: 'no Nutri-Score on file for the pack you scanned' };
+  }
+  if (NEVER_NAME.test(line.toLowerCase()) || (list.length && list.filter((p) => p.never).length * 2 > list.length)) return { kind: 'never' };
+  if (!list.length) return { kind: 'none', why: 'no product with that name' };
+  const got = list.map((p) => ({ p, s: healthScore(p) })).filter((x) => x.s).sort((a, b) => a.s.score - b.s.score);
+  if (!got.length) return { kind: 'none', why: 'no Nutri-Score on file for ' + (list.length === 1 ? 'the matching product' : 'any of ' + list.length + ' matching products') };
+  const low = got[0].s.score, high = got[got.length - 1].s.score, mid = got[Math.floor((got.length - 1) / 2)];
+  if (high - low > SPREAD) return { kind: 'mixed', low, high, of: got.length, why: got.length + ' matching products score from ' + low + ' to ' + high + ', too far apart to guess' };
+  return { kind: 'guess', score: mid.s.score, low, high, of: got.length, name: [mid.p.brand, mid.p.name].filter(Boolean).join(' '), code: mid.p.code || '', detail: { level: 'official', ...mid.s } };
+}
 async function checkReceipt(env, lines, profile, cc) {
   const packs = (await env.DB.prepare("SELECT v FROM settings WHERE k LIKE 'pack:%'").all()).results.map((r) => { try { return JSON.parse(r.v); } catch (e) { return null; } }).filter(Boolean);
-  const out = [], later = [];
+  const scored = scoresOn(profile), out = [], later = [], fresh = [], other = [];
+  const known = scored ? (await env.DB.prepare('SELECT * FROM scores WHERE code IS NOT NULL ORDER BY at DESC LIMIT 500').all().catch(() => ({ results: [] }))).results : [];
+  const add = (line, list, exact) => out.push({ ...judgeLine(line, list, exact, profile), ...(scored ? { health: lineHealth(line, list, exact, known) } : {}) });
   let searches = 0;
   for (const raw of lines) {
     const line = scrub(String(raw || '')).replace(/\s+/g, ' ').trim().slice(0, 60), words = matchWords(line);
     if (!words.length) continue;
     const staple = stapleFor(line);
-    if (LABELLED_NOT.test(words.join(' '))) continue; // nothing to eat
+    if (LABELLED_NOT.test(words.join(' ')) || (staple && staple.area && !['Kitchen', 'Kids'].includes(staple.area))) { other.push(line); continue; } // nothing to eat
     const mine = packs.filter((p) => sameProduct(words, p));
-    if (mine.length === 1) { out.push(judgeLine(line, mine, true, profile)); continue; }
-    if (staple && PLAIN_AREA.test(staple.area + '/' + staple.category) && words.length <= 2) continue; // fresh produce carries no label
-    if (words.length < 2) { out.push({ line, status: 'unchecked', why: 'the name is too short to know which product it is' }); continue; }
+    if (mine.length === 1) { add(line, mine, true); continue; }
+    if (staple && PLAIN_AREA.test(staple.area + '/' + staple.category) && words.filter((w) => !/^(?:organic|fresh|baby|large|small|ripe|loose|whole)$/.test(w)).length <= 2) { fresh.push(line); continue; } // fresh produce carries no label
+    if (words.length < 2) { out.push({ line, status: 'unchecked', why: 'the name is too short to know which product it is', ...(scored ? { health: NEVER_NAME.test(line.toLowerCase()) ? { kind: 'never' } : { kind: 'none', why: 'the name is too short to know which product it is' } } : {}) }); continue; }
     if (searches >= 8) { later.push(line); continue; }
     searches++;
     const found = await searchProducts(env, words.join(' '), cc);
     if (found === null) { later.push(line); continue; }
-    out.push(judgeLine(line, found.filter((p) => sameProduct(words, p)), false, profile));
+    add(line, found.filter((p) => sameProduct(words, p)), false);
   }
   const rank = { warn: 0, note: 1, unchecked: 2, none: 3 };
   out.sort((a, b) => rank[a.status] - rank[b.status]);
-  return { items: out, later };
+  return { items: out, later, fresh, other };
 }
 
 // ---------- health scores ----------
@@ -1086,7 +1109,7 @@ const NOT_SCORED = /^[a-z]{2}:(?:baby-|infant-|follow-on-|toddler-|growing-up-mi
 const bandOf = (n) => (n >= 75 ? 'Excellent' : n >= 50 ? 'Good' : n >= 25 ? 'Fair' : 'Poor');
 function healthScore(prod) {
   if (!prod || !prod.grade || !(prod.grade in NUTRI_PTS)) return null;
-  if ((prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
+  if (prod.never || (prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
   const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
   const found = new Set((prod.additives || []).filter((e) => WATCH[e]));
   for (const [e, w] of Object.entries(WATCH)) if (listed && (w.rx.test(listed) || new RegExp('\\b(?:e|ins)[ -]?' + e.slice(1) + '\\b').test(listed))) found.add(e);

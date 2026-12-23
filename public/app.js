@@ -1619,10 +1619,11 @@
   /* Ingredients on a receipt: each line is matched to products by name and their labels are read. It runs after the card is
      up, so the receipt is never slower. A name match is not the pack in the bag, and the card says so. */
   async function checkIngredients(info,lines){
-    var had=info.ing&&info.ing.items||[];info.ing={busy:true,items:had,later:[]};
-    try{var r=await api('/api/receipt/ingredients',{method:'POST',body:JSON.stringify({lines:lines})});info.ing={items:had.concat(r.items||[]),later:r.later||[]}}
-    catch(e){info.ing={items:had,later:lines,failed:true}}
-    if(doneInfo===info&&$('ingBox'))$('ingBox').replaceWith(ingSection())}
+    var had=info.ing&&info.ing.items||[];var was=info.ing||{},fresh=was.fresh||[],other=was.other||[];info.ing={busy:true,items:had,later:[],fresh:fresh,other:other};
+    try{var r=await api('/api/receipt/ingredients',{method:'POST',body:JSON.stringify({lines:lines})});info.ing={items:had.concat(r.items||[]),later:r.later||[],fresh:fresh.concat(r.fresh||[]),other:other.concat(r.other||[])}}
+    catch(e){info.ing={items:had,later:lines,failed:true,fresh:fresh,other:other}}
+    if(doneInfo===info)redrawIng()}
+  function redrawIng(){if($('ingBox'))$('ingBox').replaceWith(ingSection());if($('rcScore'))$('rcScore').replaceWith(receiptScoreBlock())}
   function ingSection(){
     var g=doneInfo.ing,box=el('section','ing');box.id='ingBox';box.append(el('h3','','Ingredients on this receipt'));
     if(!g)return box;
@@ -1638,7 +1639,7 @@
       ul.append(li)});
     if(ul.children.length)box.append(ul);
     if(!g.busy&&left){var u=el('details'),care=!!profile&&[profile].concat(profile.members||[]).some(function(m){return (m.allergies||[]).length||(m.rules||[]).indexOf('Celiac')>-1});u.open=care;u.append(el('summary','','Not checked ('+left+')'+(care?' for allergies':'')),el('p','sub',miss.map(function(x){return x.line}).concat(g.later||[]).join(', ')+'. Scan a barcode to check one exactly.'));box.append(u)}
-    if(!g.busy&&g.later&&g.later.length)box.append(btn('mini','Check the rest',function(){var l=g.later,p=checkIngredients(doneInfo,l);$('ingBox').replaceWith(ingSection());return p}));
+    if(!g.busy&&g.later&&g.later.length)box.append(btn('mini','Check the rest',function(){var p=checkIngredients(doneInfo,g.later);redrawIng();return p}));
     if(!g.busy)box.append(el('p','sub','Labels from Open Food Facts. A name match can be wrong, and nothing here means a food is safe.'));
     return box}
   /* lines of a receipt that could not be read: shown, and added with one tap, never dropped quietly */
@@ -1650,7 +1651,44 @@
         if(r&&r.changes&&r.changes[0])done.push(r.changes[0]);doneInfo.unread=doneInfo.unread.filter(function(x){return x!==u});await refresh();toast('Added '+name+'.')}
       catch(e){if(e.code!=='locked')toast(why(e,'Could not add that.'))}}));ul.append(li)});
     box.append(ul);c.append(box)}
-  function ingBlock(c){if(doneInfo&&doneInfo.ing)c.append(ingSection())}
+  function ingBlock(c){if(doneInfo&&doneInfo.ing){if(scoresOn())c.append(receiptScoreBlock());c.append(ingSection())}}
+  /* The receipt's health score. A plain average of the foods that have a score, each counted once. It is shown only when at
+     least three packaged foods, and at least half of them, have one; fresh produce and what is never scored stay out of both
+     sides of that count, and are said. low and high are the same average if every name match were its lowest or highest product. */
+  function receiptScore(g){
+    var has=function(k){return g.items.filter(function(x){return x.health&&x.health.kind===k})},pack=has('pack'),guess=has('guess'),mixed=has('mixed'),none=has('none'),never=has('never');
+    var scored=pack.concat(guess),later=(g.later||[]).length,foods=scored.length+mixed.length+none.length+later;
+    var avg=function(k){return scored.length?Math.round(scored.reduce(function(t,x){return t+x.health[k]},0)/scored.length):null};
+    return {pack:pack,guess:guess,scored:scored.slice().sort(function(a,b){return a.health.score-b.health.score}),out:mixed.concat(none),never:never,later:later,foods:foods,fresh:(g.fresh||[]).length,
+      show:scored.length>=3&&scored.length*2>=foods,sum:scored.reduce(function(t,x){return t+x.health.score},0),score:avg('score'),low:avg('low'),high:avg('high')}}
+  function receiptScoreBlock(){
+    var g=doneInfo.ing,box=el('section','ing');box.id='rcScore';box.classList.add('rc');box.append(el('h3','','Health score of this receipt'));
+    if(g.busy){box.append(el('p','sub','Working it out\u2026'));return box}
+    var r=receiptScore(g),food=function(n){return n+(n===1?' packaged food':' packaged foods')},rows=function(list,line,cls){var ul=el('ul','list');list.forEach(function(x){var li=el('li','ingrow '+(cls||''));li.append(el('div','name',cap(typeof x==='string'?x:x.line)));var t=line&&line(x);if(t)li.append(el('div','sub',t));ul.append(li)});return ul};
+    if(!r.foods&&!r.never.length){box.append(el('p','sub',r.fresh?'Only fresh fruit and vegetables here. They carry no label score, so there is no number to give.':'No packaged food on this receipt to score.'));return box}
+    var src=function(x){var h=x.health;return h.kind==='pack'?'The pack you scanned: '+h.name:h.of===1?'My guess, from the one matching product: '+h.name:'My guess, the middle of '+h.of+' matching products'+(h.low===h.high?', all '+h.low:' ('+h.low+' to '+h.high+')')+': '+h.name};
+    if(r.show){
+      var top=el('div','scoretop'),num=el('div','scorenum'),d=el('div'),about=r.guess.length?'About ':'';
+      num.append(el('b','',String(r.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score of this receipt: '+about.toLowerCase()+r.score+' of 100');
+      d.append(el('div','name',about+r.score+' of 100'),el('div','sub','From '+r.scored.length+' of '+food(r.foods)+'. '+(r.pack.length?r.pack.length+(r.pack.length===1?' is a pack':' are packs')+' you scanned. ':'')+(r.guess.length?(r.pack.length||r.guess.length===1?r.guess.length:'All '+r.guess.length)+(r.guess.length===1?' is':' are')+' my guess, matched by name.':'')));
+      if(r.guess.length&&r.low!==r.high)d.append(el('div','sub','It could be '+r.low+' to '+r.high+', depending on which products you bought.'));
+      top.append(num,d);box.append(top);
+      var low=r.scored.filter(function(x){return x.health.score<50}).slice(0,3);
+      if(low.length){box.append(el('div','kicker','Lowest scores'));var ll=el('ul','list');low.forEach(function(x){var li=el('li','row'),w=el('div','grow');w.append(el('div','name',cap(x.line)),el('div','sub',(x.health.kind==='guess'?'About ':'')+x.health.score+' of 100'));li.append(w);if(x.health.code)li.append(btn('mini','Better options',function(){return openBetter(x.health.code,cap(x.line))}));ll.append(li)});box.append(ll)}
+    }else{
+      box.append(el('div','name','Not enough to score yet'),el('p','sub','I have a score for '+r.scored.length+' of '+food(r.foods)+'. I need at least three, and at least half, so the number means something.'+(r.later?'':' Scanning a barcode gives an exact score.')))}
+    if(r.fresh)box.append(el('p','sub','Plus '+r.fresh+(r.fresh===1?' fresh fruit or vegetable':' fresh fruit and vegetables')+'. No label, so not in the number.'));
+    if(r.later)box.append(el('p','sub',r.later+(r.later===1?' food is':' foods are')+' not looked up yet. Tap Check the rest below.'));
+    var how=el('details');how.append(el('summary','','How this was worked out'));
+    if(r.scored.length){how.append(el('div','kicker','Counted ('+r.scored.length+')'));var ul=el('ul','list');
+      r.scored.forEach(function(x){var li=el('li','ingrow'),h=x.health,one=el('details'),sm=el('summary','rcfood');sm.append(el('span','name',cap(x.line)),el('b','',(h.kind==='guess'?'about ':'')+h.score));
+        one.append(sm,el('p','sub',src(x)+'.'),scoreBlock(Object.assign({},h.detail,{from:'',code:''})));li.append(one);ul.append(li)});how.append(ul);
+      if(r.show)how.append(el('p','sub',r.scored.map(function(x){return x.health.score}).join(' + ')+' = '+r.sum+'. Divided by '+r.scored.length+(r.sum%r.scored.length?', that rounds to ':', that is ')+r.score+'. Each food counts once, however many you bought.'))}
+    if(r.out.length)how.append(el('div','kicker','Not counted ('+r.out.length+')'),rows(r.out,function(x){return cap(x.health.why)+'.'}));
+    if(r.never.length)how.append(el('div','kicker','Never scored ('+r.never.length+')'),rows(r.never),el('p','sub','I do not score baby food, formula, alcohol or supplements.'));
+    if((g.other||[]).length)how.append(el('p','sub','Not food, so left out: '+g.other.join(', ')+'.'));
+    how.append(el('p','sub','Scores use the Nutri-Score, the NOVA processing group and flagged additives from Open Food Facts. It is about the products, not about anyone\u2019s health.'));
+    box.append(how);return box}
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
   function editDone(c,li){

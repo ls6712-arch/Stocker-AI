@@ -13,7 +13,7 @@ const STAND_IN = [
   ['e2e', 'evals/e2e/journey.cjs', 8811], ['welcome', 'evals/welcome-audit.cjs', 8813], ['signup', 'evals/signup-audit.cjs', 8812, { E2E_SIGNUP: '1', E2E_HOMES_MAX: '2' }],
   ['motion', 'evals/motion-audit.cjs', 8813, { E2E_SIGNUP: '1' }], ['scan', 'evals/scan-audit.cjs', 8814], ['pipeline', 'evals/pipeline-audit.cjs', 8815, { E2E_PIPELINE: 'owner' }],
   ['sub', 'evals/subscriber-audit.cjs', 8799], ['screens', 'evals/screens-audit.cjs', 8817], ['health', 'evals/health-audit.cjs', 8816], ['checks', 'evals/checks-audit.cjs', 8799],
-  ['receipts', 'evals/receipts/audit.cjs', 8822], ['feedback', 'evals/feedback-audit.cjs', 8816], ['ingredients', 'evals/ingredients-audit.cjs', 8823], ['watch', 'evals/watch-audit.cjs', 8817],
+  ['receipts', 'evals/receipts/audit.cjs', 8822], ['feedback', 'evals/feedback-audit.cjs', 8816], ['ingredients', 'evals/ingredients-audit.cjs', 8823], ['watch', 'evals/watch-audit.cjs', 8817], ['receipt-score', 'evals/receipt-score-audit.cjs', 8824],
 ];
 // walks on Cloudflare's local runtime (wrangler dev), each on an empty local database
 const LOCAL = ['app-audit', 'uat-audit', 'finish-audit', 'compete-audit', 'less-audit', 'rules-audit', 'homes-audit'];

@@ -961,3 +961,14 @@ An attack on the whole app, not only the newest commit. Every defect below was r
 **Receipts by code.** A line with BAG in it is read; VOID and RETURN lines take back the line they name; "1.82 lb @ 0.59 /lb" under a name is its amount.
 
 **Known limits.** Name lists still do not generalise: the label is the real check. Every model answer in these checks was a stand-in. "Used 2 eggs", then "make that three", still depends on the model.
+
+## A receipt's health score (23 Dec 2026, branch `tote-receipt-score-1`, not live)
+
+After a receipt or order, `/api/receipt/ingredients` returns `health` with each line (`lineHealth`), and the app adds them up (`receiptScore`, `receiptScoreBlock` in `app.js`). No AI call and no extra search: the same product matches as the ingredient check, now kept with their Nutri-Score and NOVA group (cache key `ofs2:`).
+
+- **Per line, always with the reason:** `pack` (scanned here before: the very score shown then), `guess` (the middle of the products whose names hold every word, with lowest and highest), `mixed` (matches more than 25 points apart: no number), `none` (no match, or no grade on file), `never` (baby food, formula, alcohol, supplements).
+- **The number:** a plain average, each food once. Shown only with at least three scored foods and at least half of the packaged ones; foods not looked up yet count against it. Fresh produce and `never` are outside the count and said.
+- **The card:** how many foods it rests on, how many are guesses, the range if every guess were its lowest or highest match, the lowest three with Better options, and "How this was worked out": each food's points, the sum, what was left out and why.
+- Scores off in the profile: no receipt score. The score is not stored; it goes when the receipt card is closed.
+
+Checks: `evals/receipt-score.mjs` (in `npm test`) and `evals/receipt-score-audit.cjs` (a browser walk). **Not measured:** how many real receipt lines find the right product. The 25 points and the half are choices to set from real receipts.
