@@ -968,7 +968,8 @@ After a receipt or order, `/api/receipt/ingredients` returns `health` with each 
 
 - **Per line, always with the reason:** `pack` (scanned here before: the very score shown then), `guess` (the middle of the products whose names hold every word, with lowest and highest), `mixed` (matches more than 25 points apart: no number), `none` (no match, or no grade on file), `never` (baby food, formula, alcohol, supplements).
 - **The number:** a plain average, each food once. Shown only with at least three scored foods and at least half of the packaged ones; foods not looked up yet count against it. Fresh produce and `never` are outside the count and said.
-- **The card:** how many foods it rests on, how many are guesses, the range if every guess were its lowest or highest match, the lowest three with Better options, and "How this was worked out": each food's points, the sum, what was left out and why.
+- **The card:** how many foods it rests on, how many are guesses, the range if every guess were its lowest or highest match, the lowest three with Better options, "See every food": each one's points, the sum, a link to its source, what was left out and why.
+- **"Why 48?"** is open on the card (`whyScore`): the average split into nutrition, processing and additives, which always add up to exactly the number shown (largest remainder rounding), what caused each, and the food that moves it most with the score without it. "Learn how scoring works" explains each part and says the 60/30/10 mix is our own choice.
 - Scores off in the profile: no receipt score. The score is not stored; it goes when the receipt card is closed.
 
 Checks: `evals/receipt-score.mjs` (in `npm test`) and `evals/receipt-score-audit.cjs` (a browser walk). **Not measured:** how many real receipt lines find the right product. The 25 points and the half are choices to set from real receipts.

@@ -7,6 +7,7 @@ import { loadAgent, ROOT } from './load.mjs';
 const A = await loadAgent(['checkReceipt', 'keepPack', 'productFrom', 'healthScore']);
 const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8'), at = app.indexOf('  function receiptScore(');
 const receiptScore = new Function(app.slice(at, app.indexOf('  function receiptScoreBlock(')) + ';return receiptScore')();
+const wa = app.indexOf('  function shareOut('), whyScore = new Function(app.slice(wa, app.indexOf('  function whyBlock(')) + ';return whyScore')();
 let pass = 0, n = 0;
 const ok = (name, c, got) => { n++; if (c) pass++; else console.log('  FAIL ' + name + '  ' + JSON.stringify(got ?? '').slice(0, 300)); };
 const db = (scores = []) => { const m = new Map(); return { prepare: (sql) => { let a = []; const st = { bind: (...x) => (a = x, st), first: async () => (m.has(a[0]) ? { v: m.get(a[0]) } : null),
@@ -53,5 +54,21 @@ ok('exactly half: a number', add([it('pack', 80), it('pack', 80), it('pack', 80)
 ok('foods not looked up yet count against it', !add([it('pack', 80), it('pack', 80), it('pack', 80)], { later: ['a', 'b', 'c', 'd'] }).show);
 ok('fresh food and wine change neither the number nor the share', (() => { const a = add([it('pack', 80), it('pack', 60), it('pack', 40), never], { fresh: ['a', 'b', 'c', 'd', 'e'] }); return a.show && a.score === 60 && a.foods === 3 && a.fresh === 5; })());
 ok('an empty receipt does not break', add([]).show === false && add([]).score === null);
+
+// why it is that number: the three parts always add up to exactly the score shown
+{
+  const food = (line, grade, nova, x = {}) => { const s = A.healthScore(A.productFrom({ status: 1, product: P(line, grade, nova, x) })); return { line, health: { kind: 'pack', score: s.score, low: s.score, high: s.score, detail: s } }; };
+  const w = (l) => { const r = add(l); return { r, w: whyScore(r) }; };
+  let x = w([food('cola', 'e', 4), food('chips', 'd', 4, { additives_tags: ['en:e951'] }), food('soup', 'b', 3), food('oats', 'a', 1)]);
+  ok('the parts add up to the score', x.w.parts.reduce((t, p) => t + p.got, 0) === x.r.score && x.w.parts.reduce((t, p) => t + p.max, 0) === 100, x.w.parts);
+  ok('what moves it most, and what it would be without', x.w.low.line === 'cola' && x.w.without === Math.round((x.r.sum - x.w.low.health.score) / 3), x.w);
+  ok('ultra-processed foods and flagged additives are named', x.w.ultra.map((u) => u.line).sort().join() === 'chips,cola' && x.w.flags.length === 1 && x.w.flags[0].food === 'chips');
+  let bad = 0; const G = 'abcde';
+  for (let i = 0; i < 400; i++) { const l = Array.from({ length: 3 + (i % 9) }, (_, j) => food('f' + j, G[(i * 7 + j * 3) % 5], (i + j * 5) % 5, j % 4 === 3 ? { ingredients_text: '' } : {})), y = w(l);
+    if (y.w.parts.reduce((t, p) => t + p.got, 0) !== y.r.score || y.w.parts.reduce((t, p) => t + p.max, 0) !== 100 || y.w.parts.some((p) => p.got > p.max || p.got < 0)) bad++; }
+  ok('they add up on 400 mixed receipts, with parts missing', bad === 0, bad);
+  x = w([food('one', 'a', 0), food('two', 'a', 0), food('three', 'a', 1)]); ok('a missing part is counted and said', x.w.gaps === 2, x.w.gaps);
+  x = w([food('one', 'b', 3), food('two', 'b', 3), food('three', 'b', 3)]); ok('all the same: nothing is said to move it', x.w.without === null);
+}
 console.log('Receipt score: ' + pass + ' of ' + n);
 process.exit(pass === n ? 0 : 1);

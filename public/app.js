@@ -1661,6 +1661,39 @@
     var avg=function(k){return scored.length?Math.round(scored.reduce(function(t,x){return t+x.health[k]},0)/scored.length):null};
     return {pack:pack,guess:guess,scored:scored.slice().sort(function(a,b){return a.health.score-b.health.score}),out:mixed.concat(none),never:never,later:later,foods:foods,fresh:(g.fresh||[]).length,
       show:scored.length>=3&&scored.length*2>=foods,sum:scored.reduce(function(t,x){return t+x.health.score},0),score:avg('score'),low:avg('low'),high:avg('high')}}
+  /* Why the number is what it is: the average split into its three parts, so they add up to exactly the score shown. A food with
+     a part missing has its other parts scaled to 100, as its own score does. Whole points are shared out largest remainder first. */
+  function shareOut(list,total,cap){var out=list.map(function(x){return Math.floor(x+1e-9)}),sum=function(){return out.reduce(function(t,x){return t+x},0)};
+    var by=list.map(function(x,i){return [x-out[i],i]}).sort(function(a,b){return b[0]-a[0]}).map(function(x){return x[1]}),k;
+    for(k=0;sum()<total&&k<300;k++){var u=by[k%by.length];if(!cap||out[u]<cap[u])out[u]++}
+    for(k=0;sum()>total&&k<300;k++){var d=by[by.length-1-k%by.length];if(out[d]>0)out[d]--}
+    return out}
+  function whyScore(r){
+    var keys=['nutrition','processing','additives'],full={nutrition:60,processing:30,additives:10},got=[0,0,0],max=[0,0,0],n=r.scored.length,gaps=0,grades={},ultra=[],known=0,flags=[];
+    r.scored.forEach(function(x){var d=x.health.detail,basis=d.basis||keys,m=keys.reduce(function(t,k){return t+(basis.indexOf(k)<0?0:full[k])},0);
+      if(m<100)gaps++;keys.forEach(function(k,i){if(basis.indexOf(k)<0)return;got[i]+=(Number(d.parts[k])||0)*100/m/n;max[i]+=full[k]*100/m/n});
+      var G=String(d.grade||'').toUpperCase();grades[G]=(grades[G]||0)+1;if(d.nova)known++;if(d.nova===4)ultra.push(x);(d.flagged||[]).forEach(function(f){flags.push({name:f.name,code:f.code,why:f.why,food:x.line})})});
+    max=shareOut(max,100);got=shareOut(got,r.score,max);
+    var low=r.scored[0],rest=(r.sum-low.health.score)/(n-1),high=r.scored[n-1];
+    return {parts:keys.map(function(k,i){return {k:k,got:got[i],max:max[i]}}),gaps:gaps,grades:grades,ultra:ultra,known:known,flags:flags,low:low,high:high,without:n>1&&low.health.score<high.health.score?Math.round(rest):null}}
+  function whyBlock(r){
+    var w=whyScore(r),box=el('div','why'),n=r.scored.length,foods=function(k){return k+(k===1?' food':' foods')};box.append(el('h4','','Why '+r.score+'?'));
+    var say={nutrition:'Nutri-Score grades: '+Object.keys(w.grades).sort().map(function(g){return w.grades[g]+' \u00d7 '+g}).join(', ')+'. A is best, E is lowest.',
+      processing:w.known?(w.ultra.length?w.ultra.length+' of '+foods(w.known)+(w.ultra.length===1?' is':' are')+' ultra-processed: '+w.ultra.slice(0,3).map(function(x){return x.line}).join(', ')+(w.ultra.length>3?' and '+(w.ultra.length-3)+' more':'')+'.':'None of the '+foods(w.known)+' with a group on file is ultra-processed.'):'No processing group on file for these foods.',
+      additives:w.flags.length?w.flags.slice(0,3).map(function(f){return f.name+' in '+f.food}).join(', ')+(w.flags.length>3?' and '+(w.flags.length-3)+' more':'')+(w.flags.length===1?', which has':', which have')+' an official warning or ban.':'None listed with an official warning or ban.'};
+    w.parts.forEach(function(p){if(!p.max)return;var row=el('div','whyrow'),hd=el('div','whyhd'),bar=el('div','whybar'),fill=el('i');hd.append(el('span','name',cap(p.k)),el('b','',p.got+' of '+p.max));
+      fill.style.width=Math.round(p.got/p.max*100)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);row.append(hd,bar,el('p','sub',say[p.k]));box.append(row)});
+    box.append(el('p','whysum',w.parts.filter(function(p){return p.max}).map(function(p){return p.got}).join(' + ')+' = '+r.score+' of 100'));
+    if(w.without!==null)box.append(el('p','sub',cap(w.low.line)+' moves it most. Without it, this receipt would be '+(r.guess.length?'about ':'')+w.without+'. '+cap(w.high.line)+' lifts it most.'));
+    if(w.gaps)box.append(el('p','sub',foods(w.gaps)+' had a part missing on file, so the other parts count for more there.'));
+    return box}
+  function learnBlock(){var d=el('details'),ul=el('ul','list');d.append(el('summary','','Learn how scoring works'));
+    [['Nutrition, up to 60 points','The Nutri-Score letter, a public grade used in several European countries. Sugar, salt, saturated fat and calories lower it. Fiber, protein, fruit and vegetables raise it. A gives 60, B 45, C 30, D 15, E 0.'],
+      ['Processing, up to 30 points','The NOVA group, from researchers at the University of S\u00e3o Paulo. Group 1 is food close to how it grew: 30. Group 2 is cooking ingredients like oil: 20. Group 3 is simple processed food like cheese: 15. Group 4 is ultra-processed, like soda: 0.'],
+      ['Additives, up to 10 points','Starts at 10. Each additive with an official warning or ban takes off 4. The food\u2019s own card names who gave the warning.'],
+      ['Who chose this mix','I did. The letter and the group are published by others. Counting them 60, 30 and 10 is Tote\u2019s own choice, not an official rule.'],
+      ['What it cannot tell you','How much you eat, or what suits you. It compares products. It does not check allergies: that is in Ingredients below.']
+    ].forEach(function(x){var li=el('li','ingrow');li.append(el('div','name',x[0]),el('div','sub',x[1]));ul.append(li)});d.append(ul);return d}
   function receiptScoreBlock(){
     var g=doneInfo.ing,box=el('section','ing');box.id='rcScore';box.classList.add('rc');box.append(el('h3','','Health score of this receipt'));
     if(g.busy){box.append(el('p','sub','Working it out\u2026'));return box}
@@ -1672,23 +1705,23 @@
       num.append(el('b','',String(r.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score of this receipt: '+about.toLowerCase()+r.score+' of 100');
       d.append(el('div','name',about+r.score+' of 100'),el('div','sub','From '+r.scored.length+' of '+food(r.foods)+'. '+(r.pack.length?r.pack.length+(r.pack.length===1?' is a pack':' are packs')+' you scanned. ':'')+(r.guess.length?(r.pack.length||r.guess.length===1?r.guess.length:'All '+r.guess.length)+(r.guess.length===1?' is':' are')+' my guess, matched by name.':'')));
       if(r.guess.length&&r.low!==r.high)d.append(el('div','sub','It could be '+r.low+' to '+r.high+', depending on which products you bought.'));
-      top.append(num,d);box.append(top);
+      top.append(num,d);box.append(top,whyBlock(r));
       var low=r.scored.filter(function(x){return x.health.score<50}).slice(0,3);
       if(low.length){box.append(el('div','kicker','Lowest scores'));var ll=el('ul','list');low.forEach(function(x){var li=el('li','row'),w=el('div','grow');w.append(el('div','name',cap(x.line)),el('div','sub',(x.health.kind==='guess'?'About ':'')+x.health.score+' of 100'));li.append(w);if(x.health.code)li.append(btn('mini','Better options',function(){return openBetter(x.health.code,cap(x.line))}));ll.append(li)});box.append(ll)}
     }else{
       box.append(el('div','name','Not enough to score yet'),el('p','sub','I have a score for '+r.scored.length+' of '+food(r.foods)+'. I need at least three, and at least half, so the number means something.'+(r.later?'':' Scanning a barcode gives an exact score.')))}
     if(r.fresh)box.append(el('p','sub','Plus '+r.fresh+(r.fresh===1?' fresh fruit or vegetable':' fresh fruit and vegetables')+'. No label, so not in the number.'));
     if(r.later)box.append(el('p','sub',r.later+(r.later===1?' food is':' foods are')+' not looked up yet. Tap Check the rest below.'));
-    var how=el('details');how.append(el('summary','','How this was worked out'));
+    var how=el('details');how.append(el('summary','','See every food'));
     if(r.scored.length){how.append(el('div','kicker','Counted ('+r.scored.length+')'));var ul=el('ul','list');
       r.scored.forEach(function(x){var li=el('li','ingrow'),h=x.health,one=el('details'),sm=el('summary','rcfood');sm.append(el('span','name',cap(x.line)),el('b','',(h.kind==='guess'?'about ':'')+h.score));
-        one.append(sm,el('p','sub',src(x)+'.'),scoreBlock(Object.assign({},h.detail,{from:'',code:''})));li.append(one);ul.append(li)});how.append(ul);
+        one.append(sm,el('p','sub',src(x)+'.'),scoreBlock(Object.assign({},h.detail,{from:'',code:''})));if(/^\d{6,14}$/.test(h.code||'')){var a=el('a','link','See the source on Open Food Facts');a.href='https://world.openfoodfacts.org/product/'+h.code;a.target='_blank';a.rel='noopener noreferrer';one.append(a)}li.append(one);ul.append(li)});how.append(ul);
       if(r.show)how.append(el('p','sub',r.scored.map(function(x){return x.health.score}).join(' + ')+' = '+r.sum+'. Divided by '+r.scored.length+(r.sum%r.scored.length?', that rounds to ':', that is ')+r.score+'. Each food counts once, however many you bought.'))}
     if(r.out.length)how.append(el('div','kicker','Not counted ('+r.out.length+')'),rows(r.out,function(x){return cap(x.health.why)+'.'}));
     if(r.never.length)how.append(el('div','kicker','Never scored ('+r.never.length+')'),rows(r.never),el('p','sub','I do not score baby food, formula, alcohol or supplements.'));
     if((g.other||[]).length)how.append(el('p','sub','Not food, so left out: '+g.other.join(', ')+'.'));
-    how.append(el('p','sub','Scores use the Nutri-Score, the NOVA processing group and flagged additives from Open Food Facts. It is about the products, not about anyone\u2019s health.'));
-    box.append(how);return box}
+    how.append(el('p','sub','Product data from Open Food Facts; the pack can differ.'));
+    box.append(how,learnBlock());return box}
   /* Edit a line of the card: the name and how many. The old line is taken back and the corrected one saved, so the cross
      still takes back the corrected one. */
   function editDone(c,li){
