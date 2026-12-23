@@ -311,11 +311,30 @@ function loop() {
   raf = requestAnimationFrame(step);
 }
 
+/* With no graphics chip the browser draws on the processor, and the live Tote would stall the page: show a picture of it. */
+function noChip() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return /swiftshader|llvmpipe|software/i.test(name);
+  } catch (e) { return false; }
+}
+const flat = noChip();
+let pic = null;
+function mountPicture(host, px, label) {
+  if (!pic) { pic = new Image(); pic.src = '/vendor/tote-still.png'; pic.className = 'tote3d'; pic.addEventListener('click', () => { if (api.onTap) api.onTap(); }); }
+  pic.style.width = px + 'px'; pic.style.height = px + 'px'; pic.alt = label || 'Tote, your helper';
+  if (pic.parentNode !== host) host.appendChild(pic);
+  return true;
+}
+
 const api = {
   onTap: null,
-  ok() { init(); return !failed; },
+  ok() { if (flat) return true; init(); return !failed; },
   // put the character inside a host element, at a size in CSS pixels
   mount(host, size, label) {
+    if (flat) return !!host && mountPicture(host, size || 120, label);
     init(); if (failed || !host) return false;
     const px = size || 120;
     canvas.style.width = px + 'px'; canvas.style.height = px + 'px'; R.setSize(px, px, false);
@@ -333,7 +352,7 @@ const api = {
   wave() { trick('wiggle'); },
   trick(name) { state.joy = 0; if (state.mood === 'sleepy') state.mood = 'happy'; trick(name); },
   // a still picture, for places that cannot run the live character
-  snapshot() { if (!R) return ''; frame(0); return canvas.toDataURL('image/png'); },
+  snapshot() { if (flat) return pic ? pic.src : ''; if (!R) return ''; frame(0); return canvas.toDataURL('image/png'); },
 };
 window.Tote = api;
 window.dispatchEvent(new Event('tote-ready'));
