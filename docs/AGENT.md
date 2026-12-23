@@ -973,3 +973,16 @@ After a receipt or order, `/api/receipt/ingredients` returns `health` with each 
 - Scores off in the profile: no receipt score. The score is not stored; it goes when the receipt card is closed.
 
 Checks: `evals/receipt-score.mjs` (in `npm test`) and `evals/receipt-score-audit.cjs` (a browser walk). **Not measured:** how many real receipt lines find the right product. The 25 points and the half are choices to set from real receipts.
+
+## Ask the label, and what you bought (23 Dec 2026, branch `tote-ask-label-1`, not live)
+
+- **"Can Leo have the trail mix?"** is answered from the ingredient list behind the thing at home (`linkLabel`, `labelVerdict`; kept as `label:<name>` in settings, per home). A barcode scan links the very pack; a receipt line links the products matched by name. The reply says what the list shows, prints the list, and always ends with `RECHECK` ("I can make mistakes...").
+- **When it says he can have it** (Sushmitha, 23 Dec, a change to "never says yes"): only from a scanned pack, a whole list in English, nothing bought since, not for a baby, and celiac only with a gluten free mark. A match by name says "looks fine... but I matched it by name". A name that says the allergen itself is never cleared. It is never called "safe".
+- **One answer everywhere** (`markCleared`): once the pack was read and holds nothing anyone here avoids, the guess from its name goes from Today, the bell, dinners and reminders too. Buying it again brings it back.
+- **A trailing "x" is a kiss only on its own.** "trail mix" was read as "trail mi", and "empty" lost its "ty".
+- **Receipt card:** "What you bought" first, each product with its own score or why it has none, then the disclaimer, then "All together" and why. Only priced lines count (`receiptLines` uses `pricedLines`): no shop, cashier, headings, voids or discounts. Ties are said as ties.
+- **Today** shows every allergy warning, nearest date first; other label warnings say "And N more to check".
+- "Gluten free bread" on a receipt is no longer put on the wheat bread at home, or the other way round.
+- **Not done, on her word:** a fixed reply after someone has eaten an allergen. **Being discussed:** fewer things in the bell.
+
+Checks: `evals/ask-label.mjs` (26, in `npm test`), `receipt-score-audit.cjs` (21), one more in `screens-audit.cjs`. Not measured: real label data, a real phone.

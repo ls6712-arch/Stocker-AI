@@ -189,7 +189,7 @@
       return {text:e.d===0?'The '+lc(it.name)+(many1(it.name)?' want':' wants')+' using today':it.name+': '+lc(e.text),sub:areaOf(it)==='Kitchen'&&freezes(it)?'Use it soon, or put it in the freezer':areaOf(it)==='Kitchen'?'Use it soon':'Best before '+fmt(it.expiry),label:'Used it up',fn:function(){return useUp(it)}}}
     if(c.k==='out')return {text:"You're out of "+lc(it.name),sub:'An essential. It is on your list.',label:'Open list',nav:1,fn:function(){go('list')}};
     if(c.k==='many')return {text:'How many '+lc(it.name)+' are there?',sub:it.source==='shelf'?'I could not count them in your photo':'You did not say how many',label:'Answer',nav:1,fn:function(){go('today')}};
-    if(c.k==='warn')return {text:'Check the label on '+lc(it.name),sub:cap(it.warn),label:'Show me',nav:1,fn:function(){showItem(it)}};
+    if(c.k==='warn')return {text:'Check the label on '+lc(it.name),sub:cap(it.warn)+(it.off&&needsUse(it)&&expiry(it).d>=0?'. Best by '+fmt(it.expiry):''),label:'Show me',nav:1,fn:function(){showItem(it)}};
     if(c.k==='low')return {text:stale(it)?it.name+': '+outSince(it):it.name+' might be running low',sub:it.learned?'You usually buy it about every '+every(it.finish_days):'My guess from how long it usually lasts',label:'Add to list',fn:function(){return remindAnswer([it],'add')}};
     return {text:c.text,sub:c.sub,label:c.label,nav:c.nav,fn:c.fn}}
   function drawBell(){var n=needCount(),away=asideCount(),dot=$('bellDot');dot.hidden=!n;dot.textContent=n>9?'9+':String(n);$('bell').setAttribute('aria-label',n?n+(n===1?' thing needs you':' things need you'):away?asideLine(away):'Nothing needs you right now');
@@ -394,8 +394,11 @@
     var warn=items.filter(function(i){return i.warn&&i.qty>0&&here(i)}),many=items.filter(function(i){return i.unsure&&i.qty>0&&!asking(i)}).filter(here);
     if(warn.length||many.length){var cr=[];
       many.slice(0,2).forEach(function(it){var w=el('div');w.style.padding='8px 0';w.append(itemLine(it,['warn','How many?'],it.source==='shelf'?'I could not count these in your photo.':'You did not say how many.'),howMany(it.id,it.name,function(){refresh().catch(function(){})}));cr.push(w)});
-      warn.sort(function(a,b){return (b.off?1:0)-(a.off?1:0)});
-      warn.slice(0,3).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.'+(it.off&&needsUse(it)&&expiry(it).d>=0?' Best by '+fmt(it.expiry)+'.':''),btn('mini','Show',function(){showItem(it)})))});
+      var dueAt=function(i){var e=expiry(i);return e?e.d:999};warn.sort(function(a,b){return (b.off?1:0)-(a.off?1:0)||dueAt(a)-dueAt(b)});
+      /* a warning for an allergy at home is never folded away; the others say how many more there are */
+      var offs=warn.filter(function(i){return i.off}).length,showW=Math.max(3,offs);
+      warn.slice(0,showW).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.'+(it.off&&needsUse(it)&&expiry(it).d>=0?' Best by '+fmt(it.expiry)+'.':''),btn('mini','Show',function(){showItem(it)})))});
+      if(warn.length>showW){var mw=btn('link','And '+(warn.length-showW)+' more to check',openNudges);mw.style.minHeight='44px';cr.push(mw)}
       cards.push(groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null))}
     if(!use.length&&kit){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
       cards.push(groupCard('Dinner idea','What can I cook tonight?','',[dr],btn('btn primary block','See ideas',cookIdeas)))}
@@ -1675,7 +1678,7 @@
       var G=String(d.grade||'').toUpperCase();grades[G]=(grades[G]||0)+1;if(d.nova)known++;if(d.nova===4)ultra.push(x);(d.flagged||[]).forEach(function(f){flags.push({name:f.name,code:f.code,why:f.why,food:x.line})})});
     max=shareOut(max,100);got=shareOut(got,r.score,max);
     var low=r.scored[0],rest=(r.sum-low.health.score)/(n-1),high=r.scored[n-1];
-    return {parts:keys.map(function(k,i){return {k:k,got:got[i],max:max[i]}}),gaps:gaps,grades:grades,ultra:ultra,known:known,flags:flags,low:low,high:high,without:n>1&&low.health.score<high.health.score?Math.round(rest):null}}
+    return {parts:keys.map(function(k,i){return {k:k,got:got[i],max:max[i]}}),gaps:gaps,grades:grades,ultra:ultra,known:known,flags:flags,low:low,high:high,without:n>1&&low.health.score<high.health.score?Math.round(rest):null,lows:r.scored.filter(function(x){return x.health.score===low.health.score}),highs:r.scored.filter(function(x){return x.health.score===high.health.score})}}
   function whyBlock(r){
     var w=whyScore(r),box=el('div','why'),n=r.scored.length,foods=function(k){return k+(k===1?' food':' foods')};box.append(el('h4','','Why '+r.score+'?'));
     var say={nutrition:'Nutri-Score grades: '+Object.keys(w.grades).sort().map(function(g){return w.grades[g]+' \u00d7 '+g}).join(', ')+'. A is best, E is lowest.',
@@ -1684,7 +1687,8 @@
     w.parts.forEach(function(p){if(!p.max)return;var row=el('div','whyrow'),hd=el('div','whyhd'),bar=el('div','whybar'),fill=el('i');hd.append(el('span','name',cap(p.k)),el('b','',p.got+' of '+p.max));
       fill.style.width=Math.round(p.got/p.max*100)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);row.append(hd,bar,el('p','sub',say[p.k]));box.append(row)});
     box.append(el('p','whysum',w.parts.filter(function(p){return p.max}).map(function(p){return p.got}).join(' + ')+' = '+r.score+' of 100'));
-    if(w.without!==null)box.append(el('p','sub',cap(w.low.line)+' pulls it down most. Without it, this receipt would be '+(r.guess.length?'about ':'')+w.without+'. '+cap(w.high.line)+' lifts it most.'));
+    if(w.without!==null){var nm=function(l){return l.length>3?l.length+' foods':cap(listOf(l.map(function(x){return x.line})))};
+      box.append(el('p','sub',nm(w.lows)+(w.lows.length===1?' pulls it down most. Without it, the total would be '+(r.guess.length?'about ':'')+w.without+'. ':' pull it down most, equally. ')+nm(w.highs)+(w.highs.length===1?' lifts it most.':' lift it most, equally.')))}
     if(w.gaps)box.append(el('p','sub',foods(w.gaps)+' had a part missing on file, so the other parts count for more there.'));
     return box}
   function learnBlock(){var d=el('details'),ul=el('ul','list');d.append(el('summary','','Learn how scoring works'));
@@ -1694,25 +1698,36 @@
       ['Who chose this mix','I did. The letter and the group are published by others. Counting them 60, 30 and 10 is Tote\u2019s own choice, not an official rule.'],
       ['What it cannot tell you','How much you eat, or what suits you. It compares products. It does not check allergies: that is in Ingredients below.']
     ].forEach(function(x){var li=el('li','ingrow');li.append(el('div','name',x[0]),el('div','sub',x[1]));ul.append(li)});d.append(ul);return d}
+  /* What they bought, each with its own score, before any total. A guess says so on its own line, and a food with no score says why. */
+  function snapshot(r,g){
+    var box=el('div','snap'),ul=el('ul','list'),all=r.scored.slice().sort(function(a,b){return b.health.score-a.health.score}).concat(r.out,r.never),show=doneInfo.snapAll?all.length:8;
+    all.slice(0,show).forEach(function(x){var h=x.health,has=typeof h.score==='number',li=el('li','snaprow'),w=el('div','grow'),b=el('b',has?'':'none',has?String(h.score):'\u2013');
+      b.setAttribute('aria-label',has?h.score+' of 100':'No score');
+      w.append(el('div','name',cap(x.line)),el('div','sub',has?bandOf(h.score)+(h.kind==='guess'?' \u00b7 my guess, matched by name':' \u00b7 the pack you scanned'):h.kind==='never'?'I do not score this kind of thing':h.kind==='mixed'?'Too many different matches to say':'No score found'));
+      if(has&&h.score<50&&h.code)w.append(btn('mini','Better options',function(){return openBetter(h.code,cap(x.line))}));li.append(w,b);ul.append(li)});
+    box.append(ul);
+    if(all.length>show){var m=btn('link','Show '+(all.length-show)+' more',function(){doneInfo.snapAll=true;$('rcScore').replaceWith(receiptScoreBlock())});m.style.minHeight='44px';box.append(m)}
+    if(r.fresh)box.append(el('p','sub','Also '+r.fresh+(r.fresh===1?' fresh fruit or vegetable: ':' fresh fruit and vegetables: ')+(g.fresh||[]).slice(0,8).join(', ')+(r.fresh>8?' and more':'')+'. No label, so no score.'));
+    if(r.later)box.append(el('p','sub',r.later+(r.later===1?' food is':' foods are')+' not looked up yet. Tap Check the rest below.'));
+    box.append(el('p','note','These are the products I think you bought. I can make mistakes, and a match by name can be a different product, so check the label.'));
+    return box}
+  function bandOf(n){return n>=75?'Excellent':n>=50?'Good':n>=25?'Fair':'Poor'}
   function receiptScoreBlock(){
-    var g=doneInfo.ing,box=el('section','ing');box.id='rcScore';box.classList.add('rc');box.append(el('h3','','Health score of this receipt'));
+    var g=doneInfo.ing,box=el('section','ing');box.id='rcScore';box.classList.add('rc');box.append(el('h3','','What you bought'));
     if(g.busy){box.append(el('p','sub','Working it out\u2026'));return box}
     var r=receiptScore(g),food=function(n){return n+(n===1?' packaged food':' packaged foods')},rows=function(list,line,cls){var ul=el('ul','list');list.forEach(function(x){var li=el('li','ingrow '+(cls||''));li.append(el('div','name',cap(typeof x==='string'?x:x.line)));var t=line&&line(x);if(t)li.append(el('div','sub',t));ul.append(li)});return ul};
     if(!r.foods&&!r.never.length){box.append(el('p','sub',r.fresh?'Only fresh fruit and vegetables here. They carry no label score, so there is no number to give.':'No packaged food on this receipt to score.'));return box}
     var src=function(x){var h=x.health;return h.kind==='pack'?'The pack you scanned: '+h.name:h.of===1?'My guess, from the one matching product: '+h.name:'My guess, the middle of '+h.of+' matching products'+(h.low===h.high?', all '+h.low:' ('+h.low+' to '+h.high+')')+': '+h.name};
+    box.append(snapshot(r,g));
     if(r.show){
-      var top=el('div','scoretop'),num=el('div','scorenum'),d=el('div'),about=r.guess.length?'About ':'';
-      num.append(el('b','',String(r.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score of this receipt: '+about.toLowerCase()+r.score+' of 100');
+      box.append(el('h3','','All together'));var top=el('div','scoretop'),num=el('div','scorenum'),d=el('div'),about=r.guess.length?'About ':'';
+      num.append(el('b','',String(r.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','All together: '+about.toLowerCase()+r.score+' of 100');
       d.append(el('div','name',about+r.score+' of 100'),el('div','sub','From '+r.scored.length+' of '+food(r.foods)+'. '+(r.pack.length?r.pack.length+(r.pack.length===1?' is a pack':' are packs')+' you scanned. ':'')+(r.guess.length?(r.pack.length||r.guess.length===1?r.guess.length:'All '+r.guess.length)+(r.guess.length===1?' is':' are')+' my guess, matched by name.':'')));
-      if(r.guess.length&&r.low!==r.high)d.append(el('div','sub','It could be '+r.low+' to '+r.high+', depending on which products you bought.'));
+      if(r.guess.length&&r.low!==r.high)d.append(el('div','sub','Counting only these foods, it could be '+r.low+' to '+r.high+', depending on which products you bought.'));
       top.append(num,d);box.append(top,whyBlock(r));
-      var low=r.scored.filter(function(x){return x.health.score<50}).slice(0,3);
-      if(low.length){box.append(el('div','kicker','Lowest scores'));var ll=el('ul','list');low.forEach(function(x){var li=el('li','row'),w=el('div','grow');w.append(el('div','name',cap(x.line)),el('div','sub',(x.health.kind==='guess'?'About ':'')+x.health.score+' of 100'));li.append(w);if(x.health.code)li.append(btn('mini','Better options',function(){return openBetter(x.health.code,cap(x.line))}));ll.append(li)});box.append(ll)}
-    }else{
-      box.append(el('div','name','Not enough to score yet'),el('p','sub','I have a score for '+r.scored.length+' of '+food(r.foods)+'. I need at least three, and at least half, so the number means something.'+(r.later?'':' Scanning a barcode gives an exact score.')))}
-    if(r.fresh)box.append(el('p','sub','Plus '+r.fresh+(r.fresh===1?' fresh fruit or vegetable':' fresh fruit and vegetables')+'. No label, so not in the number.'));
-    if(r.later)box.append(el('p','sub',r.later+(r.later===1?' food is':' foods are')+' not looked up yet. Tap Check the rest below.'));
-    var how=el('details');how.append(el('summary','','See every food'));
+    }else if(r.scored.length)box.append(el('p','sub','No total for the whole receipt: I have a score for '+r.scored.length+' of '+food(r.foods)+', and I need at least three, and at least half.'));
+    if(r.out.length&&!r.later)box.append(el('p','sub','Scan a barcode to get an exact score.'));
+    var how=el('details');how.append(el('summary','','See how each score was made'));
     if(r.scored.length){how.append(el('div','kicker','Counted ('+r.scored.length+')'));var ul=el('ul','list');
       r.scored.forEach(function(x){var li=el('li','ingrow'),h=x.health,one=el('details'),sm=el('summary','rcfood');sm.append(el('span','name',cap(x.line)),el('b','',(h.kind==='guess'?'about ':'')+h.score));
         one.append(sm,el('p','sub',src(x)+'.'),scoreBlock(Object.assign({},h.detail,{from:'',code:''})));if(/^\d{6,14}$/.test(h.code||'')){var a=el('a','link','See the source on Open Food Facts');a.href='https://world.openfoodfacts.org/product/'+h.code;a.target='_blank';a.rel='noopener noreferrer';one.append(a)}li.append(one);ul.append(li)});how.append(ul);

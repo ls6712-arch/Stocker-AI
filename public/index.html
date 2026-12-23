@@ -99,6 +99,7 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .cartbar{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden}.cartbar span{flex-basis:0;min-width:6px}
 .cartkeys{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8125rem}.cartkeys li{display:flex;align-items:center;gap:6px}.cartkeys i{width:10px;height:10px;border-radius:3px}
 .ing{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}.ing .ingrow{display:block}.ing .ingrow.warn .name{font-weight:700}.ing summary{min-height:44px;display:flex;align-items:center;font-size:.875rem;cursor:pointer}
+.snap{display:flex;flex-direction:column;gap:8px}.snaprow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.snaprow .grow{flex:1;min-width:0}.snaprow .mini{margin-top:6px}.snaprow b{flex:none;min-width:36px;text-align:right;font-size:1.25rem;font-variant-numeric:tabular-nums}.snaprow b.none{color:var(--muted)}.note{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface2);font-size:.875rem;line-height:1.4}
 .why{display:flex;flex-direction:column;gap:12px;margin-top:10px}.why h4{margin:0;font-size:1.0625rem}.whyrow{display:flex;flex-direction:column;gap:5px}.whyhd{display:flex;justify-content:space-between;gap:12px}.whyhd b{font-variant-numeric:tabular-nums;white-space:nowrap}.whybar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.whybar i{display:block;height:100%;border-radius:4px;background:var(--accent)}.whysum{font-weight:700;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:10px}
 .rc summary{justify-content:space-between;gap:12px;font-weight:600}.rc summary::-webkit-details-marker{display:none}.rc summary::after{content:'';flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}.rc details[open]>summary::after{transform:rotate(-135deg)}.rc .rcfood b{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}.rc .kicker{margin-top:14px}.rc .ingrow{padding:4px 0}.rc details>.sub{margin:4px 0}.rc details .score{margin:8px 0}
 .cartrow{display:flex;flex-direction:column;gap:6px;font-size:.875rem}.cartchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -595,7 +596,7 @@ dialog.sheet h2{font-size:1.5rem}
   <div class="pad">
     <div class="grab"></div>
     <div class="chathead"><div class="totehost" id="toteChat"></div><div><h2 id="chatH">Talk to Tote</h2>
-    <p class="sub">Say it, snap it or type it. I do the rest.</p></div></div>
+    <p class="sub">Say it, snap it or type it. I do the rest. I am AI and can make mistakes, so always check the label.</p></div></div>
     <div class="chat" id="chatLog" role="log" aria-live="polite" aria-label="Conversation"></div>
     <div class="wrapchips" id="chatTips"></div>
     <form class="chatbar" id="chatForm">
@@ -856,7 +857,7 @@ dialog.sheet h2{font-size:1.5rem}
     <p class="sub">What your home chooses to keep to. When you scan a pack, I read its label for these, including the names they hide under. I only report what the label says.</p>
     <h3 id="secScores">Health scores</h3>
     <div class="wrapchips" id="profScores" role="group" aria-label="Health scores"></div>
-    <p class="sub">A score out of 100 on food you scan: its Nutri-Score, how processed it is, and additives with an official warning. From Open Food Facts. Off unless you turn it on.</p>
+    <p class="sub">A score out of 100 on food you scan: its Nutri-Score, how processed it is, and additives with an official warning. From Open Food Facts. On unless you turn it off.</p>
     <h3 id="secDiet">How you eat</h3>
     <div class="wrapchips" id="profDiet" role="group" aria-label="Diet"></div>
     <div class="wrapchips" id="profPets" role="group" aria-label="Pets"></div>

@@ -104,6 +104,11 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   const sheetText = await p.innerText('#nudgeList');
   check('the bell says check the label, not use it soon', /Check the label on peanut butter/i.test(sheetText) && !/Peanut Butter: /.test(sheetText), sheetText);
   await p.keyboard.press('Escape'); await wait(500);
+  // more warnings than fit: an allergy at home is never folded away
+  for (const x of ['Peanut Brittle', 'Peanut Sauce', 'Peanut Cookies']) await due(x, 20);
+  await load(); chk = await card('Read the label');
+  check('every allergy warning is on Today, the nearest date first', ['Peanut Butter', 'Oat Crunch', 'Peanut Brittle', 'Peanut Sauce', 'Peanut Cookies'].every((x) => chk.includes(x)) && chk.indexOf('Oat Crunch') < chk.indexOf('Peanut Sauce'), chk);
+  await sql("DELETE FROM items WHERE name IN ('Peanut Brittle', 'Peanut Sauce', 'Peanut Cookies')"); await load();
   if (process.env.SHOT) { await p.click('[data-tab=today]'); await wait(500); await p.screenshot({ path: process.env.SHOT }); }
   await setHome([]); await load();
   first = await card('goes first') || await card('go first') || await card('next few days');
