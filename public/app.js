@@ -306,11 +306,12 @@
   function expiry(it){
     if(!it.expiry||it.qty<=0||it.frozen)return null;var d=daysFrom(it.expiry);
     if(d<0)return {cls:'bad',text:'Expired',d:d};
-    if(d===0)return {cls:'warn',text:'Use today',d:d};
+    if(d===0)return {cls:'warn',text:areaOf(it)==='Health'?'Best by today':'Use today',d:d};
     if(d<=3)return {cls:'warn',text:d+(d===1?' day left':' days left'),d:d};
     return {cls:'',text:'',d:d};
   }
-  function needsUse(it){var e=expiry(it);return !!e&&e.d<=3}
+  /* medicine is never something to use up before its date; once past it, it is said like anything else */
+  function needsUse(it){var e=expiry(it);return !!e&&e.d<=(areaOf(it)==='Health'?-1:3)}
   function needsBuy(it){return !it.nolist&&(it.qty<=0||!!it.low||(!!it.essential&&guess(it)))}
   function fresh(it){var s=parse(it.bought||it.added),e=parse(it.expiry);if(!s||!e||e<=s||it.qty<=0)return null;return Math.max(0,Math.min(1,(today()-s)/(e-s)))}
 
@@ -1422,9 +1423,10 @@
     if(c.action==='unlist'){for(var i=0;i<(c.removed||[]).length;i++)await putBack(c.removed[i])();return}
     if(c.created)await api('/api/items/'+c.id+'?undo=1',{method:'DELETE'});
     else if(c.action==='low')await api('/api/items/'+c.id,{method:'PATCH',body:JSON.stringify({low:!!c.prevLow,takeBack:true})});
-    else await api('/api/items/'+c.id,{method:'PATCH',body:JSON.stringify(c.action==='add'?{qty:c.prevQty,undo:true}:{qty:c.prevQty,takeBack:true})});
+    else await api('/api/items/'+c.id,{method:'PATCH',body:JSON.stringify(c.action==='add'?{qty:c.prevQty,by:-c.added,unit:c.unit,undo:true,prev:c.prev}:{qty:c.prevQty,by:c.action==='use'?c.prevQty-c.qty:undefined,unit:c.unit,takeBack:true})});
     /* a purchase that cleared a list entry puts the entry back when it is undone */
-    for(var j=0;j<(c.cleared||[]).length;j++)await api('/api/extras',{method:'POST',body:JSON.stringify({text:c.cleared[j].text.replace(/ \u00d7\d+$/,''),whole:true})});
+    for(var j=0;j<(c.cleared||[]).length;j++){var ct=c.cleared[j].text,cn=Number((ct.match(/ \u00d7(\d+)$/)||[])[1]||1),cr=await api('/api/extras',{method:'POST',body:JSON.stringify({text:ct.replace(/ \u00d7\d+$/,''),whole:true})});
+      if(cn>1&&cr&&cr.id&&!cr.already)await api('/api/extras/'+cr.id,{method:'PATCH',body:JSON.stringify({count:cn})})}
   }
   /* conversation: say what happened in plain words; changes are applied straight away and each can be undone */
   var chatHist=[],chatBusy=false;
@@ -1482,7 +1484,7 @@
       if(/not tracked|isn'?t tracked|don'?t (see|have)/i.test(lastTurn.reply||'')){var w=(lastTurn.text||'').replace(/^.*\b(have|got)\s+(any\s+)?/i,'').replace(/[?.!]+$/,'').trim();if(w&&w.split(' ').length<=4)add('Add '+lc(w)+' to the list',0)}
     }
     // 2. what the home needs right now
-    var cookable=soon.filter(function(i){return !i.warn&&areaOf(i)==='Kitchen'})[0];if(cookable)add('What can I make with the '+lc(cookable.name)+'?',3);
+    var cookable=soon.filter(function(i){return !i.warn&&areaOf(i)==='Kitchen'&&expiry(i).d>=0})[0];if(cookable)add('What can I make with the '+lc(cookable.name)+'?',3);
     if(soon[1])add('I used the '+lc(soon[1].name),6);
     if(low[0])add('We ran out of '+lc(pick(low).name),5);
     if(low[0])add('Are we low on '+lc(pick(low).name)+'?',7);
@@ -1682,7 +1684,7 @@
       g.append(acts);ul.append(li)});
     box.append(ul);c.append(box)}
   async function undoAll(){
-    try{for(var i=0;i<done.length;i++)await takeBack(done[i]);done=[];doneInfo=null;await refresh();toast('Undone. Everything is back to how it was.')}
+    try{var back=done.slice().sort(function(a,b){return (b.seq||0)-(a.seq||0)});for(var i=0;i<back.length;i++)await takeBack(back[i]);done=[];doneInfo=null;await refresh();toast('Undone. Everything is back to how it was.')}
     catch(e){if(e.code!=='locked')toast('Could not undo everything. Check the At home tab.');try{await refresh()}catch(er){}}
   }
   function showResult(d,r){
@@ -1695,6 +1697,7 @@
         d&&d.kind==='voice'&&d.heard?'I heard “'+d.heard+'” but found nothing to add or use.':"I couldn't find any items in that. Try a clearer photo, or tell me instead.");return}
     /* a long receipt: what needs a look goes first, every warning and up to three counts, so nothing sits out of sight.
        The order is set once, here, so no row moves under a finger when a count is answered */
+    r.changes.forEach(function(c,i){c.seq=i}); /* undone last first, so the same thing on two lines goes back to where it began */
     var warned=r.changes.filter(function(c){return c.warn}),ask=r.changes.filter(function(c){return !c.warn&&c.unsure&&c.created});
     var rest=r.changes.filter(function(c){return warned.indexOf(c)<0&&ask.indexOf(c)<0});
     done=warned.concat(ask,rest);
