@@ -937,3 +937,27 @@ One question, asked by everything that can suggest a food: `rowClash` (does this
 - **"Actually I bought two"** right after one thing was added is read by code. The live task `cap-followup-amount` was unfair (it looked at the Whole Milk already there) and is corrected.
 
 Checks: `evals/allergy-everywhere.mjs` (in `npm test`), six more in `live-fixes.mjs`, five more in `screens-audit.cjs`. First sight on 60 harder names: 28 caught before, 31 after, so **name lists do not generalise; the label is the real check**. That set was then used for fixing and is spent. Not measured: the live app, the real model, a real phone.
+
+## Break and fix (23 Dec 2026, branch `tote-breakfix-1`, not live)
+
+An attack on the whole app, not only the newest commit. Every defect below was reproduced through the real code, fixed, and pinned both ways in `evals/breakfix.mjs` (`npm run test:breakfix`, in `npm test`), plus five checks in `evals/screens-audit.cjs`.
+
+**Allergies**
+- An allergy typed as "Peanut", "Dairy", "Gluten", "Nuts", "Soya" or "Seafood" matched only its own word, so milk passed in a home that wrote "Dairy". `sameAllergy` reads it as the listed allergy ("Nuts" is both peanuts and tree nuts). Homes already saved are read the same way. A person keeps up to 30 allergies, not 10.
+- A name was judged by one word for the whole of it. "Peanuts, party bag" was taken for a bag (`PACKED`), "Lactose Free Milk" for milk free, and "Peanut Butter Ice Cream" for plant-based (`dairyWord`). "Wheat free" does not clear a food for a celiac.
+- Quieter where it was wrong: beef patties, Swedish Fish, butter lettuce, donut peaches; rice and lentil pasta say "may".
+- A scanned label's warning was lost when more was bought by chat or receipt, when the thing was moved, and after Remove then Undo. Only a new scan replaces it now. `/api/items` carries it as `label`. A guess from a name is stored as "usually contains", never as what the label says.
+- One person's flag hid another's. `clashesOf` and `liveWarn` name everyone; `labelCheck` keeps every finding (`whole`) beside the short flag.
+- "Can Leo have the crackers and the oat bars?" is answered for the one that clashes. `noClashOffer` reads one idea at a time, so "gluten free" covers only its own half of a sentence, and honey is not offered for a baby.
+
+**The right thing, the right amount**
+- A change is matched by name (`rowMeant`), never by letters inside a word: "egg" was the Eggplant, "butter" the Peanut Butter. Buying or listing "milk" is not more Oat Milk; asking about it still finds it.
+- `inUnit`: 200 g of rice kept in kg emptied the bag, and 500 g set it to 500 kg. An amount that cannot be converted (a cup of milk kept in litres) is asked about.
+- "Twenty eggs" was 12, "used 0 eggs" was all of them, "I have a cold" was a thing at home.
+- Undo takes back its own change (`by`) and restores the date, pace, store and flags from before (`prev`). It used to leave the new date on the old carton and delete an earlier receipt's spending.
+
+**Dates.** "Use first", dinner ideas by code and the reminder leave out medicine and anything past its date, as Today does; what is past its date is said as that. "Is the milk expired?" is answered about the milk.
+
+**Receipts by code.** A line with BAG in it is read; VOID and RETURN lines take back the line they name; "1.82 lb @ 0.59 /lb" under a name is its amount.
+
+**Known limits.** Name lists still do not generalise: the label is the real check. Every model answer in these checks was a stand-in. "Used 2 eggs", then "make that three", still depends on the model.

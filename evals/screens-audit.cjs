@@ -108,6 +108,21 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   await setHome([]); await load();
   first = await card('goes first') || await card('go first') || await card('next few days');
   check('with no allergy it is an ordinary thing to use first', /Peanut Butter/.test(first), first);
+  // 23 Dec: medicine near its date is not something to use up; once past it, it is said
+  await sql('DELETE FROM items'); await due('Carrots', 1); await due('Ibuprofen', 1); await due('Aspirin', -2);
+  await sql("UPDATE items SET area = 'Health', category = 'Medicine' WHERE name IN ('Ibuprofen', 'Aspirin')"); await load();
+  const med = await today(); check('Today does not say to use the ibuprofen, and does say the aspirin is past its date', !/ibuprofen/i.test(med) && /Aspirin[^]*Past date/i.test(med), med);
+  check('opposite: the carrots still go first', /Carrots/.test(med), med);
+  // 23 Dec: Undo on a receipt with one thing on two lines puts the thing back exactly as it was
+  await sql('DELETE FROM items'); await due('Milk', 2); await sql("UPDATE items SET unit = 'pcs' WHERE name = 'Milk'"); await load();
+  const was = JSON.stringify(await sql("SELECT qty, expiry, bought FROM items WHERE name = 'Milk'"));
+  await sql("INSERT OR REPLACE INTO settings (k, v) VALUES ('aiq', ?)", [new Date().toISOString().slice(0, 10)]);
+  await fetch(BASE + '/__script', { method: 'POST', body: JSON.stringify({ rules: [{ when: '*', fail: 'quota' }] }) });
+  await p.click('#tellSnap'); await wait(300); await p.click('#capType'); await wait(300);
+  await p.fill('#typeText', 'SHOP\nMILK 2.00\nMILK 2.00\nEGGS 4.00\nTOTAL 8.00'); await p.click('#typeForm button[type=submit]'); await wait(1800);
+  const mid = await sql("SELECT qty FROM items WHERE name = 'Milk'"); check('the receipt adds both', mid[0] && mid[0].qty === 3, JSON.stringify(mid));
+  await p.locator('#toast button', { hasText: 'Undo' }).first().click(); await wait(1500);
+  const undone = JSON.stringify(await sql("SELECT qty, expiry, bought FROM items WHERE name = 'Milk'")); check('Undo: one milk, with its own date and day', undone === was, was + ' then ' + undone);
   check('no page errors', !errs.length, errs.join('; '));
   console.log('screens in the browser: ' + ok + ' of ' + n);
   await b.close(); process.exit(ok < n ? 1 : 0);
