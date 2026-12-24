@@ -1,0 +1,531 @@
+# from Open Food Facts taxonomies/additives.txt (ODbL), 24 Dec 2026: code, name, job, EU review year, EU review link, other English names
+e100	Curcumin	colour	2010	http://dx.doi.org/10.2903/j.efsa.2010.1679	Turmeric extract; curcuma extract; turmeric color
+e106	flavin mononucleotide				
+e101	Riboflavins	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3357	riboflavin color
+e101a	E101a food additive	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3357	
+e102	Tartrazine	colour	2009	http://dx.doi.org/10.2903/j.efsa.2009.1331	Yellow 5; Yellow number 5; Yellow no 5; Yellow no5; FD&C Yellow 5; FD&C Yellow no 5; FD&C Yellow no5; FD and C Yellow no. 5; FD and C Yellow 5; Yellow 5 lake
+e103	Alkannin				
+e104	Quinoline yellow	colour	2009	http://dx.doi.org/10.2903/j.efsa.2009.1329	Quinoline Yellow WS; C.I. 47005; Food Yellow 13
+e105	Fast Yellow AB				
+e107	Yellow 2G				
+e110	Sunset yellow FCF	colour	2014	http://dx.doi.org/10.2903/j.efsa.2014.3765	CI Food Yellow 3; Orange Yellow S; FD&C Yellow 6; FD & C Yellow No.6; FD and C Yellow No. 6; Yellow No.6; Yellow 6; FD and C Yellow 6; C.I. 15985; Yellow 6 lake; Sunset Yellow
+e111	Orange GGN				Alpha-naphthol; Alpha-naphtol; alpha-naphthol orange
+e120	Cochineal	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.4288	carminic acid; carmines; Natural Red 4; Cochineal Red
+e121	Citrus Red 2				
+e122	Azorubine	colour	2009	http://dx.doi.org/10.2903/j.efsa.2009.1332	carmoisine; Food Red 3; Brillantcarmoisin O; Acid Red 14; Azorubin S; C.I. 14720
+e123	Amaranth	colour	2010	http://www.efsa.europa.eu/fr/efsajournal/doc/1649.pdf	FD&C Red 2
+e124	Ponceau 4r	colour	2009	http://dx.doi.org/10.2903/j.efsa.2009.1328	cochineal red a; CI Food Red 7; Brilliant Scarlet 4R; Ponceau
+e125	Scarlet GN				C.I. Food Red 1; Ponceau SX; FD&C Red No. 4; C.I. 14700
+e126	Ponceau 6R				
+e127	Erythrosine	colour	2011	http://dx.doi.org/10.2903/j.efsa.2011.1854	FD&C Red 3; FD & C Red No.3; Red No. 3; FD&C Red no3; FD and C Red 3; Red 3; Red 3 lake
+e128	Red 2G	colour	2007	http://dx.doi.org/10.2903/j.efsa.2007.515	
+e129	Allura red	colour	2015	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2015.4007	Allura red ac; Allura Red AC; FD&C Red 40; FD and C Red 40; Red 40; Red no40; Red no. 40; FD and C Red no. 40; Food Red 17; C.I. 16035; Red 40 lake
+e130	Indanthrene blue RS				Indanthrone blue; indanthrene
+e131	Patent blue v		2013	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2013.2818	Food Blue 5; Sulphan Blue; Acid Blue 3; L-Blau 3; C-Blau 20; Patentblau V; Sky Blue; C.I. 42051
+e132	Indigotine	colour	2014	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2014.3768	indigo carmine; FD&C Blue 2; FD and C Blue 2; C.I. Food Blue 2; Blue 2 lake; Blue 2
+e133	Brilliant blue FCF	colour	2010	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1853	FD&C Blue 1; FD and C Blue 1; Blue 1; fd&c blue no. 1; Blue 1 lake
+e140	Chlorophylls and Chlorophyllins	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.4089	
+e141	Copper complexes of chlorophylls and chlorophyllins	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.4151	Copper complexes of chlorophyll and chlorophyllins
+e142	Green s		2010	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2010.1851	CI Food Green 4
+e143	Fast Green FCF	colour			Food green 3; C.I. 42053; Solid Green FCF; Green 1724; FD&C Green No. 3; Green 3
+e150	Caramel		2012	http://dx.doi.org/10.2903/j.efsa.2012.3030	
+e150a	Plain caramel	colour	2012	http://dx.doi.org/10.2903/j.efsa.2012.3030	caramel color; caramel coloring
+e150b	Caustic sulphite caramel	colour	2011	http://dx.doi.org/10.2903/j.efsa.2011.2004	caramel E150b
+e150c	Ammonia caramel	colour	2012	http://dx.doi.org/10.2903/j.efsa.2012.3030	baker's caramel; confectioner's caramel; beer caramel; Caramel Color Ammonia; Ammonia caramel
+e150d	Sulphite ammonia caramel	colour	2012	http://dx.doi.org/10.2903/j.efsa.2012.3030	Sulfite ammonia caramel; Caramel Colour Ammonium Sulphite Process; Colour Sulphite Ammonia Caramel; Sulfite ammonia caramel; Colour E150d; Food Colour 150d; CAS 8028-89-5; acid-proof caramel; soft-drink caramel
+e151	Brilliant black bn	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.3960	black pn; E 151; C.I. 28440; Brilliant Black PN; Food Black 1; Naphthol Black; C.I. Food Brown 1; Brilliant Black A
+e152	Black 7984				Food Black 2; carbon black
+e153	Vegetable carbon		2012	http://dx.doi.org/10.2903/j.efsa.2012.2592	
+e154	Brown FK		2010	http://dx.doi.org/10.2903/j.efsa.2010.1535	Kipper Brown
+e155	Brown ht	colour	2014	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2014.3719	Chocolate brown HT
+e160	Carotenoids		2014	http://dx.doi.org/10.2903/j.efsa.2014.3492	
+e160a	carotene	colour	2016	http://dx.doi.org/10.2903/j.efsa.2016.4434	carotene color
+e160b	Annatto	colour	2016	http://dx.doi.org/10.2903/j.efsa.2016.4544	roucou; achiote; Orlean; Terre orellana; L. Orange; CI Natural Orange 4; annatto color
+e160c	Paprika extract	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.4320	capsanthin; capsorubin; Paprika oleoresin; oleoresin of paprika; oleoresin paprika; paprika color; colored with paprika; paprika oleoresin color; oleoresin paprika color
+e160d	Lycopene	colour	2014	http://dx.doi.org/10.2903/j.efsa.2014.3492	
+e160e	Beta-apo-8′-carotenal (c30)	colour	2014	http://dx.doi.org/10.2903/j.efsa.2014.3492	Apocarotenal; Beta-apo-8'-carotenal; C.I. Food orange 6; E number 160E; Trans-beta-apo-8'-carotenal; C30H40O; apo carotenal; apocarotenal color
+e160f	Ethyl ester of beta-apo-8'-carotenic acid (C 30)	colour	2014	http://dx.doi.org/10.2903/j.efsa.2014.3492	Ethyl ester of beta-apo-8'-carotenic acid; Food orange 7
+e161	Xanthophylls		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161a	Flavoxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161b	Lutein	colour	2010	http://dx.doi.org/10.2903/j.efsa.2010.1678	Mixed Carotenoids; Xanthophyll; tagete extract
+e161c	Cryptoaxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	Cryptoxanthin
+e161d	Rubixanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161e	Violaxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161f	Rhodoxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161g	Canthaxanthin	colour	2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161h	Zeaxanthin	colour	2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161i	Citranaxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e161j	Astaxanthin		2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	
+e162	Beetroot red	colour	2015	http://dx.doi.org/10.2903/j.efsa.2015.4318	betanin
+e163	Anthocyanins	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	Anthocyanin
+e163a	Cyanidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e163b	Delphinidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e163c	Malvidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e163d	Pelargonidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e163e	Peonidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e163f	Petunidin	colour	2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	
+e164	saffron				Gardenia Yellow
+e165	Gardenia Blue				
+e166	Sandalwood				
+e170	Calcium carbonates				
+e171	Titanium dioxide	colour	2016	http://dx.doi.org/10.2903/j.efsa.2016.4545	titanium dioxide color
+e172	Iron oxides and iron hydroxides	colour			
+e173	Aluminium				Aluminum; element 13
+e174	Silver		2016	http://dx.doi.org/10.2903/j.efsa.2016.4364	element 47
+e175	Gold		2016	http://dx.doi.org/10.2903/j.efsa.2016.4362	Pigment Metal 3; element 79
+e180	Litholrubine bk		2010	http://dx.doi.org/10.2903/j.efsa.2010.1586	CI Pigment Red 57; Rubinpigment; Pigment Rubine; Lithol rubine bk
+e181	Tannin	colour, emulsifier, stabiliser, thickener			
+e182	Orcein				
+e200	Sorbic acid	preservative	2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144	
+e201	Sodium sorbate	preservative			sodium (E\; E)-hexa-2\; 4-dienoate
+e202	Potassium sorbate	preservative	2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144	
+e203	Calcium sorbate	preservative	2015	http://dx.doi.org/10.2903/j.efsa.2015.4144	
+e209	Heptylparaben				
+e210	Benzoic acid	preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	
+e211	Sodium benzoate	preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	
+e212	Potassium benzoate	preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	
+e213	Calcium benzoate	preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	
+e214	Ethyl p-hydroxybenzoate	preservative	2004	http://dx.doi.org/10.2903/j.efsa.2004.83	Ethylparaben; ethyl para-hydroxybenzoate
+e215	Sodium ethyl p-hydroxybenzoate				Sodium ethyl p-hydroxybenzoate
+e216	Propyl para-hydroxybenzoate				Sodium Salt of Propyl-p-hydroxy Benzoic Acid; Propylparaben; propyl paraben
+e217	Sodium propyl para-hydroxybenzoate				
+e218	Methyl p-hydroxybenzoate	preservative			Methylparaben; methyl 4-hydroxybenzoate; methyl paraben
+e219	Sodium methyl p-hydroxybenzoate				sodium methylparaben
+e220	Sulphur dioxide	antioxidant, preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Sulfur dioxide
+e221	Sodium sulphite	antioxidant, preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Sodium sulfite
+e222	Sodium bisulphite	antioxidant, preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Sodium bisulfite
+e223	Sodium metabisulphite	antioxidant, preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Pyrosulphite; Sodium metabisulfite; Pyrosulfite
+e224	Potassium metabisulphite	antioxidant, preservative	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Potassium metabisulfite
+e225	Calcium Disulphite	antioxidant, preservative			Calcium Disulfite; Calcium Pyrosulphite; Calcium Pyrosulfite; Potassium sulfite; Potassium sulphite
+e226	Calcium sulphite		2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Calcium sulfite
+e227	Calcium bisulphite		2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Calcium bisulfite
+e228	Potassium bisulphite		2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Potassium bisulfite
+e230	Biphenyl	preservative			diphenyl; (C6H5)2
+e231	Orthophenyl phenol	preservative			2-hydroxybiphenyl
+e232	Sodium orthophenyl phenol	preservative			
+e233	Thiabendazole				
+e234	Nisin	preservative	2006	http://dx.doi.org/10.2903/j.efsa.2006.314	
+e235	Natamycin	preservative	2009	http://dx.doi.org/10.2903/j.efsa.2009.1412	Pimaracin
+e236	Formic acid				methanoic acid
+e237	Sodium formiate				Sodium formate
+e238	Calcium formiate				calcium formate
+e239	Hexamethylene tetramine	preservative	2014	http://dx.doi.org/10.2903/j.efsa.2014.3696	Hexamine; hexamethylenetetramine
+e240	Formaldehyde				methanal
+e241	Gum Guaicum				
+e242	Dimethyl dicarbonate	preservative	2015	http://dx.doi.org/10.2903/j.efsa.2015.4319	DMDC; methoxycarbonyl methyl carbonate; dicarbonic acid dimethyl ester; Velcorin
+e243	Ethyl lauroyl arginate	preservative	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5621	
+e246	Glycolipids				
+e249	Potassium nitrite	preservative			
+e250	Sodium nitrite	preservative	2017	https://zenodo.org/record/1252752/files/EFSAOutputs_KJ_2018.xlsx	NaNO2
+e251	Sodium nitrate	preservative	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787	
+e252	Potassium nitrate	preservative	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787	
+e260	Acetic acid	preservative			ethanoic acid
+e261	Potassium acetates	preservative			potassium acetate
+e262	Sodium acetates	preservative, sequestrant			
+e263	Calcium acetate	preservative, stabiliser			
+e264	Ammonium acetate				
+e265	Dehydroacetic acid				
+e266	Sodium dehydroacetate				
+e267	Buffered vinegar				
+e270	Lactic acid				milk acid; 2-Hydroxypropanoic acid
+e280	Propionic acid	preservative	2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	Propionic acid; Propanoic acid; CH3CH2COOH
+e281	Sodium propionate	preservative	2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	
+e282	calcium propionate	preservative	2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	calcium propanoate; cal. pro.; cal.pro.
+e283	Potassium propionate	preservative	2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	Potassium propionate; Potassium propanoate
+e284	Boric acid		2013	http://dx.doi.org/10.2903/j.efsa.2013.3407	Boracic acid; Orthoboric acid
+e285	Sodium tetraborate (borax)		2013	http://dx.doi.org/10.2903/j.efsa.2013.3407	borax; sodium borate; sodium tetraborate; disodium tetraborate
+e290	Carbon dioxide	preservative, propellent-gas			Carbonic acid gas
+e296	Malic acid				hydroxybutanedioic acid; l-malic acid
+e297	Fumaric acid				trans-Butenedioic acid
+e300	Ascorbic acid	antioxidant, sequestrant	2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	l-ascorbic acid; Synonyms L-xylo-Ascorbic acid
+e301	Sodium ascorbate	antioxidant	2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	Sodium L-ascorbate
+e302	Calcium ascorbate	antioxidant	2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	
+e303	Potassium ascorbate				
+e304	Fatty acid esters of ascorbic acid	antioxidant	2015	http://dx.doi.org/10.2903/j.efsa.2015.4289	ascorbic acid esters of fatty acid
+e306	Tocopherol-rich extract		2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	Tocopherols; natural tocopherols; mixed tocopherols; natural mixed tocopherols
+e307a	D-Alpha-tocopherol	antioxidant	2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	
+e307b	concentrated tocopherol	antioxidant	2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	
+e307c	DL-Alpha-tocopherol	antioxidant	2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	
+e308	Gamme-tocopherol		2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	gamma-Tocopherol
+e309	Delta-tocopherol		2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	δ-tocopherol
+e307	Alpha-tocopherol		2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	
+e310	Propyl gallate	antioxidant	2014	http://dx.doi.org/10.2903/j.efsa.2014.3642	Propyl gallate; Propyl ester of gallic acid
+e311	Octyl gallate		2015	http://dx.doi.org/10.2903/j.efsa.2015.4248	Octyl gallate; Octyl ester of gallic acid
+e312	Dodecyl gallate		2015	http://dx.doi.org/10.2903/j.efsa.2015.4086	
+e313	Ethyl gallate				
+e314	Guaiacum	antioxidant			
+e315	Erythorbic acid	antioxidant	2016	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360	Isoascorbic acid
+e316	sodium erythorbate	antioxidant	2016	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360	
+e317	Erythorbin acid				
+e318	Calcium erythorbin				
+e319	Tertiary-butylhydroquinone (tbhq)	antioxidant	2016	http://dx.doi.org/10.2903/j.efsa.2016.4363	Tert-butyl-1\; 4-benzenediol; Butylhydroxinon; TBHQ; Tert-Butylhydroquinone; tertiary butylhydroquinone
+e320	Butylated hydroxyanisole (bha)	antioxidant	2012	http://dx.doi.org/10.2903/j.efsa.2012.2759	Butylated hydroxyanisole; BHA
+e321	Butylated hydroxytoluene	antioxidant	2012	http://dx.doi.org/10.2903/j.efsa.2012.2588	BHT; 2\; 6-Ditertiary-butyl-p-cresol; Butylated hydroxytoluene; bht added to preserve freshness
+e322	Lecithins	antioxidant, emulsifier			Phosphatides
+e322a	Oat lecithin				
+e323	Anoxomer				
+e324	Ethoxyquin				
+e325	sodium lactate	antioxidant, emulsifier, humectant, thickener			
+e326	potassium lactate	antioxidant, emulsifier, humectant			
+e327	calcium lactate	thickener			
+e328	ammonium lactate				
+e329	Magnesium lactate				
+e330	Citric acid	antioxidant, sequestrant	2013	http://dx.doi.org/10.2903/j.efsa.2013.3152	
+e331	Sodium citrates	emulsifier, sequestrant, stabiliser			
+e332	Potassium citrates	sequestrant, stabiliser			
+e333	Calcium citrates	sequestrant, stabiliser			Calcium citrate; Calcium salts of citric acid
+e334	L(+)-tartaric acid	antioxidant, sequestrant			tartaric acid; 2\; 3-dihydroxybutanedioic acid; 2\; 3-dihydroxysuccinic acid; threaric acid; racemic acid; uvic acid; paratartaric acid
+e335	Sodium tartrates	sequestrant, stabiliser			
+e336	Potassium tartrates				
+e337	Potassium sodium tartrate	sequestrant, stabiliser			
+e338	Phosphoric acid	antioxidant, sequestrant	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Orthophosphoric acid; phosphoric(V) acid
+e339	Sodium phosphates	emulsifier, humectant, preservative, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	sodium phosphate
+e340	Potassium phosphates	emulsifier, humectant, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	potassium phosphate; E 340; E-340
+e341	Calcium phosphates	emulsifier, humectant, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	calcium phosphate; calcium phosphates; E 341; E-341
+e342	Ammonium phosphate	stabiliser, thickener			monoammonium phosphate; diammonium phosphate
+e343	Magnesium phosphates	stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	magnesium phosphates; E 343; E-343
+e344	Lecithin citrate				
+e345	Magnesium citrate				
+e349	ammonium malate				
+e350	Sodium malates	humectant			
+e351	Potassium malate				
+e352	Calcium malates				
+e353	Metatartaric acid				
+e354	Calcium tartrate				
+e355	Adipic acid				Hexanedioic acid
+e356	Sodium adipate				
+e357	Potassium adipate				
+e359	ammonium adipate				
+e363	Succinic acid				Asuccin; Amber acid; 1/2-Ethanedicarboxylic acid; Butanedioic acid; Bernsteinsaeure; Ethylenesuccinic acid; Spirit of amber; Butanedionic acid; Bernsteinsaure; Succinate; Butandisaeure; Dihydrofumaric acid; Acidum succinicum; Acide butanedioique; Acide succinique
+e364	Sodium succinates				
+e365	Sodium fumarate				
+e366	Potassium fumarate				
+e367	Calcium fumarate				
+e368	ammonium fumarate				
+e370	1\				4-Heptonolactone
+e375	Nicotinic acid				Niacin; Nicotinamide
+e380	Triammonium citrate				
+e381	ferric ammonium citrate				ammonium ferric citrate
+e383	calcium glycerophosphate				
+e384	Isopropyl citrates	antioxidant, preservative, sequestrant			
+e385	Calcium disodium ethylenediaminetetraacetate	antioxidant, preservative, sequestrant			Calcium disodium EDTA; Calcium disodium ethylene diamine tetra-acetate; calcium disodium EDTA; calcium-dinatrium-EDTA; Calcium disodium ethylenediaminetetraacetate; E-385; E 385
+e388	Thiodipropionic acid	antioxidant			
+e391	Phytic acid				
+e392	Extracts of rosemary		2015	http://dx.doi.org/10.2903/j.efsa.2015.4090	rosemary extract
+e399	Calcium lactobionate				
+e400	Alginic acid	carrier, emulsifier, humectant, sequestrant, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	
+e401	sodium alginate	carrier, emulsifier, humectant, sequestrant, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	
+e402	Potassium alginate	carrier, emulsifier, humectant, sequestrant, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	
+e403	Ammonium alginate	carrier, emulsifier, humectant, sequestrant, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	
+e404	Calcium alginate	carrier, humectant, sequestrant, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	
+e405	Propane-1\	carrier, emulsifier, stabiliser, thickener			2-diol alginate; Propylene glycol alginate
+e406	Agar	carrier, emulsifier, humectant, stabiliser, thickener			Gelose; Kanten; Bengal; Ceylon; Chinese or Japanese isinglass; agar-agar; agar agar
+e407	Carrageenan	carrier, emulsifier, humectant, stabiliser, thickener	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238	e407 stabilizer
+e407a	Processed eucheuma seaweed	carrier, emulsifier, humectant, stabiliser, thickener	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238	
+e408	Bakers yeast glycan				
+e409	Arabinogalactan				
+e410	Locust bean gum	emulsifier, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4646	Carob bean gum; Carob gum; garrofin gum; peruvian carob gum
+e411	E411 food additive				
+e412	Guar gum	emulsifier, stabiliser, thickener			Gum cyamopsis; guar flour
+e413	Tragacanth	emulsifier, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4789	Tragacanth gum
+e414	Acacia gum	carrier, emulsifier, stabiliser, thickener			gum arabic; gum acacia; arabic gum; Gum arabic; E-414; E 414; INS414; INS 414
+e414a	E414a food additive	carrier, emulsifier, stabiliser, thickener			
+e415	Xanthan gum	emulsifier, stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4909	xanthan; E-415; e 415
+e416	Karaya-gum	emulsifier, stabiliser, thickener	2016	http://dx.doi.org/10.2903/j.efsa.2016.4598	Katilo; Kadaya; Gum sterculia; Sterculia; Karaya; gum karaya; Kullo
+e417	Tara gum	stabiliser, thickener	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4863	
+e418	Gellan gum	stabiliser, thickener	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5296	gellan; E-418; E 418; INS418; INS-418; INS 418
+e419	Gum ghatti	stabiliser, thickener			
+e420	Sorbitol	humectant, sequestrant, stabiliser, sweetener, thickener			glucitol
+e421	Mannitol	humectant, stabiliser, sweetener, thickener			
+e422	Glycerol	humectant, thickener			Glycerin; Glycerine; vegetable glycerine; vegetable glycerin
+e424	Curdlan	stabiliser, thickener			
+e425	Konjac	carrier, emulsifier, humectant, stabiliser, thickener			
+e426	Soybean hemicellulose				
+e427	Cassia gum	emulsifier, stabiliser, thickener			
+e428	Gelatine				gelatin
+e429	peptone				tryptone
+e430	Polyoxyethylene (8) stearate	emulsifier			
+e431	Polyoxyethylene (40) stearate	emulsifier			Polyoxyl (40) stearate
+e432	Polyoxyethylene sorbitan monolaurate	emulsifier, stabiliser	2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Polysorbate 20; Alkest TW 20; Tween 20; PEG(20)sorbitan monolaurate
+e433	Polyoxyethylene sorbitan monooleate	emulsifier, stabiliser	2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Polysorbate 80
+e434	Polyoxyethylene sorbitan monopalmitate	emulsifier	2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Polysorbate 40
+e435	Polyoxyethylene sorbitan monostearate	emulsifier, stabiliser	2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Polysorbate 60
+e436	Polyoxyethylene sorbitan tristearate	emulsifier, stabiliser	2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Polysorbate 65
+e440	Pectins	emulsifier, stabiliser, thickener			pectin
+e441	Superglycerinated hydrogenated rapeseed oil				Hydrogenated rapeseed oil superglycerinated; Superglycerinated fully hydrogenated rapeseed oil
+e442	Ammonium phosphatides	emulsifier			Mixed ammonium salts of phosphorylated glycerides; Emulsifier YN; Ammonium phosphatide
+e443	Brominated vegetable oil				
+e444	Sucrose acetate isobutyrate	emulsifier, stabiliser	2016	http://dx.doi.org/10.2903/j.efsa.2016.4489	
+e445	Glycerol esters of wood rosin	emulsifier, stabiliser			Glycerol ester of wood rosin; glyceryl abietate; ester gum
+e446	Succistearin				
+e541	Sodium aluminium phosphate	emulsifier, stabiliser, thickener			
+e542	Bone phosphate	emulsifier, humectant			Bone phosphate (Essentiale Calcium Phosphate\; Tribasic)
+e543	E543 food additive				
+e546	Magnesium pyrophosphate				
+e550	Sodium silicate				Sodium Silicates (i)\; Sodium silicate (ii)\; Sodium metasilicate
+e450	Diphosphates	emulsifier, humectant, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Pyrophosphate; diphosphate; E-450; e 450; e450 stabilizer
+e451	Triphosphates	emulsifier, humectant, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	triphosphate; E 451; e-451
+e452	Polyphosphates	emulsifier, humectant, sequestrant, stabiliser, thickener	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Polyphosphate E452
+e457	Alpha-Cyclodextrine	stabiliser, thickener			
+e458	Gamma-Cyclodextrine	stabiliser, thickener			
+e459	Beta-cyclodextrine	carrier, stabiliser, thickener	2016	http://dx.doi.org/10.2903/j.efsa.2016.4628	
+e460	Cellulose	carrier, emulsifier, humectant, stabiliser, thickener			cellulose powder to prevent caking; cellulose powder added to prevent caking
+e461	methyl cellulose	emulsifier, stabiliser, thickener			methylcellulose
+e462	Ethyl cellulose	carrier, thickener			Ethylcellulose
+e463	Hydroxypropyl cellulose	emulsifier, stabiliser, thickener			Hydroxypropylcellulose
+e464	Hydroxypropyl methyl cellulose	emulsifier, stabiliser, thickener	2015	http://dx.doi.org/10.2903/j.efsa.2015.4088	hypromellose; hydroxypropyl methylcellulose; HPMC; hydroxypropylmethylcellulose; hydroxy propyl methyl cellulose
+e465	Ethyl methyl cellulose	emulsifier, stabiliser, thickener			Ethylmethylcellulose
+e466	Sodium carboxy methyl cellulose	emulsifier, humectant, stabiliser, thickener			sodium carboxymethylcellulose; carboxy methyl cellulose; Carboxymethylcellulose; cellulose gum; carboxymethyl cellulose; CMC; NaCMC
+e467	Ethulose	emulsifier, stabiliser, thickener			
+e468	Cross-linked sodium carboxymethylcellulose	stabiliser, thickener			cross-linked cellulose gum; Crosslinked sodium carboxy methyl cellulose
+e469	Enzymatically hydrolysed carboxymethylcellulose	stabiliser, thickener			enzymatically hydrolised cellulose gum
+e470	Sodium/potassium/calcium and magnesium salts of fatty acids	emulsifier, stabiliser, thickener			
+e470a	Sodium/potassium and calcium salts of fatty acids	emulsifier, stabiliser, thickener			Sodium/potassium and calcium salts of fatty acids
+e470b	Magnesium salts of fatty acids	emulsifier, stabiliser, thickener			
+e471	Mono- and diglycerides of fatty acids	emulsifier, stabiliser			Glyceryl monostearate; Glyceryl monopalmitate; Glyceryl monooleate; Monostearin; Monopalmitin; Monoolein; Mono and diglycerides
+e472	acid esters of mono- and diglycerides of fatty acids				
+e472a	Acetic acid esters of mono- and diglycerides of fatty acids	emulsifier, sequestrant, stabiliser			
+e472b	Lactic acid esters of mono- and diglycerides of fatty acids	emulsifier, sequestrant, stabiliser			
+e472c	Citric acid esters of mono- and diglycerides of fatty acids	antioxidant, emulsifier, sequestrant, stabiliser			
+e472d	Tartaric acid esters of mono- and diglycerides of fatty acids				
+e472e	Mono- and diacetyltartaric acid esters of mono- and diglycerides of fatty acids	emulsifier, sequestrant, stabiliser			Mono- and diacetyl tartaric acid esters of mono- and diglycerides of fatty acids; DATEM; Mono- and diacetyltartaric esters of mono- and diglycerides of fatty acids; emulsifier E472e
+e472f	Mixed acetic and tartaric acid esters of mono- and diglycerides of fatty acids				
+e472g	Succinylated monoglycerides				
+e473	Sucrose esters of fatty acids	emulsifier, stabiliser	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5087	Sucroesters; sugar ester; sucrose esters
+e473a	Oligoesters of sucrose type I	emulsifier, stabiliser	2004	http://dx.doi.org/10.2903/j.efsa.2004.106	Oligoesters of sucrose type II; Oligoesters of sucrose; Oligoesters of sucrose
+e474	Sucroglycerides	emulsifier	2004	http://dx.doi.org/10.2903/j.efsa.2004.106	Sucroglyceride
+e475	Polyglycerol esters of fatty acids	emulsifier, stabiliser			Polyglycerol fatty acid esters
+e476	Polyglycerol polyricinoleate	emulsifier			PGPR
+e477	Propane-1\	emulsifier			2-diol esters of fatty acids; Propane-1\; 2-diol esters of fatty acids
+e478	Lactylated fatty acid esters of glycerol and propane-1				
+e479b	Thermally oxidised soya bean oil interacted with mono- and diglycerides of fatty acids	emulsifier			Thermally oxidised soya bean oil interacted with mono­ and diglycerides of fatty acids
+e481	Sodium stearoyl-2-lactylate	emulsifier, stabiliser	2013	http://dx.doi.org/10.2903/j.efsa.2013.3144	Sodium stearoyl lactylate
+e482	Calcium stearoyl-2-lactylate	emulsifier, stabiliser	2013	http://dx.doi.org/10.2903/j.efsa.2013.3144	
+e483	Stearyl tartrate				Stearyl palmityl tartrate
+e484	Stearyl citrate	antioxidant, emulsifier, sequestrant			
+e485	Sodium stearoyl fumarate				
+e486	Calcium stearoyl fumarate				
+e487	sodium dodecyl sulfate				sodium laurilsulfate; sodium lauryl sulfate; NaDS
+e488	Ethoxylated Mono- and Di-Glycerides				
+e489	Methyl glucoside-coconut oil ester				
+e491	Sorbitan monostearate	emulsifier	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	
+e492	Sorbitan tristearate	emulsifier, stabiliser	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	
+e493	Sorbitan monolaurate	emulsifier, stabiliser	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	
+e494	Sorbitan monooleate	emulsifier, stabiliser	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	
+e495	Sorbitan monopalmitate	emulsifier	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	
+e496	Sorbitan trioleate				
+e500	Sodium carbonates	stabiliser, thickener	2013	http://dx.doi.org/10.2903/j.efsa.2013.3152	
+e501	Potassium carbonates	stabiliser			
+e502	Carbonates				
+e503	Ammonium carbonates				
+e504	Magnesium carbonates	carrier			
+e505	Ferrous carbonate				
+e507	Hydrochloric acid		2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Hydrogen chloride
+e508	Potassium chloride	stabiliser, thickener, preservative	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Sylvine
+e509	Calcium chloride	stabiliser, thickener, coagulant	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	
+e510	ammonium chloride				ammonia solution; salmiac
+e511	Magnesium chloride	stabiliser, coagulant	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	
+e512	Stannous chloride	antioxidant			Tin chloride; Tin(II) chloride
+e513	Sulphuric acid				Oil of vitriol; sulfuric acid; H2SO4
+e514	Sodium sulphates				
+e515	Potassium sulphates				Potassium sulfates; potassium sulfate
+e516	Calcium sulphate	sequestrant, stabiliser			Gypsum; Selenite; Calcium sulfate; calcium sulfate added to prevent caking
+e517	Ammonium sulphate				ammonium sulfate
+e518	Magnesium sulphate				Epsom salts; magnesium sulfate
+e519	Copper sulphate				copper(II) sulfate
+e520	Aluminium sulphate				Aluminium sulfate
+e521	Aluminium sodium sulphate				Soda alum; Sodium aluminium sulfate
+e522	Aluminium potassium sulphate				Potassium alum; Potassium aluminium sulfate; potash alum
+e523	Aluminium ammonium sulphate	stabiliser			ammonium aluminium sulfate
+e524	Sodium hydroxide				Caustic soda
+e525	Potassium hydroxide				
+e526	Calcium hydroxide				Slaked lime
+e527	Ammonium hydroxide				Aqua ammonia; ammonia; household ammonia; ammonia water; ammonical liquor; ammonia liquor; aqueous ammonia
+e528	Magnesium hydroxide				
+e529	Calcium oxide				
+e530	Magnesium oxide				magnesia
+e535	Sodium ferrocyanide				Yellow prussiate of soda
+e536	Potassium ferrocyanide				Yellow prussiate of potash
+e537	ferrous hexacyanomanganate				
+e538	Calcium ferrocyanide				Yellow prussiate of lime
+e539	sodium thiosulfate	antioxidant, sequestrant			
+e551	Silicon dioxide	carrier			Silica; SiO2
+e552	Calcium silicate				
+e553	Magnesium silicates	thickener			magnesium silicate
+e553a	synthetic magnesium silicates	thickener			
+e553b	Talc	thickener			talcum; hydrated magnesium silicate
+e554	Sodium aluminium silicate				Sodium silicoaluminate; Sodium aluminosilicate
+e555	Potassium aluminium silicate				
+e556	Calcium aluminium silicate				Calcium aluminosilicate; Calcium silicoaluminate; Aluminium calcium silicate
+e557	hemimorphite				calamine
+e558	Bentonite				
+e559	Aluminium silicate				Kaolin
+e560	Potassium silicate				
+e570	Fatty acids				Linear fatty acids; caprylic acid (C8); caprylic acid; capric acid (C10); capric acid; lauric acid (C12); lauric acid; myristic acid (C14); myristic acid; palmitic acid (C16); palmitic acid; stearic acid (C18); stearic acid; fatty acid
+e572	Magnesium stearate				
+e573	Aluminium stearate				Aluminum stearate
+e574	Gluconic acid				D-gluconic acid
+e575	Glucono-delta-lactone	sequestrant			Gluconolactone; GDL; D-Gluconic acid delta-lactone
+e576	Sodium gluconate	sequestrant, stabiliser, thickener			
+e577	Potassium gluconate	sequestrant			
+e578	calcium gluconate	sequestrant			
+e579	iron gluconate				ferrous gluconate
+e580	Magnesium Gluconate				
+e585	Ferrous lactate				Iron-II lactate
+e586	4-hexylresorcinol		2014	http://dx.doi.org/10.2903/j.efsa.2014.3643	4-Hexyl-1\; 3-benzenediol
+e620	Glutamic acid		2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	L-Glutamic acid
+e621	Monosodium glutamate	flavour-enhancer	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4910	monosodium l-glutamate; Sodium glutamate; L-Glutamic acid\; monosodium salt; Glutamate; MSG Fine
+e622	Monopotassium glutamate		2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	Potassium glutamate
+e623	Calcium diglutamate		2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	
+e624	Monoammonium glutamate		2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	
+e625	Magnesium diglutamate		2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	
+e626	Guanylic acid				guanosine monophosphate
+e627	Disodium guanylate				Sodium guanylate
+e628	Dipotassium guanylate				Potassium guanylate
+e629	Calcium guanylate				
+e630	Inosinic acid				
+e631	Disodium inosinate				Sodium inosinate
+e632	Dipotassium inosinate				Potassium inosinate
+e633	Calcium inosinate				
+e634	Calcium 5'-ribonucleotide				Calcium 5'-ribonucleotides
+e635	Disodium 5'-ribonucleotide				Disodium 5'-ribonucleotides
+e636	Maltol				
+e637	Ethyl maltol				
+e369	Alanin				
+e640	Glycine and its sodium salt				
+e641	Leucine				L-Leucine
+e650	Zinc acetate				zinc salt
+e710	Spiramycin				
+e713	Tylosin				
+e900	Dimethylpolysiloxane and Methylphenylpolysiloxane				
+e900a	Dimethyl polysiloxane	emulsifier			Polydimethyl siloxane; Silicone fluid; Silicone oil; Polydimethylsiloxane; dimethicone; dimethylpolysiloxane
+e900b	Methylphenylpolysiloxane				
+e901	white and yellow beeswax	carrier, emulsifier, stabiliser, thickener	2007	http://dx.doi.org/10.2903/j.efsa.2007.615	beeswax; white beeswax; yellow beeswax; white wax; bees wax
+e902	Candelilla wax	carrier, emulsifier, thickener	2012	http://dx.doi.org/10.2903/j.efsa.2012.2946	
+e903	Carnauba wax	carrier	2012	http://dx.doi.org/10.2903/j.efsa.2012.2880	carnauba wax coating agents
+e904	Shellac				Bleached shellac
+e905	Synthetic wax		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	Hydrocarbon wax; Fischer-Tropsch wax
+e905a	mineral oil		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e905b	petroleum jelly		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	petrolatum; white petrolatum; soft paraffin; multi-hydrocarbon
+e905c	Petroleum wax		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e905d	Mineral oil high viscosity		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e905e	Mineral oil medium viscosity		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e905f	Mineral oil medium and low viscosity class II		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e905g	Mineral oil medium and low viscosity class III		2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	
+e906	Benzoin resin				
+e907	Hydrogenated poly-1-decene				Hydrogenated polydec-1-ene; Crystalline wax
+e908	Rice bran wax				
+e909	Spermaceti				
+e910	Wax ester				
+e911	Fatty acid methyl ester				
+e912	Montanic acid esters		2013	http://dx.doi.org/10.2903/j.efsa.2013.3236	Montan acid esters
+e913	Lanolin				sheep wool grease; wool wax; wool grease
+e914	Oxidised polyethylene wax		2015	http://dx.doi.org/10.2903/j.efsa.2015.4145	
+e915	Esters of Colophane				Esters of colophony
+e916	Calcium iodate				
+e917	potassium iodate				
+e918	Nitrogen oxides				
+e919	Nitrosyl chloride				
+e920	l-cysteine				L-cysteine hydrochloride; L-Cysteine; L-2-Amino-3-mercaptopropionic acid; L-Cys; (R)-2-Amino-3-mercaptopropanoic acid; (2R)-2-amino-3-sulfanylpropanoic acid; (2R)-2-amino-3-mercaptopropanoic acid
+e921	L-cysteine hydrochloride monohydrate				
+e922	Potassium persulfate				
+e923	ammonium persulfate				
+e924a	Potassium bromate				
+e924b	Calcium bromate				
+e925	Chlorine				element 17
+e926	Chlorine dioxide				
+e927	Azodicarbonamide and Carbamide				
+e927a	Azodicarbonamide				
+e927b	Carbamide				urea
+e928	Benzole peroxide	preservative			benzoyl peroxide
+e929	acetone peroxide				Mother of Satan; Triacetone Triperoxide; Peroxyacetone
+e930	calcium peroxide				
+e932	Nitrogen oxide				
+e938	Argon				element 18
+e939	Helium				element 2
+e940	Dichlorodifluoromethane				
+e941	Nitrogen	propellent-gas			nitrogen E941
+e942	Nitrous oxide	antioxidant, propellent-gas			propellent gas E942
+e943a	Butane				
+e943b	Isobutane				
+e944	Propane				
+e945	chloropentafluoroethane				
+e946	octafluorocyclobutane				
+e948	Oxygen				element 8
+e949	Hydrogen				
+e950	Acesulfame k	sweetener	2016	http://dx.doi.org/10.2903/j.efsa.2016.4437	Acesulfame potassium
+e951	Aspartame	sweetener	2013	http://dx.doi.org/10.2903/j.efsa.2013.3496	1-Methyl N-L-alpha-aspartyl-L-phenylalanine; Asp-phe-ome; 3-Amino-N-(alpha-methoxycarbonylphenethyl) succinamic acid; 3-Amino-N-(α-carboxyphenethyl)succinamic acid N-methyl ester; L-Aspartyl-L-phenylalanine methyl ester; 1-methyl N-L-α-aspartyl-L-phenylalanate; Aspartylphenylalanine methyl ester; 3-Amino-N-(alpha-carboxyphenethyl)succinamic acid N-methyl ester; 3-Amino-N-(α-methoxycarbonylphenethyl) succinamic acid; 1-Methyl N-L-alpha-aspartyl-L-phenylalanate
+e952	Cyclamic acid and its Na and Ca salts	sweetener			Cyclamic acid; sodium cyclamate; cyclamates
+e953	isomalt	stabiliser, sweetener, thickener			
+e954	saccharin and its salts	sweetener			saccharin; saccharin sodium salt; saccharin sodium; sodium saccharin salt; saccharin calcium salt; saccharin calcium; calcium saccharine; saccharin potassium salt; saccharine potassium; potassium saccharine; sodium saccharin
+e955	Sucralose	sweetener	2016	http://dx.doi.org/10.2903/j.efsa.2016.4361	
+e956	Alitame	sweetener			
+e957	Thaumatin	sweetener	2015	http://dx.doi.org/10.2903/j.efsa.2015.4290	
+e958	Glycyrrhizin	sweetener			
+e959	Neohesperidine dihydrochalcone	sweetener			Neohesperidin dihydrochalcone; Neohesperidine DC; NHDC
+e960	Steviol glycosides	sweetener	2015	http://dx.doi.org/10.2903/j.efsa.2015.4146	Steviol glycoside; stevia rebaudiana extract; stevia leaf extract; steviol; stevia
+e960a	Steviol glycosides from Stevia	sweetener			
+e960b	Rebaudioside from multiple gene donors expressed in Yarrowia lipolityca	sweetener			
+e960c	Enzymatically produced steviol glycosides	sweetener			
+e960d	Glucosylated steviol glycosides	sweetener			
+e961	Neotame	sweetener			
+e962	Salt of aspartame-acesulfame	sweetener			Aspartame-acesulfame; Aspartame-acesulfame salt; E-962; E 962
+e963	Tagatose	sweetener			
+e964	Polyglycitol syrup	sweetener			
+e965	maltitol	emulsifier, humectant, stabiliser, sweetener, thickener	2006	http://dx.doi.org/10.2903/j.efsa.2006.354	
+e966	Lactitol	emulsifier, sweetener, thickener			Lactit; Lactositol
+e967	Xylitol	emulsifier, humectant, stabiliser, sweetener, thickener			
+e968	Erythritol	humectant, sweetener	2010	http://dx.doi.org/10.2903/j.efsa.2010.1650	Meso-erythritol; Tetrahydroxybutane; E-968; E 968
+e969	Advantame	sweetener			
+e999	Quillaia extract	emulsifier			Soapbark extract; Quillay bark extract; Panama bark extract; Quillai extract; Murillo bark extract; Quillaia
+e1000	Cholic acid				
+e1001	Choline salt				
+e1100	Alpha-Amylase				amylase; E-1100; E 1100
+e1101	Protease	stabiliser			peptidase; proteinase; EC 3.4; E-1101; E 1101
+e1102	Glucose oxidase	antioxidant			
+e1103	Invertase	stabiliser			
+e1104	lipase				
+e1105	Lysozyme	preservative			Lysozyme hydrochloride; E 1105; E-1105
+e1200	Polydextrose	humectant, stabiliser, thickener			68424-04-4
+e1201	Polyvinylpyrrolidone	emulsifier, stabiliser, thickener			Povidone; PVP
+e1202	Polyvinylpolypyrrolidone	stabiliser			Crospovidone; Cross-linked polyvidone
+e1203	Polyvinyl alcohol	thickener			Vinyl alcohol polymer; PVOH; PVAl
+e1204	Pullulan	thickener			Linear
+e1205	Basic methacrylate copolymer		2016	http://dx.doi.org/10.2903/j.efsa.2016.4490	
+e1206	Neutral methacrylate copolymer				
+e1207	Anionic methacrylate copolymer				
+e1208	Polyvinylpyrrolidone-vinyl acetate copolymer				
+e1209	Polyvinyl alcohol-polyethylene glycol-graft-co-polymer				
+e1210	Carbomer				
+e1400	Dextrin	carrier, emulsifier, stabiliser, thickener			dextrine
+e1401	Acid-treated modified starch	emulsifier, stabiliser, thickener			
+e1402	Alkaline modified starch	emulsifier, stabiliser, thickener			
+e1403	Bleached starch	emulsifier, stabiliser, thickener			
+e1404	Oxidised starch	emulsifier, stabiliser, thickener			
+e1405	Enzyme treated starch	emulsifier, stabiliser, thickener			
+e1410	Monostarch phosphate	emulsifier, stabiliser, thickener			
+e1411	Distarch glycerol	emulsifier, stabiliser, thickener			
+e1412	Distarch phosphate	emulsifier, stabiliser, thickener			
+e1413	Phosphated distarch phosphate	emulsifier, stabiliser, thickener			
+e1414	Acetylated distarch phosphate	emulsifier, stabiliser, thickener			
+e1420	Acetylated starch	emulsifier, stabiliser, thickener			
+e1421	mono starch acetate	emulsifier, stabiliser, thickener			Starch acetate esterified with vinyl acetate
+e1422	Acetylated distarch adipate	emulsifier, stabiliser, thickener			
+e1423	Acetylated distarch glycerol	emulsifier, stabiliser, thickener			
+e1430	Distarch glycerine	emulsifier, stabiliser, thickener			
+e1440	Hydroxypropyl starch	emulsifier, stabiliser, thickener			
+e1441	Hydroxy propyl distarch glycerine	emulsifier, stabiliser, thickener			
+e1442	Hydroxypropyl distarch phosphate	emulsifier, stabiliser, thickener			
+e1443	Hydroxy propyl distarch glycerol	emulsifier, stabiliser, thickener			
+e1450	Starch sodium octenyl succinate	emulsifier, stabiliser, thickener			
+e1451	Acetylated oxidised starch	emulsifier, stabiliser, thickener			
+e1452	Starch aluminium octenyl succinate	emulsifier, stabiliser, thickener			
+e1503	Castor oil	carrier, emulsifier			
+e1504	ethyl acetate	carrier			ethyl ethanoate
+e1505	Triethyl citrate	carrier, emulsifier, sequestrant, stabiliser			triethyl 2-hydroxypropane-1\; 2\; 3-tricarboxylate
+e1510	Ethanol				ethyl alcohol; Methylcarbinol; Ethyl hydroxide; Ethyl hydrate
+e1517	Glyceryl diacetate				
+e1518	Glyceryl triacetate	carrier, emulsifier, humectant			Triacetin; glycerin triacetate; 1\; 2\; 3-triacetoxypropane
+e1519	Benzyl alcohol				Phenylcarbinol; Phenylmethyl alcohol; Benzenemethanol
+e1520	Propylene glycol	emulsifier, humectant	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5235	Propane-1\; 2-diol; Propan-1\; 2-diol; 1\; 2-propanediol; 1\; 2-dihydroxypropane; α-propylene glycol; methyl ethyl glycol; methylethylene glycol
+e1521	Polyethylene glycol		2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5293	

@@ -1029,3 +1029,34 @@ Sushmitha: improve how the list and home look. At home shows picture tiles (quan
 - Scan result: an allergy warning first, then score, ingredients and actions, above the greeting. The points sum is behind "How this is scored".
 - Not done: score word and BHT flagging unchanged; no coloured words in the ingredient list. Not tested on a real phone or live sign-in.
 
+
+## Every item on a receipt (23 Dec 2026)
+Under the receipt score, "Every item" lists each line with its own score, or why it has none, lowest first. An item opens to what it
+is made of, its NOVA group and processing markers, every additive by name (with who warned or banned it and a link, for those in
+WATCH), and figures per 100 g. All from the product database and code; the model writes nothing. A name match is shown as a guess.
+With no Nutri-Score there is no number; an Ingredient watch band is shown when every matching product reads the same.
+Sources are in SRC (src/index.js); a WATCH entry without one fails `evals/receipt-score.mjs`.
+
+## The new score mix, the shared product table and barcode per receipt line (24 Dec 2026, branch `tote-score-2`)
+
+Where this differs from earlier sections on health scores, this one is current.
+
+- **Score** (`scoreOf`): Nutri-Score 60, additives 30, organic label 10 (the split Yuka publishes). Additive levels are Tote's own, in `WATCH`: high (banned in food somewhere, or IARC 2A) takes off 30 and caps the food at 49; moderate (IARC 2B, or the EU colour warning) 15; limited 6, not yet used. NOVA is shown and not counted. Scores kept from before are recalculated on reading, without the organic part.
+- **Product table** (`products`, shared by all homes, no home or person in it): `findProduct` reads it first, then Open Food Facts, and keeps what it finds. Rows older than 30 days are read again. It holds Open Food Facts data only (ODbL); do not merge other sources into it.
+- **Scan barcode on a receipt line** (`/api/receipt/link`, `linkLine`): ties the line to the pack for this home only; nothing is added at home.
+- **Known limit**: only 14 additives are rated, so most foods get the full 30 and score higher than a fuller list would give.
+- Checks: `evals/products.mjs`, `evals/health.mjs`, `evals/receipt-score.mjs`, `evals/receipt-score-audit.cjs`. The ingredient watch's comparison with the score is now reported only, since the score no longer counts processing.
+
+## Every additive rated by a written rule (24 Dec 2026, branch `tote-score-2`)
+
+`WATCH` in src/index.js went from 14 to 58 rated additives. Each has a level, who said it, and a link in `SRC`.
+High: a regulator stopped allowing it (from 2006 on) or IARC group 1/2A. Moderate: IARC 2B, EU warning label, EFSA says intake
+may be too high, or one regulator bans what another allows. Limited: too high only in some cases, or under review or phase-out.
+Talc is kept at moderate although IARC 2A. These are Tote's levels, not Yuka's: Yuka's own ratings are not copied (its terms
+restrict reuse). `ALL_ADDITIVES` and `REVIEWED` come from the Open Food Facts additive list. Unrated additives take no points.
+
+EFSA flags in the Open Food Facts list are NOT used unread: several are out of date or not borne out (sorbates, raised limit
+2019; sorbitan esters and polysorbates, not exceeded; chlorides, no concern). Still to read before rating: E155, E407, E459,
+E481/482, E131, E142.
+
+Ingredient watch counts only warnings and bans, as before. Test: evals/additives.mjs.

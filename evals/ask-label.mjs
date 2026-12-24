@@ -70,7 +70,8 @@ h = await home(LEO); await h.receipt(['acme trail mix'], ['Trail Mix']);
 shelf = [P('Trail Mix', 'raisins, almonds'), P('Trail Mix Nutty', 'raisins, peanuts')];
 h = await home(LEO); await h.receipt(['acme trail mix'], ['Trail Mix']);
 { const r = await h.ask('can leo have the trail mix'); ok('receipt, one of two has peanuts: not until the pack is read', /^Not until you have read the pack/.test(r) && /1 of 2 matching products contains peanuts/.test(r) && /peanuts\./.test(r), r); }
-await h.scan('036000291452'); packs['036000291452'] = P('Trail Mix', 'raisins, seeds'); await h.scan('036000291452');
+packs['036000291452'] = P('Trail Mix', 'raisins, seeds'); await h.scan('036000291452'); // kept 30 days in the shared product table
+
 await h.call('POST', '/api/receipt/ingredients', { lines: ['acme trail mix'] });
 { const r = await h.ask('can leo have the trail mix'); ok('a scan speaks before a guess from a receipt', /you scanned/.test(r), r); }
 

@@ -1,0 +1,532 @@
+number	name	job	tote_rating	why	why_link	eu_review_year	eu_review_link	us_fda	us_ref	us_link	india_fssai	india_ref	india_link	who_cancer_agency	who_cancer_link	who_daily_limit	who_daily_limit_link
+E100	Curcumin	colour	Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1679	Listed as allowed	21 CFR 73.600	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E101	Riboflavins	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3357	Listed as allowed	21 CFR 73.450	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E101A	E101a food additive	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3357										
+E102	Tartrazine	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2009	http://dx.doi.org/10.2903/j.efsa.2009.1331	Listed; FDA asked for it to be phased out (2025)	Yellow 5	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E103	Alkannin		Not rated														
+E104	Quinoline yellow	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2009	http://dx.doi.org/10.2903/j.efsa.2009.1329										
+E105	Fast Yellow AB		Not rated														
+E106	flavin mononucleotide		Not rated														
+E107	Yellow 2G		Not rated														
+E110	Sunset yellow FCF	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2014	http://dx.doi.org/10.2903/j.efsa.2014.3765	Listed; FDA asked for it to be phased out (2025)	Yellow 6	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E111	Orange GGN		Not rated														
+E120	Cochineal	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4288	Listed as allowed	21 CFR 73.100	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E121	Citrus Red 2		Moderate concern	FDA: started removing its approval in 2025	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply			Listed; FDA asked for it to be phased out (2025)	Citrus Red 2	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply							
+E122	Azorubine	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2009	http://dx.doi.org/10.2903/j.efsa.2009.1332				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E123	Amaranth	colour	Moderate concern	FDA: no longer allowed in US food since 1976; some other countries allow it	https://webarchive.library.unt.edu/eot2008/20080924201409/http:/www.fda.gov/ora/compliance_ref/cpg/cpgfod/cpg587-200.htm	2010	http://www.efsa.europa.eu/fr/efsajournal/doc/1649.pdf	Not allowed (1976)	Red No. 2	https://webarchive.library.unt.edu/eot2008/20080924201409/http:/www.fda.gov/ora/compliance_ref/cpg/cpgfod/cpg587-200.htm							
+E124	Ponceau 4r	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2009	http://dx.doi.org/10.2903/j.efsa.2009.1328				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E125	Scarlet GN		Not rated														
+E126	Ponceau 6R		Not rated														
+E127	Erythrosine	colour	High concern	FDA: no longer allowed in US food from 2027	https://content.govdelivery.com/accounts/USFDA/bulletins/3ccd978	2011	http://dx.doi.org/10.2903/j.efsa.2011.1854	Approval withdrawn; out of food by 2027	Red No. 3	https://content.govdelivery.com/accounts/USFDA/bulletins/3ccd978	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E128	Red 2G	colour	High concern	EU: use suspended in 2007 on safety grounds	https://eur-lex.europa.eu/eli/reg/2007/884/oj	2007	http://dx.doi.org/10.2903/j.efsa.2007.515										
+E129	Allura red	colour	Moderate concern	EU: must carry a warning about activity and attention in children	https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf	2015	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2015.4007	Listed; FDA asked for it to be phased out (2025)	Red 40	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply							
+E130	Indanthrene blue RS		Not rated														
+E131	Patent blue v		Not rated			2013	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2013.2818										
+E132	Indigotine	colour	Limited concern	FDA: asked food makers to stop using it (2025)	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	2014	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2014.3768	Listed; FDA asked for it to be phased out (2025)	Blue 2	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E133	Brilliant blue FCF	colour	Limited concern	FDA: asked food makers to stop using it (2025)	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	2010	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1853	Listed; FDA asked for it to be phased out (2025)	Blue 1	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E140	Chlorophylls and Chlorophyllins	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4089				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E141	Copper complexes of chlorophylls and chlorophyllins	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4151	Listed as allowed	21 CFR 73.125	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E142	Green s		Not rated			2010	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2010.1851										
+E143	Fast Green FCF	colour	Limited concern	FDA: asked food makers to stop using it (2025)	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply			Listed; FDA asked for it to be phased out (2025)	Green 3	https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E150	Caramel		Not rated			2012	http://dx.doi.org/10.2903/j.efsa.2012.3030	Listed as allowed	21 CFR 73.85	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E150A	Plain caramel	colour	Not rated			2012	http://dx.doi.org/10.2903/j.efsa.2012.3030				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E150B	Caustic sulphite caramel	colour	Not rated			2011	http://dx.doi.org/10.2903/j.efsa.2011.2004										
+E150C	Ammonia caramel	colour	Moderate concern	Can contain 4-MEI, which IARC calls possibly carcinogenic (group 2B)	https://publications.iarc.who.int/_publications/media/download/5699/90f37a063abbbd9e8e7501edcc13b9d06e251384.pdf	2012	http://dx.doi.org/10.2903/j.efsa.2012.3030							Contains 4-MEI: 2B, possibly causes cancer	https://publications.iarc.who.int/_publications/media/download/5699/90f37a063abbbd9e8e7501edcc13b9d06e251384.pdf		
+E150D	Sulphite ammonia caramel	colour	Moderate concern	Can contain 4-MEI, which IARC calls possibly carcinogenic (group 2B)	https://publications.iarc.who.int/_publications/media/download/5699/90f37a063abbbd9e8e7501edcc13b9d06e251384.pdf	2012	http://dx.doi.org/10.2903/j.efsa.2012.3030							Contains 4-MEI: 2B, possibly causes cancer	https://publications.iarc.who.int/_publications/media/download/5699/90f37a063abbbd9e8e7501edcc13b9d06e251384.pdf		
+E151	Brilliant black bn	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.3960										
+E152	Black 7984		Not rated														
+E153	Vegetable carbon		Not rated			2012	http://dx.doi.org/10.2903/j.efsa.2012.2592										
+E154	Brown FK		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1535										
+E155	Brown ht	colour	Not rated			2014	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2014.3719										
+E160	Carotenoids		Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3492										
+E160A	carotene	colour	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4434	Listed as allowed	21 CFR 73.95	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E160B	Annatto	colour	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4544	Listed as allowed	21 CFR 73.30	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E160C	Paprika extract	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4320	Listed as allowed	21 CFR 73.340	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E160D	Lycopene	colour	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3492	Listed as allowed	21 CFR 73.585	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E160E	Beta-apo-8′-carotenal (c30)	colour	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3492				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E160F	Ethyl ester of beta-apo-8'-carotenic acid (C 30)	colour	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3492				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E161	Xanthophylls		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161A	Flavoxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161B	Lutein	colour	Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1678										
+E161C	Cryptoaxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161D	Rubixanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161E	Violaxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161F	Rhodoxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161G	Canthaxanthin	colour	Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	Listed as allowed	21 CFR 73.75	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E161H	Zeaxanthin	colour	Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161I	Citranaxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852										
+E161J	Astaxanthin		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1852	Listed as allowed	21 CFR 73.35	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E162	Beetroot red	colour	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4318	Listed as allowed	21 CFR 73.40	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E163	Anthocyanins	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145	Listed as allowed	21 CFR 73.169	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E163A	Cyanidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E163B	Delphinidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E163C	Malvidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E163D	Pelargonidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E163E	Peonidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E163F	Petunidin	colour	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3145										
+E164	saffron		Not rated					Listed as allowed	21 CFR 73.500	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E165	Gardenia Blue		Not rated					Listed as allowed	21 CFR 73.168	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E166	Sandalwood		Not rated														
+E170	Calcium carbonates		Not rated					Listed as allowed	21 CFR 73.70	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E171	Titanium dioxide	colour	High concern	EU: no longer allowed in food since 2022	https://eur-lex.europa.eu/eli/reg/2022/63/oj/eng	2016	http://dx.doi.org/10.2903/j.efsa.2016.4545	Listed as allowed	21 CFR 73.575	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E172	Iron oxides and iron hydroxides	colour	Not rated					Listed as allowed	21 CFR 73.200	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A							
+E173	Aluminium		Not rated														
+E174	Silver		Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4364										
+E175	Gold		Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4362										
+E180	Litholrubine bk		Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1586										
+E181	Tannin	colour;  emulsifier;  stabiliser;  thickener	Not rated														
+E182	Orcein		Not rated														
+E200	Sorbic acid	preservative	Not rated			2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144	Listed as generally recognised as safe	21 CFR 182.3089	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E201	Sodium sorbate	preservative	Not rated					Listed as generally recognised as safe	21 CFR 182.3795	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E202	Potassium sorbate	preservative	Not rated			2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144	Listed as generally recognised as safe	21 CFR 182.3640	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E203	Calcium sorbate	preservative	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4144	Listed as generally recognised as safe	21 CFR 182.3225	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E209	Heptylparaben		Not rated					Listed as allowed	21 CFR 172.145	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E210	Benzoic acid	preservative	Limited concern	EU food safety authority: some children could go over the safe daily amount (2016)	https://efsa.europa.eu/en/efsajournal/pub/4433	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	Listed as generally recognised as safe	21 CFR 184.1021	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E211	Sodium benzoate	preservative	Limited concern	EU food safety authority: some children could go over the safe daily amount (2016)	https://efsa.europa.eu/en/efsajournal/pub/4433	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433	Listed as generally recognised as safe	21 CFR 184.1733	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E212	Potassium benzoate	preservative	Limited concern	EU food safety authority: some children could go over the safe daily amount (2016)	https://efsa.europa.eu/en/efsajournal/pub/4433	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E213	Calcium benzoate	preservative	Limited concern	EU food safety authority: some children could go over the safe daily amount (2016)	https://efsa.europa.eu/en/efsajournal/pub/4433	2016	http://dx.doi.org/10.2903/j.efsa.2016.4433										
+E214	Ethyl p-hydroxybenzoate	preservative	Not rated			2004	http://dx.doi.org/10.2903/j.efsa.2004.83										
+E215	Sodium ethyl p-hydroxybenzoate		Not rated														
+E216	Propyl para-hydroxybenzoate		High concern	California: not allowed in food from 2027	https://legiscan.com/CA/text/AB418/2023			Listed as generally recognised as safe	21 CFR 184.1670	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E217	Sodium propyl para-hydroxybenzoate		High concern	California: not allowed in food from 2027	https://legiscan.com/CA/text/AB418/2023												
+E218	Methyl p-hydroxybenzoate	preservative	Not rated					Listed as generally recognised as safe	21 CFR 184.1490	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E219	Sodium methyl p-hydroxybenzoate		Not rated														
+E220	Sulphur dioxide	antioxidant;  preservative	Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3862	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E221	Sodium sulphite	antioxidant;  preservative	Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3798	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E222	Sodium bisulphite	antioxidant;  preservative	Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3739	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E223	Sodium metabisulphite	antioxidant;  preservative	Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3766	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E224	Potassium metabisulphite	antioxidant;  preservative	Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3637	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E225	Calcium Disulphite	antioxidant;  preservative	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E226	Calcium sulphite		Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438										
+E227	Calcium bisulphite		Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E228	Potassium bisulphite		Moderate concern	EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)	https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking	2016	http://dx.doi.org/10.2903/j.efsa.2016.4438	Listed as generally recognised as safe	21 CFR 182.3616	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D							
+E230	Biphenyl	preservative	Not rated														
+E231	Orthophenyl phenol	preservative	Not rated														
+E232	Sodium orthophenyl phenol	preservative	Not rated														
+E233	Thiabendazole		Not rated														
+E234	Nisin	preservative	Not rated			2006	http://dx.doi.org/10.2903/j.efsa.2006.314				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E235	Natamycin	preservative	Not rated			2009	http://dx.doi.org/10.2903/j.efsa.2009.1412	Listed as allowed	21 CFR 172.155	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E236	Formic acid		Not rated														
+E237	Sodium formiate		Not rated														
+E238	Calcium formiate		Not rated														
+E239	Hexamethylene tetramine	preservative	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3696										
+E240	Formaldehyde		Not rated														
+E241	Gum Guaicum		Not rated														
+E242	Dimethyl dicarbonate	preservative	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4319	Listed as allowed	21 CFR 172.133	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E243	Ethyl lauroyl arginate	preservative	Not rated			2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5621										
+E246	Glycolipids		Not rated														
+E249	Potassium nitrite	preservative	High concern	IARC: probably carcinogenic where it forms nitrosamines (group 2A)	https://publications.iarc.who.int/112						Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf	2A, probably causes cancer (where nitrosamines form)	https://publications.iarc.who.int/112		
+E250	Sodium nitrite	preservative	High concern	IARC: probably carcinogenic where it forms nitrosamines (group 2A)	https://publications.iarc.who.int/112	2017	https://zenodo.org/record/1252752/files/EFSAOutputs_KJ_2018.xlsx	Listed as allowed	21 CFR 172.175	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B				2A, probably causes cancer (where nitrosamines form)	https://publications.iarc.who.int/112		
+E251	Sodium nitrate	preservative	High concern	IARC: probably carcinogenic where it forms nitrosamines (group 2A)	https://publications.iarc.who.int/112	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787	Listed as allowed	21 CFR 172.170	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B				2A, probably causes cancer (where nitrosamines form)	https://publications.iarc.who.int/112		
+E252	Potassium nitrate	preservative	High concern	IARC: probably carcinogenic where it forms nitrosamines (group 2A)	https://publications.iarc.who.int/112	2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787	Listed as allowed	21 CFR 172.160	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf	2A, probably causes cancer (where nitrosamines form)	https://publications.iarc.who.int/112		
+E260	Acetic acid	preservative	Not rated					Listed as generally recognised as safe	21 CFR 184.1005	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E261	Potassium acetates	preservative	Not rated														
+E262	Sodium acetates	preservative;  sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1721	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E263	Calcium acetate	preservative;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1185	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E264	Ammonium acetate		Not rated														
+E265	Dehydroacetic acid		Not rated					Listed as allowed	21 CFR 172.130	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E266	Sodium dehydroacetate		Not rated														
+E267	Buffered vinegar		Not rated														
+E270	Lactic acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1061	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E280	Propionic acid	preservative	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	Listed as generally recognised as safe	21 CFR 184.1081	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E281	Sodium propionate	preservative	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	Listed as generally recognised as safe	21 CFR 184.1784	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E282	calcium propionate	preservative	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3779	Listed as generally recognised as safe	21 CFR 184.1221	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E283	Potassium propionate	preservative	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3779										
+E284	Boric acid		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3407										
+E285	Sodium tetraborate (borax)		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3407										
+E290	Carbon dioxide	preservative;  propellent-gas	Not rated					Listed as generally recognised as safe	21 CFR 184.1240	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E296	Malic acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1069	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E297	Fumaric acid		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E300	Ascorbic acid	antioxidant;  sequestrant	Not rated			2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	Listed as generally recognised as safe	21 CFR 182.3013	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E301	Sodium ascorbate	antioxidant	Not rated			2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	Listed as generally recognised as safe	21 CFR 182.3731	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E302	Calcium ascorbate	antioxidant	Not rated			2015	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087	Listed as generally recognised as safe	21 CFR 182.3189	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D							
+E303	Potassium ascorbate		Not rated														
+E304	Fatty acid esters of ascorbic acid	antioxidant	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4289	Listed as generally recognised as safe	21 CFR 182.3149	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E306	Tocopherol-rich extract		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247	Listed as generally recognised as safe	21 CFR 182.3890	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E307	Alpha-tocopherol		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E307A	D-Alpha-tocopherol	antioxidant	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247										
+E307B	concentrated tocopherol	antioxidant	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247										
+E307C	DL-Alpha-tocopherol	antioxidant	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247										
+E308	Gamme-tocopherol		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247										
+E309	Delta-tocopherol		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4247										
+E310	Propyl gallate	antioxidant	Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3642	Listed as generally recognised as safe	21 CFR 184.1660	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E311	Octyl gallate		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4248				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E312	Dodecyl gallate		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4086				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E313	Ethyl gallate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E314	Guaiacum	antioxidant	Not rated														
+E315	Erythorbic acid	antioxidant	Not rated			2016	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360	Listed as generally recognised as safe	21 CFR 182.3041	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D							
+E316	sodium erythorbate	antioxidant	Not rated			2016	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360										
+E317	Erythorbin acid		Not rated														
+E318	Calcium erythorbin		Not rated														
+E319	Tertiary-butylhydroquinone (tbhq)	antioxidant	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4363	Listed as allowed	21 CFR 172.185	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E320	Butylated hydroxyanisole (bha)	antioxidant	Moderate concern	IARC: possibly carcinogenic (group 2B)	https://inchem.org/documents/iarc/vol40/butylatedhydroxyanisole.html	2012	http://dx.doi.org/10.2903/j.efsa.2012.2759	Listed as allowed	21 CFR 172.110	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf	2B, possibly causes cancer	https://inchem.org/documents/iarc/vol40/butylatedhydroxyanisole.html		
+E321	Butylated hydroxytoluene	antioxidant	Limited concern	FDA: checking its safety again (2026)	https://www.fda.gov/news-events/press-announcements/fda-finalizes-food-chemical-safety-post-market-assessment-program-launches-reassessment-bht-ada	2012	http://dx.doi.org/10.2903/j.efsa.2012.2588	Listed as allowed	21 CFR 172.115	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E322	Lecithins	antioxidant;  emulsifier	Not rated					Listed as generally recognised as safe	21 CFR 184.1400	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E322A	Oat lecithin		Not rated														
+E323	Anoxomer		Not rated					Listed as allowed	21 CFR 172.105	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E324	Ethoxyquin		Not rated					Listed as allowed	21 CFR 172.140	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B							
+E325	sodium lactate	antioxidant;  emulsifier;  humectant;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1768	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E326	potassium lactate	antioxidant;  emulsifier;  humectant	Not rated					Listed as generally recognised as safe	21 CFR 184.1639	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E327	calcium lactate	thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1207	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E328	ammonium lactate		Not rated														
+E329	Magnesium lactate		Not rated														
+E330	Citric acid	antioxidant;  sequestrant	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3152	Listed as generally recognised as safe	21 CFR 184.1033	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E331	Sodium citrates	emulsifier;  sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1751	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E332	Potassium citrates	sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1625	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E333	Calcium citrates	sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1195	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E334	L(+)-tartaric acid	antioxidant;  sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1099	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E335	Sodium tartrates	sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1801	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E336	Potassium tartrates		Not rated														
+E337	Potassium sodium tartrate	sequestrant;  stabiliser	Not rated														
+E338	Phosphoric acid	antioxidant;  sequestrant	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as generally recognised as safe	21 CFR 182.1073	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E339	Sodium phosphates	emulsifier;  humectant;  preservative;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as generally recognised as safe	21 CFR 182.1778	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E340	Potassium phosphates	emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674										
+E341	Calcium phosphates	emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as allowed	21 CFR 73.80	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E342	Ammonium phosphate	stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E343	Magnesium phosphates	stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as generally recognised as safe	21 CFR 184.1434	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E344	Lecithin citrate		Not rated														
+E345	Magnesium citrate		Not rated														
+E349	ammonium malate		Not rated														
+E350	Sodium malates	humectant	Not rated														
+E351	Potassium malate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E352	Calcium malates		Not rated														
+E353	Metatartaric acid		Not rated														
+E354	Calcium tartrate		Not rated														
+E355	Adipic acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1009	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E356	Sodium adipate		Not rated														
+E357	Potassium adipate		Not rated														
+E359	ammonium adipate		Not rated														
+E363	Succinic acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1091	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E364	Sodium succinates		Not rated														
+E365	Sodium fumarate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E366	Potassium fumarate		Not rated														
+E367	Calcium fumarate		Not rated														
+E368	ammonium fumarate		Not rated														
+E369	Alanin		Not rated														
+E370	1\		Not rated														
+E375	Nicotinic acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1530	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E380	Triammonium citrate		Not rated														
+E381	ferric ammonium citrate		Not rated					Listed as generally recognised as safe	21 CFR 184.1296	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E383	calcium glycerophosphate		Not rated					Listed as generally recognised as safe	21 CFR 184.1201	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E384	Isopropyl citrates	antioxidant;  preservative;  sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1386	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E385	Calcium disodium ethylenediaminetetraacetate	antioxidant;  preservative;  sequestrant	Not rated					Listed as allowed	21 CFR 172.120	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E388	Thiodipropionic acid	antioxidant	Not rated					Listed as generally recognised as safe	21 CFR 182.3109	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-D							
+E391	Phytic acid		Not rated														
+E392	Extracts of rosemary		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4090										
+E399	Calcium lactobionate		Not rated														
+E400	Alginic acid	carrier;  emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	Listed as generally recognised as safe	21 CFR 184.1011	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E401	sodium alginate	carrier;  emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	Listed as generally recognised as safe	21 CFR 184.1724	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E402	Potassium alginate	carrier;  emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	Listed as generally recognised as safe	21 CFR 184.1610	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E403	Ammonium alginate	carrier;  emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	Listed as generally recognised as safe	21 CFR 184.1133	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E404	Calcium alginate	carrier;  humectant;  sequestrant;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049	Listed as generally recognised as safe	21 CFR 184.1187	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E405	Propane-1\	carrier;  emulsifier;  stabiliser;  thickener	Not rated					Listed as allowed	21 CFR 172.858	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E406	Agar	carrier;  emulsifier;  humectant;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1115	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E407	Carrageenan	carrier;  emulsifier;  humectant;  stabiliser;  thickener	Not rated			2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238	Listed as allowed	21 CFR 172.620	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-G	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E407A	Processed eucheuma seaweed	carrier;  emulsifier;  humectant;  stabiliser;  thickener	Not rated			2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238										
+E408	Bakers yeast glycan		Not rated					Listed as allowed	21 CFR 172.898	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E409	Arabinogalactan		Not rated					Listed as allowed	21 CFR 172.610	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-G							
+E410	Locust bean gum	emulsifier;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4646	Listed as generally recognised as safe	21 CFR 184.1343	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E411	E411 food additive		Not rated														
+E412	Guar gum	emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1339	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E413	Tragacanth	emulsifier;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4789				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E414	Acacia gum	carrier;  emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E414A	E414a food additive	carrier;  emulsifier;  stabiliser;  thickener	Not rated														
+E415	Xanthan gum	emulsifier;  stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4909	Listed as allowed	21 CFR 172.695	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-G	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E416	Karaya-gum	emulsifier;  stabiliser;  thickener	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4598	Listed as generally recognised as safe	21 CFR 184.1349	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E417	Tara gum	stabiliser;  thickener	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4863										
+E418	Gellan gum	stabiliser;  thickener	Not rated			2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5296	Listed as allowed	21 CFR 172.665	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-G	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E419	Gum ghatti	stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1333	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E420	Sorbitol	humectant;  sequestrant;  stabiliser;  sweetener;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1835	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E421	Mannitol	humectant;  stabiliser;  sweetener;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E422	Glycerol	humectant;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 182.1320	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E424	Curdlan	stabiliser;  thickener	Not rated					Listed as allowed	21 CFR 172.809	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E425	Konjac	carrier;  emulsifier;  humectant;  stabiliser;  thickener	Not rated														
+E426	Soybean hemicellulose		Not rated														
+E427	Cassia gum	emulsifier;  stabiliser;  thickener	Not rated														
+E428	Gelatine		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E429	peptone		Not rated					Listed as generally recognised as safe	21 CFR 184.1553	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E430	Polyoxyethylene (8) stearate	emulsifier	Not rated														
+E431	Polyoxyethylene (40) stearate	emulsifier	Not rated														
+E432	Polyoxyethylene sorbitan monolaurate	emulsifier;  stabiliser	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4152										
+E433	Polyoxyethylene sorbitan monooleate	emulsifier;  stabiliser	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Listed as allowed	21 CFR 172.840	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E434	Polyoxyethylene sorbitan monopalmitate	emulsifier	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4152										
+E435	Polyoxyethylene sorbitan monostearate	emulsifier;  stabiliser	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Listed as allowed	21 CFR 172.836	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E436	Polyoxyethylene sorbitan tristearate	emulsifier;  stabiliser	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4152	Listed as allowed	21 CFR 172.838	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E440	Pectins	emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1588	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E441	Superglycerinated hydrogenated rapeseed oil		Not rated														
+E442	Ammonium phosphatides	emulsifier	Not rated														
+E443	Brominated vegetable oil		High concern	FDA: no longer allowed in US food since 2024	https://www.fda.gov/food/food-additives-petitions/brominated-vegetable-oil-bvo			Not allowed (2024)	BVO	https://www.fda.gov/food/food-additives-petitions/brominated-vegetable-oil-bvo							
+E444	Sucrose acetate isobutyrate	emulsifier;  stabiliser	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4489	Listed as allowed	21 CFR 172.833	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E445	Glycerol esters of wood rosin	emulsifier;  stabiliser	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E446	Succistearin		Not rated														
+E450	Diphosphates	emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as generally recognised as safe	21 CFR 182.1087	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E451	Triphosphates	emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674	Listed as generally recognised as safe	21 CFR 182.1810	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B							
+E452	Polyphosphates	emulsifier;  humectant;  sequestrant;  stabiliser;  thickener	Moderate concern	EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)	https://efsa.europa.eu/en/press/news/190612	2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E457	Alpha-Cyclodextrine	stabiliser;  thickener	Not rated														
+E458	Gamma-Cyclodextrine	stabiliser;  thickener	Not rated														
+E459	Beta-cyclodextrine	carrier;  stabiliser;  thickener	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4628										
+E460	Cellulose	carrier;  emulsifier;  humectant;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E461	methyl cellulose	emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 182.1480	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E462	Ethyl cellulose	carrier;  thickener	Not rated					Listed as allowed	21 CFR 172.868	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E463	Hydroxypropyl cellulose	emulsifier;  stabiliser;  thickener	Not rated					Listed as allowed	21 CFR 172.870	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E464	Hydroxypropyl methyl cellulose	emulsifier;  stabiliser;  thickener	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4088	Listed as allowed	21 CFR 172.874	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E465	Ethyl methyl cellulose	emulsifier;  stabiliser;  thickener	Not rated														
+E466	Sodium carboxy methyl cellulose	emulsifier;  humectant;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 182.1745	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E467	Ethulose	emulsifier;  stabiliser;  thickener	Not rated														
+E468	Cross-linked sodium carboxymethylcellulose	stabiliser;  thickener	Not rated														
+E469	Enzymatically hydrolysed carboxymethylcellulose	stabiliser;  thickener	Not rated								Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf				
+E470	Sodium/potassium/calcium and magnesium salts of fatty acids	emulsifier;  stabiliser;  thickener	Not rated														
+E470A	Sodium/potassium and calcium salts of fatty acids	emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1229	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E470B	Magnesium salts of fatty acids	emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1440	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E471	Mono- and diglycerides of fatty acids	emulsifier;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1323	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E472	acid esters of mono- and diglycerides of fatty acids		Not rated														
+E472A	Acetic acid esters of mono- and diglycerides of fatty acids	emulsifier;  sequestrant;  stabiliser	Not rated														
+E472B	Lactic acid esters of mono- and diglycerides of fatty acids	emulsifier;  sequestrant;  stabiliser	Not rated														
+E472C	Citric acid esters of mono- and diglycerides of fatty acids	antioxidant;  emulsifier;  sequestrant;  stabiliser	Not rated														
+E472D	Tartaric acid esters of mono- and diglycerides of fatty acids		Not rated														
+E472E	Mono- and diacetyltartaric acid esters of mono- and diglycerides of fatty acids	emulsifier;  sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1101	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf			0-50 mg per kg body weight a day (2003)	https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1126
+E472F	Mixed acetic and tartaric acid esters of mono- and diglycerides of fatty acids		Not rated														
+E472G	Succinylated monoglycerides		Not rated					Listed as allowed	21 CFR 172.830	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E473	Sucrose esters of fatty acids	emulsifier;  stabiliser	Moderate concern	EU food safety authority: intake is over the safe daily amount for many groups	https://pmc.ncbi.nlm.nih.gov/articles/PMC10119783	2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5087	Listed as allowed	21 CFR 172.859	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E473A	Oligoesters of sucrose type I	emulsifier;  stabiliser	Not rated			2004	http://dx.doi.org/10.2903/j.efsa.2004.106										
+E474	Sucroglycerides	emulsifier	Moderate concern	EU food safety authority: intake is over the safe daily amount for many groups	https://pmc.ncbi.nlm.nih.gov/articles/PMC10119783	2004	http://dx.doi.org/10.2903/j.efsa.2004.106				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E475	Polyglycerol esters of fatty acids	emulsifier;  stabiliser	Not rated					Listed as allowed	21 CFR 172.854	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E476	Polyglycerol polyricinoleate	emulsifier	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E477	Propane-1\	emulsifier	Not rated														
+E478	Lactylated fatty acid esters of glycerol and propane-1		Not rated														
+E479B	Thermally oxidised soya bean oil interacted with mono- and diglycerides of fatty acids	emulsifier	Not rated														
+E481	Sodium stearoyl-2-lactylate	emulsifier;  stabiliser	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3144	Listed as allowed	21 CFR 172.846	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E482	Calcium stearoyl-2-lactylate	emulsifier;  stabiliser	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3144	Listed as allowed	21 CFR 172.844	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E483	Stearyl tartrate		Not rated														
+E484	Stearyl citrate	antioxidant;  emulsifier;  sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1851	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E485	Sodium stearoyl fumarate		Not rated														
+E486	Calcium stearoyl fumarate		Not rated														
+E487	sodium dodecyl sulfate		Not rated					Listed as allowed	21 CFR 172.822	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E488	Ethoxylated Mono- and Di-Glycerides		Not rated														
+E489	Methyl glucoside-coconut oil ester		Not rated					Listed as allowed	21 CFR 172.816	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E491	Sorbitan monostearate	emulsifier	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788	Listed as allowed	21 CFR 172.842	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E492	Sorbitan tristearate	emulsifier;  stabiliser	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E493	Sorbitan monolaurate	emulsifier;  stabiliser	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788										
+E494	Sorbitan monooleate	emulsifier;  stabiliser	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788										
+E495	Sorbitan monopalmitate	emulsifier	Not rated			2017	https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E496	Sorbitan trioleate		Not rated														
+E500	Sodium carbonates	stabiliser;  thickener	Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3152	Listed as generally recognised as safe	21 CFR 184.1736	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E501	Potassium carbonates	stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1619	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E502	Carbonates		Not rated														
+E503	Ammonium carbonates		Not rated					Listed as generally recognised as safe	21 CFR 184.1135	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E504	Magnesium carbonates	carrier	Not rated					Listed as generally recognised as safe	21 CFR 184.1425	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E505	Ferrous carbonate		Not rated					Listed as generally recognised as safe	21 CFR 184.1307b	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E507	Hydrochloric acid		Not rated			2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Listed as generally recognised as safe	21 CFR 182.1057	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E508	Potassium chloride	stabiliser;  thickener;  preservative	Not rated			2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Listed as generally recognised as safe	21 CFR 184.1622	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E509	Calcium chloride	stabiliser;  thickener;  coagulant	Not rated			2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Listed as generally recognised as safe	21 CFR 184.1193	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E510	ammonium chloride		Not rated					Listed as generally recognised as safe	21 CFR 184.1138	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E511	Magnesium chloride	stabiliser;  coagulant	Not rated			2019	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751	Listed as generally recognised as safe	21 CFR 184.1426	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E512	Stannous chloride	antioxidant	Not rated					Listed as allowed	21 CFR 172.180	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E513	Sulphuric acid		Not rated					Listed as generally recognised as safe	21 CFR 184.1095	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E514	Sodium sulphates		Not rated														
+E515	Potassium sulphates		Not rated					Listed as generally recognised as safe	21 CFR 184.1643	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E516	Calcium sulphate	sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1230	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E517	Ammonium sulphate		Not rated					Listed as generally recognised as safe	21 CFR 184.1143	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E518	Magnesium sulphate		Not rated					Listed as generally recognised as safe	21 CFR 184.1443	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E519	Copper sulphate		Not rated					Listed as generally recognised as safe	21 CFR 184.1261	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E520	Aluminium sulphate		Not rated														
+E521	Aluminium sodium sulphate		Not rated														
+E522	Aluminium potassium sulphate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E523	Aluminium ammonium sulphate	stabiliser	Not rated														
+E524	Sodium hydroxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1763	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E525	Potassium hydroxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1631	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E526	Calcium hydroxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1205	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E527	Ammonium hydroxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1139	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E528	Magnesium hydroxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1428	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E529	Calcium oxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1210	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E530	Magnesium oxide		Not rated					Listed as generally recognised as safe	21 CFR 184.1431	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E535	Sodium ferrocyanide		Not rated					Listed as allowed	21 CFR 172.490	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-E							
+E536	Potassium ferrocyanide		Not rated														
+E537	ferrous hexacyanomanganate		Not rated														
+E538	Calcium ferrocyanide		Not rated														
+E539	sodium thiosulfate	antioxidant;  sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1807	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E541	Sodium aluminium phosphate	emulsifier;  stabiliser;  thickener	Not rated														
+E542	Bone phosphate	emulsifier;  humectant	Not rated														
+E543	E543 food additive		Not rated														
+E546	Magnesium pyrophosphate		Not rated														
+E550	Sodium silicate		Not rated					Listed as generally recognised as safe	21 CFR 184.1769a	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E551	Silicon dioxide	carrier	Not rated					Listed as allowed	21 CFR 172.480	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-E	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E552	Calcium silicate		Not rated					Listed as allowed	21 CFR 172.410	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-E							
+E553	Magnesium silicates	thickener	Not rated														
+E553A	synthetic magnesium silicates	thickener	Not rated														
+E553B	Talc	thickener	Moderate concern	IARC: probably carcinogenic (group 2A, 2024), mostly from uses other than food	https://www.iarc.who.int/wp-content/uploads/2024/07/QA-Mono-Vol136.pdf						Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf	2A, probably causes cancer (2024, mostly non-food exposure)	https://www.iarc.who.int/wp-content/uploads/2024/07/QA-Mono-Vol136.pdf		
+E554	Sodium aluminium silicate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E555	Potassium aluminium silicate		Not rated														
+E556	Calcium aluminium silicate		Not rated														
+E557	hemimorphite		Not rated														
+E558	Bentonite		Not rated					Listed as generally recognised as safe	21 CFR 184.1155	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E559	Aluminium silicate		Not rated														
+E560	Potassium silicate		Not rated														
+E570	Fatty acids		Not rated					Listed as allowed	21 CFR 172.860	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E572	Magnesium stearate		Not rated														
+E573	Aluminium stearate		Not rated														
+E574	Gluconic acid		Not rated														
+E575	Glucono-delta-lactone	sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1318	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E576	Sodium gluconate	sequestrant;  stabiliser;  thickener	Not rated														
+E577	Potassium gluconate	sequestrant	Not rated														
+E578	calcium gluconate	sequestrant	Not rated					Listed as generally recognised as safe	21 CFR 184.1199	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E579	iron gluconate		Not rated					Listed as allowed	21 CFR 73.160	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E580	Magnesium Gluconate		Not rated														
+E585	Ferrous lactate		Not rated					Listed as allowed	21 CFR 73.165	https://www.law.cornell.edu/cfr/text/21/part-73/subpart-A	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E586	4-hexylresorcinol		Not rated			2014	http://dx.doi.org/10.2903/j.efsa.2014.3643										
+E620	Glutamic acid		Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	Listed as generally recognised as safe	21 CFR 182.1045	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B							
+E621	Monosodium glutamate	flavour-enhancer	Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2017	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4910				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E622	Monopotassium glutamate		Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	Listed as generally recognised as safe	21 CFR 182.1516	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B							
+E623	Calcium diglutamate		Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2015	http://dx.doi.org/10.2903/j.efsa.2015.3981										
+E624	Monoammonium glutamate		Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2015	http://dx.doi.org/10.2903/j.efsa.2015.3981	Listed as generally recognised as safe	21 CFR 182.1500	https://www.law.cornell.edu/cfr/text/21/part-182/subpart-B							
+E625	Magnesium diglutamate		Moderate concern	EU food safety authority: intake may be over the safe daily amount (2017)	https://www.efsa.europa.eu/en/press/news/170712	2015	http://dx.doi.org/10.2903/j.efsa.2015.3981										
+E626	Guanylic acid		Not rated														
+E627	Disodium guanylate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E628	Dipotassium guanylate		Not rated														
+E629	Calcium guanylate		Not rated														
+E630	Inosinic acid		Not rated														
+E631	Disodium inosinate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E632	Dipotassium inosinate		Not rated														
+E633	Calcium inosinate		Not rated														
+E634	Calcium 5'-ribonucleotide		Not rated														
+E635	Disodium 5'-ribonucleotide		Not rated														
+E636	Maltol		Not rated														
+E637	Ethyl maltol		Not rated														
+E640	Glycine and its sodium salt		Not rated														
+E641	Leucine		Not rated														
+E650	Zinc acetate		Not rated														
+E710	Spiramycin		Not rated														
+E713	Tylosin		Not rated														
+E900	Dimethylpolysiloxane and Methylphenylpolysiloxane		Not rated														
+E900A	Dimethyl polysiloxane	emulsifier	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E900B	Methylphenylpolysiloxane		Not rated														
+E901	white and yellow beeswax	carrier;  emulsifier;  stabiliser;  thickener	Not rated			2007	http://dx.doi.org/10.2903/j.efsa.2007.615	Listed as generally recognised as safe	21 CFR 184.1973	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E902	Candelilla wax	carrier;  emulsifier;  thickener	Not rated			2012	http://dx.doi.org/10.2903/j.efsa.2012.2946	Listed as generally recognised as safe	21 CFR 184.1976	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E903	Carnauba wax	carrier	Not rated			2012	http://dx.doi.org/10.2903/j.efsa.2012.2880	Listed as generally recognised as safe	21 CFR 184.1978	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E904	Shellac		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E905	Synthetic wax		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146										
+E905A	mineral oil		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E905B	petroleum jelly		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	Listed as allowed	21 CFR 172.880	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E905C	Petroleum wax		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146	Listed as allowed	21 CFR 172.886	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E905D	Mineral oil high viscosity		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146				Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf				
+E905E	Mineral oil medium viscosity		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146				Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf				
+E905F	Mineral oil medium and low viscosity class II		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146										
+E905G	Mineral oil medium and low viscosity class III		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3146										
+E906	Benzoin resin		Not rated														
+E907	Hydrogenated poly-1-decene		Not rated														
+E908	Rice bran wax		Not rated					Listed as allowed	21 CFR 172.890	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E909	Spermaceti		Not rated														
+E910	Wax ester		Not rated														
+E911	Fatty acid methyl ester		Not rated														
+E912	Montanic acid esters		Not rated			2013	http://dx.doi.org/10.2903/j.efsa.2013.3236										
+E913	Lanolin		Not rated														
+E914	Oxidised polyethylene wax		Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4145										
+E915	Esters of Colophane		Not rated														
+E916	Calcium iodate		Not rated					Listed as generally recognised as safe	21 CFR 184.1206	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E917	potassium iodate		Not rated					Listed as generally recognised as safe	21 CFR 184.1635	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E918	Nitrogen oxides		Not rated														
+E919	Nitrosyl chloride		Not rated														
+E920	l-cysteine		Not rated					Listed as generally recognised as safe	21 CFR 184.1271	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E921	L-cysteine hydrochloride monohydrate		Not rated														
+E922	Potassium persulfate		Not rated														
+E923	ammonium persulfate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E924	Potassium bromate		High concern	EU, UK and FSSAI: not allowed in food	https://mail.fssai.gov.in/upload/media/5a9e6ec79cd7eFSSAI_News_Potassium_FNB_21_02_2018.pdf						Not allowed (2016)	potassium bromate	https://mail.fssai.gov.in/upload/media/5a9e6ec79cd7eFSSAI_News_Potassium_FNB_21_02_2018.pdf				
+E924A	Potassium bromate		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E924B	Calcium bromate		Not rated														
+E925	Chlorine		Not rated														
+E926	Chlorine dioxide		Not rated														
+E927	Azodicarbonamide and Carbamide		Not rated														
+E927A	Azodicarbonamide		Limited concern	FDA: checking its safety again (2026)	https://www.fda.gov/news-events/press-announcements/fda-finalizes-food-chemical-safety-post-market-assessment-program-launches-reassessment-bht-ada			Listed as allowed	21 CFR 172.806	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E927B	Carbamide		Not rated					Listed as generally recognised as safe	21 CFR 184.1923	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E928	Benzole peroxide	preservative	Not rated					Listed as generally recognised as safe	21 CFR 184.1157	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E929	acetone peroxide		Not rated					Listed as allowed	21 CFR 172.802	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E930	calcium peroxide		Not rated														
+E932	Nitrogen oxide		Not rated														
+E938	Argon		Not rated														
+E939	Helium		Not rated					Listed as generally recognised as safe	21 CFR 184.1355	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E940	Dichlorodifluoromethane		Not rated														
+E941	Nitrogen	propellent-gas	Not rated					Listed as generally recognised as safe	21 CFR 184.1540	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E942	Nitrous oxide	antioxidant;  propellent-gas	Not rated					Listed as generally recognised as safe	21 CFR 184.1545	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E943A	Butane		Not rated														
+E943B	Isobutane		Not rated														
+E944	Propane		Not rated					Listed as generally recognised as safe	21 CFR 184.1655	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E945	chloropentafluoroethane		Not rated														
+E946	octafluorocyclobutane		Not rated														
+E948	Oxygen		Not rated														
+E949	Hydrogen		Not rated														
+E950	Acesulfame k	sweetener	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4437	Listed as allowed	21 CFR 172.800	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E951	Aspartame	sweetener	Moderate concern	IARC: possibly carcinogenic (group 2B, 2023). WHO and FAO food additive experts kept the daily limit unchanged	https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released	2013	http://dx.doi.org/10.2903/j.efsa.2013.3496	Listed as allowed	21 CFR 172.804	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf	2B, possibly causes cancer (2023)	https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released	0-40 mg per kg body weight a day	https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released
+E952	Cyclamic acid and its Na and Ca salts	sweetener	Moderate concern	FDA: not allowed in US food; the EU allows it	https://www.law.cornell.edu/cfr/text/21/189.135			Not allowed	21 CFR 189.135	https://www.law.cornell.edu/cfr/text/21/189.135							
+E953	isomalt	stabiliser;  sweetener;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E954	saccharin and its salts	sweetener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E955	Sucralose	sweetener	Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4361	Listed as allowed	21 CFR 172.831	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E956	Alitame	sweetener	Not rated														
+E957	Thaumatin	sweetener	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4290										
+E958	Glycyrrhizin	sweetener	Not rated														
+E959	Neohesperidine dihydrochalcone	sweetener	Not rated														
+E960	Steviol glycosides	sweetener	Not rated			2015	http://dx.doi.org/10.2903/j.efsa.2015.4146				Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf				
+E960A	Steviol glycosides from Stevia	sweetener	Not rated														
+E960B	Rebaudioside from multiple gene donors expressed in Yarrowia lipolityca	sweetener	Not rated														
+E960C	Enzymatically produced steviol glycosides	sweetener	Not rated														
+E960D	Glucosylated steviol glycosides	sweetener	Not rated														
+E961	Neotame	sweetener	Not rated					Listed as allowed	21 CFR 172.829	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E962	Salt of aspartame-acesulfame	sweetener	Not rated														
+E963	Tagatose	sweetener	Not rated														
+E964	Polyglycitol syrup	sweetener	Not rated														
+E965	maltitol	emulsifier;  humectant;  stabiliser;  sweetener;  thickener	Not rated			2006	http://dx.doi.org/10.2903/j.efsa.2006.354				Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E966	Lactitol	emulsifier;  sweetener;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E967	Xylitol	emulsifier;  humectant;  stabiliser;  sweetener;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E968	Erythritol	humectant;  sweetener	Not rated			2010	http://dx.doi.org/10.2903/j.efsa.2010.1650										
+E969	Advantame	sweetener	Not rated					Listed as allowed	21 CFR 172.803	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E999	Quillaia extract	emulsifier	Not rated														
+E1000	Cholic acid		Not rated														
+E1001	Choline salt		Not rated														
+E1100	Alpha-Amylase		Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1101	Protease	stabiliser	Not rated														
+E1102	Glucose oxidase	antioxidant	Not rated														
+E1103	Invertase	stabiliser	Not rated														
+E1104	lipase		Not rated														
+E1105	Lysozyme	preservative	Not rated														
+E1200	Polydextrose	humectant;  stabiliser;  thickener	Not rated					Listed as allowed	21 CFR 172.841	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I	Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1201	Polyvinylpyrrolidone	emulsifier;  stabiliser;  thickener	Not rated														
+E1202	Polyvinylpolypyrrolidone	stabiliser	Not rated														
+E1203	Polyvinyl alcohol	thickener	Not rated														
+E1204	Pullulan	thickener	Not rated														
+E1205	Basic methacrylate copolymer		Not rated			2016	http://dx.doi.org/10.2903/j.efsa.2016.4490										
+E1206	Neutral methacrylate copolymer		Not rated														
+E1207	Anionic methacrylate copolymer		Not rated														
+E1208	Polyvinylpyrrolidone-vinyl acetate copolymer		Not rated														
+E1209	Polyvinyl alcohol-polyethylene glycol-graft-co-polymer		Not rated														
+E1210	Carbomer		Not rated														
+E1400	Dextrin	carrier;  emulsifier;  stabiliser;  thickener	Not rated					Listed as generally recognised as safe	21 CFR 184.1277	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E1401	Acid-treated modified starch	emulsifier;  stabiliser;  thickener	Not rated														
+E1402	Alkaline modified starch	emulsifier;  stabiliser;  thickener	Not rated														
+E1403	Bleached starch	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1404	Oxidised starch	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1405	Enzyme treated starch	emulsifier;  stabiliser;  thickener	Not rated														
+E1410	Monostarch phosphate	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1411	Distarch glycerol	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1412	Distarch phosphate	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1413	Phosphated distarch phosphate	emulsifier;  stabiliser;  thickener	Not rated														
+E1414	Acetylated distarch phosphate	emulsifier;  stabiliser;  thickener	Not rated														
+E1420	Acetylated starch	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1421	mono starch acetate	emulsifier;  stabiliser;  thickener	Not rated														
+E1422	Acetylated distarch adipate	emulsifier;  stabiliser;  thickener	Not rated														
+E1423	Acetylated distarch glycerol	emulsifier;  stabiliser;  thickener	Not rated														
+E1430	Distarch glycerine	emulsifier;  stabiliser;  thickener	Not rated														
+E1440	Hydroxypropyl starch	emulsifier;  stabiliser;  thickener	Not rated								Listed for some foods (2011 rules)	Appendix A	https://fssai.gov.in/upload/uploadfiles/files/appendix_a_and_b_revised(30-12-2011).pdf				
+E1441	Hydroxy propyl distarch glycerine	emulsifier;  stabiliser;  thickener	Not rated														
+E1442	Hydroxypropyl distarch phosphate	emulsifier;  stabiliser;  thickener	Not rated														
+E1443	Hydroxy propyl distarch glycerol	emulsifier;  stabiliser;  thickener	Not rated														
+E1450	Starch sodium octenyl succinate	emulsifier;  stabiliser;  thickener	Not rated														
+E1451	Acetylated oxidised starch	emulsifier;  stabiliser;  thickener	Not rated														
+E1452	Starch aluminium octenyl succinate	emulsifier;  stabiliser;  thickener	Not rated														
+E1503	Castor oil	carrier;  emulsifier	Not rated					Listed as allowed	21 CFR 172.876	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							
+E1504	ethyl acetate	carrier	Not rated														
+E1505	Triethyl citrate	carrier;  emulsifier;  sequestrant;  stabiliser	Not rated					Listed as generally recognised as safe	21 CFR 184.1911	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E1510	Ethanol		Not rated					Listed as generally recognised as safe	21 CFR 184.1293	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E1517	Glyceryl diacetate		Not rated														
+E1518	Glyceryl triacetate	carrier;  emulsifier;  humectant	Not rated					Listed as generally recognised as safe	21 CFR 184.1901	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B							
+E1519	Benzyl alcohol		Not rated														
+E1520	Propylene glycol	emulsifier;  humectant	Not rated			2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5235	Listed as generally recognised as safe	21 CFR 184.1666	https://www.law.cornell.edu/cfr/text/21/part-184/subpart-B	Named in the standards	Chapter 3	https://fssai.gov.in/docs/food-law/regulations/compendium/food-products-standards/Chapter%203_Substances%20added%20to%20food(1).pdf				
+E1521	Polyethylene glycol		Not rated			2018	https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5293	Listed as allowed	21 CFR 172.820	https://www.law.cornell.edu/cfr/text/21/part-172/subpart-I							

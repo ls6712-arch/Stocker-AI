@@ -25,7 +25,7 @@ shelf = { 'acme oat bar': [P('Oat Bar', 'a', 1), P('Oat Bar Plus', 'a', 2), P('O
 let r = await run(['acme oat bar', 'acme cola drink', 'acme mixed snack', 'acme plain thing', 'acme pinot noir', 'acme zzz qqq', 'organic bananas', 'tide pods']);
 const h = (x) => (r.items.find((i) => i.line === x) || {}).health || {};
 ok('a name match is a guess: the middle product, with the lowest and highest', h('acme oat bar').kind === 'guess' && h('acme oat bar').score === S('a', 2) && h('acme oat bar').low === S('b', 2) && h('acme oat bar').high === S('a', 1) && h('acme oat bar').of === 3, h('acme oat bar'));
-ok('its points come along, and add up to its score', (() => { const d = h('acme oat bar').detail; return d && Math.round((d.parts.nutrition + d.parts.processing + d.parts.additives)) === d.score; })(), h('acme oat bar'));
+ok('its points come along, and add up to its score', (() => { const d = h('acme oat bar').detail; return d && Math.round((d.parts.nutrition + d.parts.additives + d.parts.organic)) === d.score; })(), h('acme oat bar'));
 ok('matches far apart give no number, and say so', h('acme mixed snack').kind === 'mixed' && h('acme mixed snack').score === undefined && /too far apart/.test(h('acme mixed snack').why), h('acme mixed snack'));
 ok('no grade on file is said', h('acme plain thing').kind === 'none' && /no Nutri-Score on file/.test(h('acme plain thing').why), h('acme plain thing'));
 ok('no match is said', h('acme zzz qqq').why === 'no product with that name', h('acme zzz qqq'));
@@ -34,7 +34,7 @@ ok('fresh produce is counted on its own; detergent is not food', r.fresh.length 
 for (const x of ['infant formula', 'acme red wine', 'acme creatine tub']) ok('never scored by name: ' + x, (await run([x])).items[0].health.kind === 'never');
 for (const x of ['red wine vinegar', 'root beer cans', 'ginger beer cans']) ok('opposite, may be scored: ' + x, (await run([x])).items[0].health.kind !== 'never');
 
-const d = db([{ code: '10000009', name: 'Choco Bar', score: 42, data: JSON.stringify({ band: 'Fair', grade: 'd', nova: 3, parts: { nutrition: 15, processing: 15, additives: 10 }, basis: ['nutrition', 'processing', 'additives'], flagged: [] }) }]);
+const d = db([{ code: '10000009', name: 'Choco Bar', score: 42, data: JSON.stringify({ v: 2, band: 'Fair', grade: 'd', nova: 3, parts: { nutrition: 15, processing: 15, additives: 10 }, basis: ['nutrition', 'processing', 'additives'], flagged: [] }) }]);
 await A.keepPack({ DB: d }, A.productFrom({ status: 1, product: P('Choco Bar', 'a', 1, { code: '10000009' }) })); calls = 0;
 r = await run(['acme choco bar'], home(), d);
 ok('a scanned pack keeps the very score shown when it was scanned, with no search', h('acme choco bar').kind === 'pack' && h('acme choco bar').score === 42 && calls === 0, h('acme choco bar'));
@@ -42,6 +42,19 @@ r = await run(['acme oat bar'], home({ scores: false }));
 ok('scores turned off: no health read at all, the labels are still checked', r.items.length === 1 && !('health' in r.items[0]), r.items[0]);
 down = true; r = await run(['acme never seen']); down = false;
 ok('database not reached is "not looked up", never "no match"', !r.items.length && r.later.length === 1, r);
+
+// each item on its own: what it is made of, processing, additives with their source, and figures
+shelf = { 'acme corn chip': [P('Corn Chips', 'd', 4, { ingredients_text: 'corn, sunflower oil, maltodextrin, aspartame', nutriments: { sugars_100g: 3, salt_100g: 1.2 } })],
+  'acme red snack': [P('Red Snack', 'unknown', 0, { ingredients_text: 'sugar, colour (e129), flavouring' })],
+  'acme two snack': [P('Two Snack', 'unknown', 0, { ingredients_text: 'sugar, colour (e129), flavouring, emulsifier' }), P('Two Snack Plain', 'unknown', 0, { ingredients_text: 'oats, salt' })] };
+r = await run(['acme corn chips', 'acme red snack', 'acme two snack']);
+let rd = h('acme corn chips').read;
+ok('made of, processing markers and figures come from the scored product', rd && /maltodextrin/.test(rd.made) && rd.nova === 4 && rd.markers.some((m) => m.name === 'Sweetener') && rd.per100.sugar === 3 && rd.per100.salt === 1.2, rd);
+ok('a warning named only in words is listed, with who gave it and a link', rd.adds.some((a) => a.name === 'Aspartame' && /IARC/.test(a.why) && /^https:\/\/www\.who\.int\//.test(a.src)), rd.adds);
+ok('no Nutri-Score: no number, but the list is read', h('acme red snack').score === undefined && /processing markers/.test(h('acme red snack').band) && h('acme red snack').read.adds.some((a) => /Allura red/i.test(a.name) && a.src), h('acme red snack'));
+ok('matches that read differently give no band', h('acme two snack').band === '', h('acme two snack'));
+{ const src = fs.readFileSync(path.join(ROOT, 'src/index.js'), 'utf8'), w = src.slice(src.indexOf('const WATCH = {'), src.indexOf('\n};', src.indexOf('const WATCH = {'))), keys = [...w.matchAll(/src: '(\w+)'/g)].map((m) => m[1]), list = src.slice(src.indexOf('const SRC = {'), src.indexOf('const WATCH = {'));
+  ok('every warning has a source', keys.length === (w.match(/why: /g) || []).length && keys.every((k) => new RegExp('\\n  ' + k + ": 'https://").test(list)), keys); }
 
 // adding up
 const it = (kind, score, low = score, high = score) => ({ line: 'x', health: { kind, score, low, high } }), none = { line: 'y', health: { kind: 'none', why: '' } }, never = { line: 'z', health: { kind: 'never' } };
@@ -67,7 +80,7 @@ ok('an empty receipt does not break', add([]).show === false && add([]).score ==
   for (let i = 0; i < 400; i++) { const l = Array.from({ length: 3 + (i % 9) }, (_, j) => food('f' + j, G[(i * 7 + j * 3) % 5], (i + j * 5) % 5, j % 4 === 3 ? { ingredients_text: '' } : {})), y = w(l);
     if (y.w.parts.reduce((t, p) => t + p.got, 0) !== y.r.score || y.w.parts.reduce((t, p) => t + p.max, 0) !== 100 || y.w.parts.some((p) => p.got > p.max || p.got < 0)) bad++; }
   ok('they add up on 400 mixed receipts, with parts missing', bad === 0, bad);
-  x = w([food('one', 'a', 0), food('two', 'a', 0), food('three', 'a', 1)]); ok('a missing part is counted and said', x.w.gaps === 2, x.w.gaps);
+  x = w([food('one', 'a', 1, { ingredients_text: '' }), food('two', 'a', 1, { ingredients_text: '' }), food('three', 'a', 1)]); ok('a missing part is counted and said', x.w.gaps === 2, x.w.gaps);
   x = w([food('one', 'b', 3), food('two', 'b', 3), food('three', 'b', 3)]); ok('all the same: nothing is said to move it', x.w.without === null);
 }
 console.log('Receipt score: ' + pass + ' of ' + n);

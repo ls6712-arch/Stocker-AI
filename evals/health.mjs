@@ -46,29 +46,36 @@ await tryIt('product', async () => {
 const prod = (o = {}) => ({ name: 'Test', brand: '', size: '', text: 'Test', allergens: [], traces: [], labels: [], ingredients: 'oats', per100: null, drink: false, grade: 'a', nova: 1, additives: [], cats: [], shelf: '', ...o });
 await tryIt('score', async () => {
   if (!has('healthScore')) return check('there is a health score', false, 'healthScore is missing');
-  const top = A.healthScore(prod());
-  check('Nutri-Score A, unprocessed, no flagged additives: 100', top && top.score === 100, top);
+  // 24 Dec, asked by Sushmitha: the mix is now nutrition 60, additives 30, organic 10; processing is shown and not counted
+  const org = ['en:organic'];
+  const top = A.healthScore(prod({ labels: org }));
+  check('Nutri-Score A, no flagged additives, organic label: 100', top && top.score === 100, top);
+  check('the same with no organic label: 90', A.healthScore(prod()).score === 90, A.healthScore(prod()));
   const low = A.healthScore(prod({ grade: 'e', nova: 4, additives: ['e129', 'e250', 'e951'], ingredients: 'sugar, colour (e129)' }));
-  check('Nutri-Score E, ultra-processed, three flagged additives: 0', low && low.score === 0, low);
+  check('Nutri-Score E and three flagged additives: 0', low && low.score === 0, low);
   const mid = A.healthScore(prod({ grade: 'c', nova: 3 }));
-  check('Nutri-Score C, processed, nothing flagged: 55 (30 + 15 + 10)', mid && mid.score === 55, mid);
-  check('each part is given with the score', mid && mid.parts && mid.parts.nutrition === 30 && mid.parts.processing === 15 && mid.parts.additives === 10, mid);
-  check('bands: 75 and up, 50 and up, 25 and up, below', A.healthScore(prod()).band === 'Excellent' && mid.band === 'Good' && A.healthScore(prod({ grade: 'd', nova: 3 })).band === 'Fair' && low.band === 'Poor', [mid.band, low.band]);
-  const noNova = A.healthScore(prod({ grade: 'b', nova: 0 }));
-  check('with no NOVA group, processing is left out and the rest scaled to 100', noNova && noNova.score === Math.round((45 + 10) / 70 * 100) && !noNova.basis.includes('processing'), noNova);
-  const noIng = A.healthScore(prod({ grade: 'b', nova: 1, ingredients: '', additives: [] }));
-  check('with no ingredient list, additives are left out, not counted as none', noIng && noIng.score === Math.round((45 + 30) / 90 * 100) && !noIng.basis.includes('additives'), noIng);
+  check('Nutri-Score C, nothing flagged, not organic: 60 (30 + 30 + 0)', mid && mid.score === 60, mid);
+  check('each part is given with the score', mid && mid.parts && mid.parts.nutrition === 30 && mid.parts.additives === 30 && mid.parts.organic === 0, mid);
+  check('processing changes nothing', A.healthScore(prod({ grade: 'c', nova: 4 })).score === mid.score && A.healthScore(prod({ grade: 'c', nova: 0 })).score === mid.score);
+  check('bands: 75 and up, 50 and up, 25 and up, below', top.band === 'Excellent' && mid.band === 'Good' && A.healthScore(prod({ grade: 'd', additives: ['e129'] })).band === 'Fair' && low.band === 'Poor', [mid.band, low.band]);
+  const mod = A.healthScore(prod({ labels: org, additives: ['e129'] }));
+  check('a moderate additive takes 15 off', mod.score === 85 && mod.parts.additives === 15 && !mod.capped, mod);
+  const high = A.healthScore(prod({ labels: org, additives: ['e250'] }));
+  check('a high additive takes 30 off and holds the food at 49', high.score === 49 && high.capped && high.parts.additives === 0, high);
+  check('opposite: a food already under 49 is not marked as held', A.healthScore(prod({ grade: 'e', additives: ['e250'] })).capped === false);
+  const noIng = A.healthScore(prod({ grade: 'b', ingredients: '', additives: [] }));
+  check('with no ingredient list, additives are left out, not counted as none', noIng && noIng.score === Math.round(45 / 70 * 100) && !noIng.basis.includes('additives'), noIng);
   check('opposite: no Nutri-Score, no health score', A.healthScore(prod({ grade: '' })) === null);
   for (const [c, why] of [['en:infant-formulas', 'formula'], ['en:baby-foods', 'baby food'], ['en:alcoholic-beverages', 'alcohol'], ['en:dietary-supplements', 'supplements']]) check('opposite: no score for ' + why, A.healthScore(prod({ cats: [c] })) === null, A.healthScore(prod({ cats: [c] })));
   const txt = A.healthScore(prod({ grade: 'c', nova: 4, additives: [], ingredients: 'sugar, corn syrup, red 40, yellow 5, salt' }));
   check('flagged additives are found in the ingredient list too (Red 40, Yellow 5)', txt && txt.flagged.map((f) => f.code).sort().join() === 'e102,e129', txt && txt.flagged);
   const plain = A.healthScore(prod({ grade: 'c', nova: 4, additives: ['e330', 'e322', 'e500'] }));
-  check('opposite: an additive with no official flag (citric acid, lecithin, baking soda) costs nothing', plain && plain.flagged.length === 0 && plain.parts.additives === 10, plain);
+  check('opposite: an additive with no official flag (citric acid, lecithin, baking soda) costs nothing', plain && plain.flagged.length === 0 && plain.parts.additives === 30, plain);
   const free = A.healthScore(prod({ grade: 'c', nova: 3, ingredients: 'milk, sugar, cocoa. contains no artificial colours or preservatives.' }));
   check('opposite: "no artificial colours" on the pack is not a flagged additive', free && free.flagged.length === 0, free);
   const dup = A.healthScore(prod({ grade: 'c', nova: 3, additives: ['e129'], ingredients: 'sugar, allura red ac (e129)' }));
   check('opposite: one additive found twice counts once', dup && dup.flagged.length === 1, dup && dup.flagged);
-  check('every flagged additive carries the public body behind its flag', has('WATCH') && Object.values(A.WATCH).every((w) => w.name && /\b(EU|IARC|FDA|FSSAI|UK)\b/.test(w.why)), A.WATCH);
+  check('every flagged additive carries the public body behind its flag', has('WATCH') && Object.values(A.WATCH).every((w) => w.name && /\b(EU|IARC|FDA|FSSAI|UK|California)\b/.test(w.why)), A.WATCH);
 });
 
 // ---------- how it is said ----------
@@ -77,13 +84,13 @@ await tryIt('line', async () => {
   if (!has('scoreLine')) return check('there is a score line', false, 'scoreLine is missing');
   const s = A.healthScore(prod({ grade: 'd', nova: 4, additives: ['e129'] }));
   const line = A.scoreLine(s);
-  check('the line gives the score out of 100 and its band', /\b21 of 100\b/.test(line) && /Poor/.test(line), line);
+  check('the line gives the score out of 100 and its band', /\b30 of 100\b/.test(line) && /Fair/.test(line), line);
   check('the line says what it rests on: the letter, the processing, the additive by name', /Nutri-Score D/.test(line) && /ultra-processed/i.test(line) && /E129/.test(line) && /Allura red/i.test(line), line);
   check('the line says where the data comes from and that the pack can differ', /Open Food Facts/.test(line) && /pack/i.test(line), line);
   check('opposite: no verdict words, no calories, no "safe"', !BAD.test(line), line);
   check('short: under 240 characters', line.length < 240, line.length);
-  const part = A.scoreLine(A.healthScore(prod({ grade: 'b', nova: 0 })));
-  check('a score with a part missing says so', /no processing/i.test(part) || /NOVA group/i.test(part), part);
+  const part = A.scoreLine(A.healthScore(prod({ grade: 'b', ingredients: '' })));
+  check('a score with a part missing says so', /no ingredient list/i.test(part) && /scaled to 100/.test(part), part);
   const best = A.scoreLine(A.healthScore(prod()));
   check('opposite: even the top score is not called healthy', !BAD.test(best), best);
 });
@@ -143,7 +150,7 @@ const P = {
   '8901000001115': { code: '8901000001115', product_name: 'Choco Crunch Cereal', brands: 'Crunchy', quantity: '375 g', nutriscore_grade: 'd', nova_group: 4, additives_tags: ['en:e129'], ingredients_text_en: 'sugar, wheat flour, cocoa, colour (allura red e129)', allergens_tags: ['en:gluten'], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   '8901000002228': { code: '8901000002228', product_name: 'Plain Oats', brands: 'Field', quantity: '1 kg', nutriscore_grade: 'a', nova_group: 1, additives_tags: [], ingredients_text_en: 'whole grain oats', allergens_tags: [], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   '8901000003331': { code: '8901000003331', product_name: 'Peanut Oat Clusters', brands: 'Field', quantity: '400 g', nutriscore_grade: 'a', nova_group: 3, additives_tags: [], ingredients_text_en: 'oats, peanuts, honey', allergens_tags: ['en:peanuts'], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
-  '8901000004444': { code: '8901000004444', product_name: 'Honey Flakes', brands: 'Sun', quantity: '500 g', nutriscore_grade: 'c', nova_group: 4, additives_tags: [], ingredients_text_en: 'corn, sugar, honey', allergens_tags: [], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
+  '8901000004444': { code: '8901000004444', product_name: 'Honey Flakes', brands: 'Sun', quantity: '500 g', nutriscore_grade: 'c', nova_group: 4, additives_tags: ['en:e129'], ingredients_text_en: 'corn, sugar, honey', allergens_tags: [], categories_tags: ['en:breakfast-cereals'], compared_to_category: 'en:breakfast-cereals' },
   '8901000005557': { code: '8901000005557', product_name: 'Starter Formula', brands: 'Tiny', quantity: '800 g', nutriscore_grade: 'b', nova_group: 4, additives_tags: [], ingredients_text_en: 'milk, lactose', allergens_tags: ['en:milk'], categories_tags: ['en:infant-formulas'] },
   '8901000006677': { code: '8901000006677', product_name: 'Blank Box', brands: 'Odd', quantity: '50 g', nutriscore_grade: 'unknown', ingredients_text_en: '', allergens_tags: [], categories_tags: ['en:snacks'] },
   '8901000006660': { code: '8901000006660', product_name: 'Mystery Bar', brands: 'Odd', quantity: '50 g', nutriscore_grade: 'unknown', ingredients_text_en: 'dates, nuts', allergens_tags: ['en:nuts'], categories_tags: ['en:snacks'] },
@@ -185,15 +192,15 @@ await tryIt('worker', async () => {
   check('opposite: with scores off, the scan says nothing about a score', !offScan.scan.data.health, offScan.scan.data.health);
   check('every scan names its additives in plain words, scores on or off', offScan.scan.data.pack && offScan.scan.data.pack.additives.some((a) => a.code === 'e129' && a.name === 'allura red'), offScan.scan.data.pack);
   const kept = db.prepare('SELECT * FROM scores').all();
-  check('the label data is kept either way, so turning scores on later shows what was scanned', kept.length >= 1 && kept.some((r) => r.score === 21 && r.code === '8901000001115'), kept);
+  check('the label data is kept either way, so turning scores on later shows what was scanned', kept.length >= 1 && kept.some((r) => r.score === 30 && r.code === '8901000001115'), kept);
   const offItems = await call('GET', '/api/items');
   check('opposite: with scores off, nothing at home carries a score', offItems.data.items.every((i) => !i.health) && !offItems.data.basket, offItems.data.items.map((i) => i.health));
 
   // scores on
   await setProfile({ allergies: ['Peanuts'], scores: true });
   const on = await scanApply('8901000002228');
-  check('with scores on, a scan gives the score and its parts', on.scan.data.health && on.scan.data.health.score === 100 && on.scan.data.health.parts, on.scan.data.health);
-  check('and the line Tote says', on.scan.data.health && /100 of 100/.test(on.scan.data.health.line) && /Open Food Facts/.test(on.scan.data.health.line), on.scan.data.health);
+  check('with scores on, a scan gives the score and its parts', on.scan.data.health && on.scan.data.health.score === 90 && on.scan.data.health.parts, on.scan.data.health);
+  check('and the line Tote says', on.scan.data.health && /90 of 100/.test(on.scan.data.health.line) && /Open Food Facts/.test(on.scan.data.health.line), on.scan.data.health);
   const baby = await scanApply('8901000005557');
   check('opposite: formula is added but gets no score', baby.scan.status === 200 && !baby.scan.data.health, baby.scan.data.health);
   const myst = await scanApply('8901000006660');
@@ -206,7 +213,7 @@ await tryIt('worker', async () => {
 
   const items = (await call('GET', '/api/items')).data;
   const choco = items.items.find((i) => /choco/i.test(i.name)), oats = items.items.find((i) => /oats/i.test(i.name));
-  check('things at home carry their score once scores are on, from scans made before', choco && choco.health && choco.health.score === 21, choco);
+  check('things at home carry their score once scores are on, from scans made before', choco && choco.health && choco.health.score === 30, choco);
   check('each score says which product it is from', oats && oats.health && /Plain Oats/.test(oats.health.from), oats && oats.health);
   check('opposite: formula at home carries no score', !items.items.find((i) => /formula/i.test(i.name)).health);
 
@@ -241,7 +248,7 @@ await tryIt('worker', async () => {
   const pick = await call('POST', '/api/health/pick', { code: '8901000003331' });
   const ex = db.prepare('SELECT text FROM extras').all().map((r) => r.text);
   check('choosing a better option puts it on the list with its brand and size', pick.status === 200 && ex.some((t) => /peanut oat clusters/i.test(t) && /field/i.test(t) && /400/.test(t)), [pick.status, ex]);
-  check('and keeps its score under that name', db.prepare("SELECT score FROM scores WHERE name_key = 'peanut oat clusters'").get()?.score === 85, db.prepare('SELECT name_key, score FROM scores').all());
+  check('and keeps its score under that name', db.prepare("SELECT score FROM scores WHERE name_key = 'peanut oat clusters'").get()?.score === 90, db.prepare('SELECT name_key, score FROM scores').all());
   await call('POST', '/api/apply', { source: 'bill', auto: true, actions: [{ action: 'add', name: 'Field Peanut Oat Clusters 400 g', quantity: 1, unit: 'pcs', sure: true }, { action: 'add', name: 'Peanut Oat Clusters Bar', quantity: 1, unit: 'pcs', sure: true }] });
   const home2 = (await call('GET', '/api/items')).data.items;
   const arrived = home2.find((i) => /^field peanut oat clusters/i.test(i.name)), bar = home2.find((i) => /clusters bar/i.test(i.name));

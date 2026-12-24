@@ -61,7 +61,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   // official score unchanged
   await scanCode('8901000009838', 'Rolled Oats');
   sc = p.locator('.need .score').first(); t = await sc.innerText().catch(() => '');
-  check('opposite: a pack with a Nutri-Score keeps its official score out of 100', (await p.locator('.need .scorenum').count()) === 1 && /100\s*of 100/.test(t) && !/Ingredient watch/.test(t), t);
+  check('opposite: a pack with a Nutri-Score keeps its official score out of 100', (await p.locator('.need .scorenum').count()) === 1 && /90\s*of 100/.test(t) && !/Ingredient watch/.test(t), t);
 
   // not read at all: baby food
   await scanCode('8901000009845', 'Baby Cereal');
