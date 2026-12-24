@@ -41,7 +41,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8824';
   check('the sum on the card adds up, and is the number shown', m && nums.length === 4 && nums.reduce((a, b) => a + b, 0) === Number(m[2]) && Math.round(m[2] / m[3]) === Number(m[4]) && t.includes('About ' + m[4] + ' of 100'));
   check('what is not counted is listed with its reason', /Not counted \(2\)/i.test(t) && /too far apart to guess/.test(t) && /No product with that name/.test(t));
   check('wine is never scored, detergent is not food', /Never scored \(1\)/i.test(t) && /Not food, so left out: tide pods/.test(t));
-  await box.locator('.ingrow details > summary').first().click(); await wait(200);
+  await box.locator('.ingrow details > summary').first().click(); await wait(200); await box.locator('.ingrow .how > summary').first().click(); await wait(200);
   check('one food opens to its own points', /Nutri-Score E/.test(await box.innerText()) && /Points: /.test(await box.innerText()));
   check('no word that judges or clears a food', !/\b(?:unhealthy|junk|bad for|is safe|guilt)\b/i.test(t));
   check('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

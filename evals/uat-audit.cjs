@@ -18,7 +18,7 @@ const URL = 'http://127.0.0.1:8799/';
   const home = async () => (await api('GET', '/api/items')).data;
   const item = async (name) => (await home()).items.find((i) => i.name === name);
   const toast = async () => (await p.locator('#toast:not([hidden]) #toastMsg').textContent().catch(() => '')) || '';
-  const tab = async (t) => { await p.click('[data-tab=' + t + ']'); await wait(250); };
+  const tab = async (t) => { if (t === 'log') { await p.click('#menuBtn'); await p.click('#menuScores'); await wait(400); } else await p.click('[data-tab=' + t + ']'); await wait(250); };
   const closeAll = async () => { for (let i = 0; i < 4 && (await p.locator('dialog[open]').count()); i++) { await p.keyboard.press('Escape'); await wait(200); } };
 
   await p.goto(URL); await p.fill('#who', 'Sush'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await wait(900); await p.click('#helloSkip').catch(() => {});

@@ -1017,3 +1017,12 @@ Sushmitha: improve how the list and home look. At home shows picture tiles (quan
 - `public/pics/*.png` are drawn pictures for ten everyday things, matched by name (`OWN`); others still use `/api/pic`, now asked for on
   a white background. Pictures made before this keep their warm grey background.
 
+## Four tabs and the answer first (24 Dec, branch `tote-four-tabs`, not live)
+
+- Bar: Today, At home, Scan, List. The old Check food view is now Health scores, opened from the menu.
+- "Check ingredients" buttons on Today and At home, and Today's receipt and fridge buttons, are gone; Scan holds them.
+- Today no longer has the "Running out" card; one line says how many may be running low and opens the list.
+- The list screen is titled "Buy next". The menu has "What Tote does" (four promises).
+- Scan result: an allergy warning first, then score, ingredients and actions, above the greeting. The points sum is behind "How this is scored".
+- Not done: score word and BHT flagging unchanged; no coloured words in the ingredient list. Not tested on a real phone or live sign-in.
+

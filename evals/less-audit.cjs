@@ -28,7 +28,7 @@ const URL = 'http://127.0.0.1:8799/';
   await p.reload(); await p.waitForTimeout(900); await openList();
   let n = await names();
   check('before I know how often this home shops, only what is due by tomorrow is suggested', n.join() === 'Eggs,Butter', n); // three at home, so a little faster than typical: butter (8 days) is due too
-  check('and it is called what it was called before', /Might be running low/.test(await soon().locator('h2').innerText().catch(() => '')), await soon().innerText().catch(() => ''));
+  check('and it is called what it was called before', /Might need these too/.test(await soon().locator('h2').innerText().catch(() => '')), await soon().innerText().catch(() => ''));
 
   // ---- two earlier shops, six days apart: now it is known ----
   await buy(-18, [A('Bananas', 6, { cat: 'Produce' })]); await buy(-12, [A('Bananas', 6, { cat: 'Produce' })]);

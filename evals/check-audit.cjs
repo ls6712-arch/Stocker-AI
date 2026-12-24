@@ -21,10 +21,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const state = () => p.evaluate(async () => (await fetch('/api/items')).json());
     await p.evaluate(async () => fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'mom', allergies: ['Peanuts'], rules: [], avoid: [], members: [] }) }));
     await p.reload(); await wait(1200); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
-    const type = async (code) => { await ((await p.locator('.checked').count()) ? p.locator('.checked button', { hasText: /Scan (another|again)/ }) : p.locator('#v-today .checkit')).click(); await p.waitForSelector('#codeDlg[open]'); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await wait(1500); };
+    const type = async (code) => { await ((await p.locator('.checked').count()) ? p.locator('.checked button', { hasText: /Scan (another|again)/ }) : p.locator('#tellSnap')).click(); if (await p.locator('#capDlg[open]').count()) await p.click('#capCode'); await p.waitForSelector('#codeDlg[open]'); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await wait(1500); };
 
     // two quick taps must not open and shut the scanner
-    await p.locator('#v-today .checkit').evaluate((e) => e.scrollIntoView({ block: 'center' })); const box = await p.locator('#v-today .checkit').boundingBox();
+    const box = await p.locator('#tellSnap').boundingBox();
     await p.touchscreen.tap(box.x + 40, box.y + 20); await wait(90); await p.touchscreen.tap(box.x + 40, box.y + 20); await wait(500);
     check('a double tap leaves the scanner open', await p.evaluate(() => !!document.querySelector('dialog[open]')));
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await wait(300);
