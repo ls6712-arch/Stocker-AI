@@ -73,6 +73,13 @@ function d1(db) {
     asked.length = 0;
     r = await call('GET', '/api/scan/barcode?code=04241007');
     check('a typed UPC-E is looked up as its UPC-A, then its EAN-13', asked[0] === '042000004107' && asked[1] === '0042000004107', asked);
+    // "Check ingredients" reads a pack back and saves nothing: no item, no remembered pack, no score
+    await call('POST', '/api/profile', { persona: 'mom', allergies: ['Milk'], rules: [], avoid: [], members: [] });
+    const kept = () => db.prepare("SELECT (SELECT COUNT(*) FROM items) AS i, (SELECT COUNT(*) FROM scores) AS s, (SELECT COUNT(*) FROM settings WHERE k LIKE 'pack:%') AS p").get();
+    const before = kept();
+    r = await call('GET', '/api/scan/barcode?code=041196910223&check=1');
+    check('a check answers with the warning and nothing to apply', r.status === 200 && r.data.check === true && r.data.actions.length === 0 && r.data.name === 'Organic Whole Milk' && 'ingredients' in r.data && r.data.label && r.data.label.status !== 'ok', r.data);
+    check('a check saves nothing: no item, remembered pack or score', JSON.stringify(kept()) === JSON.stringify(before), [before, kept()]);
   } finally { globalThis.fetch = real; }
 }
 

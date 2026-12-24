@@ -1,0 +1,59 @@
+// "Check ingredients" (23 Dec 2026): a barcode reads the pack back and saves nothing until "Add to my home".
+//   node evals/check-audit.cjs   (starts its own stand-in server)
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const path = require('path');
+const PORT = 8841, BASE = 'http://127.0.0.1:' + PORT + '/';
+const results = [];
+const check = (name, pass, detail) => { results.push(!!pass); console.log((pass ? 'PASS ' : 'FAIL ') + name + (pass ? '' : '  ' + String(detail ?? '').slice(0, 300))); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const srv = spawn('node', ['--no-warnings', path.join(__dirname, 'e2e/server.mjs'), String(PORT)], { stdio: 'ignore' });
+  let b;
+  try {
+    await wait(2500);
+    await fetch(BASE + '__products', { method: 'POST', body: JSON.stringify({ '8901063012349': { product_name: 'Peanut Cookies', brands: 'Acme', quantity: '200 g', ingredients_text: 'wheat flour, sugar, peanuts, butter', allergens_tags: ['en:peanuts', 'en:gluten'] } }) });
+    b = await chromium.launch();
+    const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(BASE); await p.fill('#who', 'Sush'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await p.waitForSelector('#helloDlg[open]', { timeout: 8000 });
+    await p.click('#helloSkip'); await wait(600);
+    const state = () => p.evaluate(async () => (await fetch('/api/items')).json());
+    await p.evaluate(async () => fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: 'mom', allergies: ['Peanuts'], rules: [], avoid: [], members: [] }) }));
+    await p.reload(); await wait(1200); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+    const type = async (code) => { await ((await p.locator('.checked').count()) ? p.locator('.checked button', { hasText: /Scan (another|again)/ }) : p.locator('#v-today .checkit')).click(); await p.waitForSelector('#codeDlg[open]'); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await wait(1500); };
+
+    // two quick taps must not open and shut the scanner
+    await p.locator('#v-today .checkit').evaluate((e) => e.scrollIntoView({ block: 'center' })); const box = await p.locator('#v-today .checkit').boundingBox();
+    await p.touchscreen.tap(box.x + 40, box.y + 20); await wait(90); await p.touchscreen.tap(box.x + 40, box.y + 20); await wait(500);
+    check('a double tap leaves the scanner open', await p.evaluate(() => !!document.querySelector('dialog[open]')));
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await wait(300);
+
+    await type('8901063012349');
+    const card = async () => (await p.locator('.checked').count()) ? p.locator('.checked').innerText() : '';
+    let t = await card();
+    check('the warning names the peanuts', /Warning for your home/.test(t) && /peanuts/i.test(t), t);
+    check('the ingredient list is shown', /Wheat flour, sugar, peanuts, butter/.test(t), t);
+    check('it says where it came from', /From Open Food Facts/.test(t), t);
+    check('nothing is saved by a check', (await state()).items.length === 0, JSON.stringify((await state()).items));
+    const top = await p.locator('.checked .verdict').boundingBox();
+    check('the warning is on the first screen', top && top.y + top.height < 844 - 170, JSON.stringify(top));
+
+    await type('1234567890128');
+    t = await card();
+    check('an unknown pack says Not checked, and the earlier result is gone', /Not checked/.test(t) && !/Peanut Cookies/.test(t), t);
+
+    await type('8901063012349');
+    await p.locator('.checked button', { hasText: 'Add to my home' }).click(); await wait(1800);
+    const items = (await state()).items;
+    check('"Add to my home" saves it, with its warning', items.length === 1 && /peanut/i.test(items[0].warn || ''), JSON.stringify(items));
+    check('and the check card gives way to the added card', !(await p.locator('.checked').count()) && /I added 1 thing/.test(await p.locator('#v-today').innerText()));
+    for (const w of [320, 390]) { await p.setViewportSize({ width: w, height: 700 });
+      const spill = await p.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + 1).map((x) => x.textContent));
+      check('the bar words fit at ' + w, !spill.length, spill.join()); }
+    check('no page errors', !errors.length, errors.join());
+  } finally { if (b) await b.close(); srv.kill(); }
+  const pass = results.filter(Boolean).length;
+  console.log('\ncheck walk: ' + pass + ' / ' + results.length);
+  process.exit(pass === results.length ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(2); });

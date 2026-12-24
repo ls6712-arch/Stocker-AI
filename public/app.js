@@ -481,7 +481,7 @@
   function scoreBlock(h,big){if(h&&h.level==='ingredients')return watchBlock(h);var box=el('div','score');
     if(!(h&&typeof h.score==='number')){box.append(el('p','sub',(h&&h.line)||'No health score for this.'));return box}
     var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
-    g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));g.append(el('span','pill plain','From the pack\u2019s label data'));top.append(num,g);box.append(top);
+    g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));top.append(num,g);box.append(top);
     var ul=el('ul','parts'),row=function(k,t,v){var li=el('li');li.append(el('span','k',k),el('span','v',t));if(v)li.append(el('span','w',v));ul.append(li)};
     /* every row says what it gave, so the number can be added up from the card itself */
     var pt=h.parts||{},has=function(k){return !h.basis||h.basis.indexOf(k)>=0},pts=function(k,max){return has(k)?' \u00b7 '+(Number(pt[k])||0)+'\u00a0of\u00a0'+max:' \u00b7 not\u00a0counted'};
@@ -546,21 +546,22 @@
     var hr=el('div','herorow'),th=el('div','totehost');th.id='toteHome';hr.append(top,th);hero.append(hr);
     if(window.Tote&&!$('chatDlg').open){Tote.onTap=openChat;Tote.mood(!items.length?'happy':use.some(function(i){return expiry(i).d<=0})||buy.some(function(i){return i.essential&&i.qty<=0})?'alert':'happy');Tote.mount(th,112,buddy()+', your helper. Tap to talk.')}
     v.append(hero);
-    v.append(checkButton());
-    if(items.length){var ar=el('div','addrow');ar.append(btn('btn','Add a receipt',function(){$('billFile').click()}),btn('btn','Snap the fridge',function(){$('shelfFile').click()}));v.append(ar)}
-    doneCard(v);
+    checkCard(v);doneCard(v);
+    /* on an empty home the welcome card comes first, so its own photo button is not pushed under the bar */
+    if(items.length&&!checked)v.append(checkButton());
     tourCard(v);
     if(handoff){var hc=el('div','card'),ha=el('div','acts'),hs=el('label','btn primary filebtn','Scan the order'),hi=el('input'),hn=btn('btn','Not now',async function(){handoff=null;renderToday();try{await api('/api/handoff',{method:'DELETE'})}catch(er){}});
       hi.type='file';hi.accept='image/*';hi.setAttribute('aria-label','Pick a screenshot of your '+handoff.store+' order');hs.append(hi);hs.style.flex=hn.style.flex='1';
       hi.addEventListener('change',function(){var f=hi.files&&hi.files[0];hi.value='';if(!f)return;scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order')});
       hc.append(el('h3','','Has your '+handoff.store+' order arrived?'),el('p','sub','Take a screenshot of the order and I will put everything away. No typing.'));ha.append(hs,hn);hc.append(ha);v.append(hc)}
-    if(!items.length){welcome(v);return}
+    if(!items.length){welcome(v);if(!checked)v.append(checkButton());return}
     if(part.length){var wh=el('div','card'),wc=el('div','wrapchips');wh.append(el('h3','',"Who's home this week?"),el('p','sub','Tap anyone who is away. I stretch how long things last and plan dinners for who is here.'));
       part.forEach(function(m){var b=el('button','chip',m.name+(m.away?', away':', home'));b.type='button';b.setAttribute('aria-pressed',m.away?'false':'true');b.setAttribute('aria-label',m.name+(m.away?', away this week':', home this week'));
         b.onclick=async function(){m.away=!m.away;render();try{var r=await api('/api/profile',{method:'POST',body:JSON.stringify(profile)});profile=r.profile;render();toast(m.away?m.name+' is away this week.':m.name+' is home this week.')}
           catch(e){m.away=!m.away;render();if(e.code!=='locked')toast(why(e,'Could not save that.'))}};wc.append(b)});
       wh.append(wc);v.append(wh)}
     todayCards(use,buy).forEach(function(c){v.append(c)});
+    var ar=el('div','addrow');ar.append(btn('btn','Add a receipt',function(){$('billFile').click()}),btn('btn','Snap the fridge',function(){$('shelfFile').click()}));v.append(ar);
     basketCard(v);
   }
 
@@ -581,6 +582,7 @@
     else if(it.low)sub.append(el('span','pill warn','Running low'));
     else if(e&&e.cls)sub.append(el('span','pill '+e.cls,e.text));
     else if(it.expiry)sub.append(document.createTextNode(it.expiry_est&&daysFrom(it.expiry)>=150&&areaOf(it)!=='Health'?'Keeps a long time':'Best before '+fmt(it.expiry)));
+    if(it.expiry_est&&it.expiry&&it.qty>0&&!it.low&&!(daysFrom(it.expiry)>=150&&areaOf(it)!=='Health'))sub.append(el('span','pill plain','My estimate'));
     if(it.learned&&it.qty>0&&!it.low){var lp=el('span','','You buy it about every '+every(it.finish_days));lp.style.color='var(--accent)';lp.style.fontWeight='600';sub.append(lp)}
     if(it.warn)sub.append(el('span','pill bad','Check label: '+it.warn));
     if(it.unsure&&it.qty>0)sub.append(el('span','pill warn','How many?'));
@@ -966,7 +968,7 @@
     render();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
   document.querySelectorAll('dialog').forEach(function(d){var open=d.showModal.bind(d);
-    d.showModal=function(){open();try{history.pushState({dlg:d.id,tab:tab},'')}catch(e){}};
+    d.showModal=function(){open();d.openedAt=Date.now();try{history.pushState({dlg:d.id,tab:tab},'')}catch(e){}};
     d.addEventListener('close',function(){if(!byPop&&history.state&&history.state.dlg===d.id){skipPop++;history.back()}})});
   window.addEventListener('popstate',function(ev){if(skipPop){skipPop--;return}
     var top=[].slice.call(document.querySelectorAll('dialog[open]')).pop();if(top){byPop=true;top.close();byPop=false;if(document.querySelector('dialog[open]'))return}
@@ -1048,7 +1050,7 @@
 
   /* ---- capture ---- */
   document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){b.closest('dialog').close()}});
-  document.querySelectorAll('dialog.sheet').forEach(function(d){d.addEventListener('click',function(ev){if(ev.target===d)d.close()})});
+  document.querySelectorAll('dialog.sheet').forEach(function(d){d.addEventListener('click',function(ev){if(ev.target===d&&Date.now()-(d.openedAt||0)>450)d.close()})});
   $('tellOpen').onclick=function(){if(!busy)openChat()};
   $('tellSnap').onclick=function(){if(!busy)$('capDlg').showModal()};
   $('tellMic').onclick=function(){if(busy)return;openChat(true);startRec()};
@@ -1277,7 +1279,7 @@
   var lastScan=null;
   async function scan(doFetch,waitMsg){
     if(busy)return;lastScan=[doFetch,waitMsg];setBusy(waitMsg);
-    try{var d=await doFetch(),r=await commit(d);setBusy(null);showResult(d,r)}
+    try{var d=await doFetch();if(d&&d.check){setBusy(null);showCheck(d);return}var r=await commit(d);checked=null;setBusy(null);showResult(d,r)}
     catch(e){setBusy(null);if(e.code==='locked')return;
       if(e.code==='licence')$('licDlg').showModal();
       else oops(COPY[e.code]||COPY.server)}
@@ -1369,8 +1371,26 @@
      one, otherwise by ZXing-C++ (WebAssembly); a code is taken only when the same valid number is seen twice (public/barcode.js) */
   var cam=null;
   function stopQr(){if(!cam)return;var c=cam;cam=null;clearTimeout(c.timer);try{c.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}$('reader').textContent='';$('codeLight').hidden=true}
-  var codeEmpty=false;
-  function lookup(code){var em=codeEmpty;$('codeDlg').close();scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code)+(em?'&empty=1':''))},em?'Reading the empty pack':'Looking up that product')}
+  var codeEmpty=false,checked=null;
+  /* a barcode is a check first: what the pack says, and nothing saved until "Add to my home". An empty pack still goes on the list. */
+  function lookup(code){var em=codeEmpty,url='/api/scan/barcode?code='+encodeURIComponent(code);$('codeDlg').close();
+    if(busy)return;checked=null;
+    scan(async function(){try{return await api(url+(em?'&empty=1':'&check=1'))}
+      catch(e){if(!em&&e.code!=='locked'){checked={failed:COPY[e.code]||COPY.server,code:code};go('today')}throw e}},em?'Reading the empty pack':'Looking up that product')}
+  function showCheck(d){checked=d;go('today');window.scrollTo(0,0)}
+  function checkCard(v){var d=checked;if(!d)return;
+    var c=el('div','need checked'),done2=btn('btn','Done',function(){checked=null;renderToday()}),acts=el('div','acts');
+    if(d.failed){c.append(el('h3','','Not checked'),el('p','sub','Barcode '+d.code+'. '+d.failed));acts.append(btn('btn primary','Scan again',function(){$('capCode').click()}),done2);c.append(acts);v.append(c);return}
+    var L=d.label,say={warn:'Warning for your home',unknown:'Could not check this one',note:'Good to know',ok:'No match found for your home'};
+    c.append(el('h3','',[d.brand,d.name].filter(Boolean).join(' ')+(d.size?', '+d.size:'')));
+    var al=el('div','verdict '+(L?L.status:'unknown'));al.setAttribute('role',L&&L.status==='warn'?'alert':'status');
+    al.append(el('b','',L?say[L.status]||'Checked':'No allergies on file'),el('span','',L?L.text:'You have not told me about any allergies or diets, so I have not checked it for anyone. The list is below.'));c.append(al);
+    var ing=String(d.ingredients||'');c.append(el('b','','Ingredients'),el('p','inglist',ing?ing.charAt(0).toUpperCase()+ing.slice(1):'No ingredient list on file for this product. Read the pack.'));
+    c.append(el('span','pill plain src','From Open Food Facts, not read from your pack'));
+    if(d.health)c.append(scoreBlock(d.health,true));
+    if(d.pack){var pb=packBlock(d.pack.claims,d.pack.additives);if(pb)c.append(pb)}
+    c.append(el('p','sub','Nothing is saved yet.'));
+    acts.append(btn('btn primary','Add to my home',function(){if(busy)return;var code=d.code;scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code))},'Looking up that product')}),btn('btn','Scan another',function(){$('capCode').click()}),done2);c.append(acts);v.append(c)}
   $('capCode').addEventListener('click',function(){codeEmpty=false;$('codeH').textContent='Scan a barcode'});
   /* the pack is empty: scanning it is not a purchase. It goes on the list with its brand and size. */
   $('capEmpty').onclick=function(){var open=$('capCode').onclick;if(open)open.call($('capCode'));codeEmpty=true;$('codeH').textContent='Scan the empty pack';

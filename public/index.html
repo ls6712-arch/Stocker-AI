@@ -240,7 +240,13 @@ li.hl{background:var(--surface2);border-radius:12px}
 .scanb{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px;font-size:.8125rem;font-weight:700;color:var(--accent);min-height:56px}
 .scanc{width:54px;height:40px;border-radius:20px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center}.scanc svg.i{width:26px;height:26px}
 .tile.lead{grid-column:1 / -1;flex-direction:row;align-items:center;min-height:88px;border:1.5px solid var(--accent)}.tile.lead b{display:block;font-size:1.0625rem;color:var(--fg)}
-.tab{white-space:nowrap;letter-spacing:-.01em}
+.tabbar .tab{line-height:1.15;text-align:center;letter-spacing:-.01em;justify-content:flex-start}
+@media (max-width:420px){.tabbar .tab,.tabbar .scanb{font-size:.75rem}}
+html{scroll-padding-bottom:170px}
+.verdict{display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:12px;background:var(--surface2);color:var(--fg)}.verdict b{font-size:1.0625rem}
+.verdict.warn{background:var(--bad-bg);color:var(--bad)}.verdict.unknown{background:var(--warn-bg);color:var(--warn)}
+.checked .acts{flex-wrap:wrap}.checked .acts .btn.primary{flex-basis:100%}
+.inglist{margin:0;overflow-wrap:anywhere}.checked .src{align-self:flex-start}
 .checkit{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--accent);background:var(--surface);border-radius:20px;padding:14px;color:var(--fg);box-shadow:var(--shadow)}.checkit .scanc{flex:none;width:52px;height:52px;border-radius:16px}.checkit b{display:block;font-size:1.0625rem}.checkit>span:last-child>span{font-size:.8125rem;color:var(--muted)}
 .addrow{display:flex;gap:8px}.addrow .btn{flex:1}
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:.8125rem;font-weight:600;color:var(--muted);min-height:56px;position:relative}
@@ -568,7 +574,7 @@ dialog.sheet h2{font-size:1.5rem}
     <h2 id="capH">Scan or add</h2>
     <p class="sub">What you add is saved straight away. Undo anything I get wrong.</p>
     <div class="tiles">
-      <button type="button" class="tile lead" id="capCode"><span class="ico" style="--h:165"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M14 9v6M17 9v6"/></svg></span><span><b>Check ingredients</b><span>Scan a barcode: the ingredient list, allergy warnings and a score</span></span></button>
+      <button type="button" class="tile lead" id="capCode"><span class="ico" style="--h:165"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M14 9v6M17 9v6"/></svg></span><span><b>Check ingredients</b><span>Scan a barcode: the ingredient list and allergy warnings</span></span></button>
       <label class="tile"><span class="ico" style="--h:165"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><b>Receipt or order</b><span>Paper receipt, or a screenshot of your order</span><input type="file" id="billFile" accept="image/*" title="" aria-label="Photograph a receipt, or pick a screenshot of an order"></label>
       <label class="tile"><span class="ico" style="--h:205"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.500"/></svg></span><b>Snap what you have</b><span>Fridge, shelf or shopping bag</span><input type="file" id="shelfFile" accept="image/*" title="" aria-label="Photograph your fridge, a shelf or a shopping bag"></label>
       <button type="button" class="tile" id="capVoice"><span class="ico" style="--h:355"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Voice note</b><span>Bought, cooked or running low</span></button>

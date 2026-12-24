@@ -16,7 +16,7 @@ const STAND_IN = [
   ['receipts', 'evals/receipts/audit.cjs', 8822], ['feedback', 'evals/feedback-audit.cjs', 8816], ['ingredients', 'evals/ingredients-audit.cjs', 8823], ['watch', 'evals/watch-audit.cjs', 8817], ['receipt-score', 'evals/receipt-score-audit.cjs', 8824],
 ];
 // walks on Cloudflare's local runtime (wrangler dev), each on an empty local database
-const LOCAL = ['app-audit', 'uat-audit', 'finish-audit', 'compete-audit', 'less-audit', 'rules-audit', 'homes-audit'];
+const LOCAL = ['app-audit', 'uat-audit', 'finish-audit', 'compete-audit', 'less-audit', 'rules-audit', 'homes-audit', 'check-audit'];
 
 const only = process.argv.slice(2);
 const want = (n) => !only.length || only.includes(n) || only.includes(n.replace('-audit', ''));

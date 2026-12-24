@@ -22,7 +22,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   const step = (t) => process.env.STEP && console.log('.. ' + t);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const R = [], check = (name, ok, detail) => R.push([!!ok, name, ok ? '' : String(detail ?? '')]);
-  const scanCode = async (code) => { await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.evaluate(() => document.getElementById('codeDlg').showModal()); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await p.waitForTimeout(1200); };
+  const scanCode = async (code) => { await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.evaluate(() => document.getElementById('codeDlg').showModal()); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await p.waitForSelector('.checked .btn.primary', { timeout: 9000 }).catch(() => {}); await p.locator('.checked .btn.primary', { hasText: 'Add to my home' }).click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(1200); };
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
   await p.goto(URL); await p.fill('#who', 'Sush'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await p.waitForSelector('#helloDlg[open]', { timeout: 8000 });

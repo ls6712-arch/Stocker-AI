@@ -25,7 +25,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const R = [], check = (name, ok, detail) => R.push([!!ok, name, ok ? '' : String(detail ?? '')]);
   // scan, then wait until the page shows this pack's own result (its name on the Today card), not a fixed pause
-  const scanCode = async (code, name) => { await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.evaluate(() => document.getElementById('codeDlg').showModal()); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]');
+  const scanCode = async (code, name) => { await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.evaluate(() => document.getElementById('codeDlg').showModal()); await p.fill('#codeInput', code); await p.click('#codeForm button[type=submit]'); await p.waitForSelector('.checked .btn.primary', { timeout: 9000 }).catch(() => {}); await p.locator('.checked .btn.primary', { hasText: 'Add to my home' }).click({ timeout: 3000 }).catch(() => {});
     await p.waitForFunction((n) => document.getElementById('v-today') && document.getElementById('v-today').innerText.indexOf(n) >= 0, name, { timeout: 9000 }).catch(() => {}); await p.waitForTimeout(500); };
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   const shot = (n) => p.screenshot({ path: (process.env.SHOT_DIR || '/dev/null') + (process.env.SHOT_DIR ? '/' + n + '.png' : '') }).catch(() => {});

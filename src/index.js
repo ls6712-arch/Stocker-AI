@@ -5934,6 +5934,16 @@ async function api(request, env, url, ctx) {
       } else return json({ error: 'not_found' }, 404);
 
       const profile = await getProfile(env);
+      // "Check ingredients" (23 Dec 2026): reading a pack is not buying it. Nothing is saved, linked or scored, and no model call
+      if (product && url.searchParams.get('check')) {
+        const found = labelCheck(product, profile), hs = scoresOn(profile) ? healthScore(product) : null;
+        const iw = scoresOn(profile) && !hs && !(product.cats || []).some((c) => NOT_SCORED.test(c)) ? ingredientWatch(product) : null;
+        const code = product.code || String(url.searchParams.get('code') || '').replace(/\D/g, '');
+        return json({ kind, check: true, actions: [], code, name: product.name, brand: product.brand, size: product.size, ingredients: product.ingredients.slice(0, 1500),
+          label: found ? { status: found.status, text: found.text } : null,
+          health: hs ? { ...hs, level: 'official', code, line: scoreLine(hs) } : iw ? { ...iw, code, line: watchLine(iw) } : null,
+          pack: { claims: packCheck(product), additives: additivesOf(product) } });
+      }
       let out = null;
       // a barcode names the product: when code already knows that kind of thing, no model call is needed
       if (product) { const f = await factFor(env, product.name || product.text); if (f || !ai) out = mkActions([{ action: 'add', name: (/[a-z]/.test(product.name) ? product.name : titleCase(String(product.name || product.text).toLowerCase())).slice(0, 60), quantity: 1, unit: f ? f.unit : 'pcs', sure: true, fact: f }], profile); }
