@@ -1004,3 +1004,4 @@ After three testing agents (same day): a barcode is now a **check first**. `/api
 
 Sushmitha: improve how the list and home look. At home shows picture tiles (quantity on the picture, a ring for use-soon, out or past), one shelf to a room in the whole-home view with what needs using first, grouped by kind inside a room; an opened tile takes the full row. Rooms are picture tiles. List has a summary card (count, ran out, running low, shop and copy) and one card for tracked things with coloured Out and Running low tags. **Not measured:** a real phone; the generated item pictures (the stand-in server shows icons).
 
+"Copy the list" is now "Send the list" (23 Dec): the phone's share options, or a copy where there are none. The store sheet is unchanged.

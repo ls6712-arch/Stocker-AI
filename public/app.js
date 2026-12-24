@@ -752,10 +752,13 @@
       v.append(ss)}
     if(!count)v.append(emptyCard('Pantry','Nothing to buy','Things land here when you run out, say they are low, or add them yourself.'));
     function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));fn()};return ck}
-    if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Shop at '+shopName():'Order online'),cp=el('button','btn','Copy the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
+    if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Shop at '+shopName():'Order online'),cp=el('button','btn','Send the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
       so.onclick=function(){openShop(extras.map(function(x){return x.text}).concat(buy.map(function(i){return i.name})))};
+      /* send it to whoever is shopping: the phone's own share sheet, and where there is none, a copy to paste into a message */
       cp.onclick=function(){var text='Shopping list\n'+extras.map(function(x){return '- '+x.text}).concat(buy.map(function(i){return '- '+i.name+(i.store?' ('+i.store+')':'')})).join('\n');
-        try{navigator.clipboard.writeText(text).then(function(){toast('Shopping list copied.')},function(){toast(text.replace(/\n/g,'  '))})}catch(e){toast(text.replace(/\n/g,'  '))}};
+        function copy(){var no=function(){toast(text.replace(/\n/g,'  '))};try{navigator.clipboard.writeText(text).then(function(){toast('List copied. Paste it into a message.')},no)}catch(e){no()}}
+        if(!navigator.share){copy();return}
+        navigator.share({text:text}).catch(function(e){if(!e||e.name!=='AbortError')copy()})};
       top.append(so,cp);
       var sum=el('div','card buysum'),hd=el('div','row'),stack=el('div','stack'),tx=el('div','grow');
       buy.slice(0,4).forEach(function(i){stack.append(iconFor(i))});extras.slice(0,Math.max(0,4-buy.length)).forEach(function(x){stack.append(catIcon(x.kind||'Other'))});
