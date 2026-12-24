@@ -111,6 +111,8 @@ const URL = 'http://127.0.0.1:8799/';
   await p.click('#menuBtn'); await p.waitForSelector('#menuDlg[open]'); await p.click('#menuRemind'); await p.waitForSelector('#learnDlg[open]'); await wait(450);
   await p.locator('#learnBody button', { hasText: 'Fix' }).first().click(); await wait(600);
   check('"Fix" opens the item itself, not an empty Kids room', (await p.locator('.ihead', { hasText: 'Oat Milk' }).count()) === 1 && !/Nothing in/.test(await p.textContent('#pantryList')), await p.textContent('#pantryList'));
+  check('"Fix" shows the page of that item', (await p.locator('#itemDlg[open]').count()) === 1 && /Oat Milk/.test(await p.textContent('#itemH')), await p.textContent('#itemH'));
+  await p.locator('#itemDlg [data-close]').click(); await wait(500);
   await p.fill('#search', '');
 
   // ---- bug 11: on the list is not "have"

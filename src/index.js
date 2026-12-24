@@ -1527,7 +1527,7 @@ async function picture(env, name) {
   if (!item || (await quotaOut(env))) return null;
   // a signed-up home gets a share of new pictures a day, and pictures count towards the ceiling for all homes
   if (env.HOME && (!(await allow(env, 'pics', 1440, 40)) || !(await underCeiling(env)))) return null;
-  const style = ', household product, close-up filling most of the frame, soft matte 3D clay render, centered, three-quarter view, plain very light warm grey background, soft studio lighting, gentle shadow, pastel colours, no text, no labels, no people, no hands';
+  const style = ', household product, close-up filling most of the frame, soft matte 3D clay render, centered, three-quarter view, plain pure white background, soft studio lighting, gentle shadow, pastel colours, no text, no labels, no people, no hands';
   const subject = item.name.replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   // the image filter sometimes objects to ordinary grocery words (chicken breast, thighs, rump); the second try names only the kind of thing
   const tries = ['A single ' + subject + style, 'A single grocery item from the ' + String(item.category || 'pantry').toLowerCase() + ' aisle in its packaging' + style];
@@ -5376,6 +5376,20 @@ async function api(request, env, url, ctx) {
     return json({ ok: true });
   }
   const m = path.match(/^\/api\/items\/([0-9a-f-]{36})$/);
+  // one thing's own page: the times it was bought, and the ingredient list kept for it. Read only.
+  if (m && method === 'GET') {
+    const it = await env.DB.prepare('SELECT name, name_key FROM items WHERE id = ?').bind(m[1]).first();
+    if (!it) return json({ error: 'not_found' }, 404);
+    const [bought, paid, kept] = await env.DB.batch([
+      env.DB.prepare('SELECT bought, qty, unit FROM purchases WHERE name_key = ? ORDER BY bought DESC LIMIT 6').bind(it.name_key),
+      env.DB.prepare('SELECT day, store, amount, currency FROM prices WHERE name_key = ? ORDER BY day DESC, id DESC LIMIT 20').bind(it.name_key),
+      env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(labelKey(it.name)),
+    ]);
+    const history = bought.results.map((p) => { const c = paid.results.find((x) => x.day === p.bought) || {}; return { ...p, store: c.store || '', amount: c.amount || 0, currency: c.currency || '' }; });
+    let label = null;
+    try { label = kept.results[0] ? JSON.parse(kept.results[0].v) : null; } catch (e) { /* unreadable: shown as none */ }
+    return json({ history, label });
+  }
   if (m && method === 'PATCH') {
     const body = (await request.json().catch(() => null)) || {};
     const cur = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(m[1]).first();

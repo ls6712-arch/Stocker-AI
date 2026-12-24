@@ -100,12 +100,12 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8813';
   check('...and closes smoothly too', Math.abs(fEnd - h0) < 2 && fmid.length >= 3, { from: hEnd, to: fEnd, between: fmid.length });
   await shut(p);
 
-  // an item opens smoothly in At home
+  // an item's own page slides up in At home
   await p.click('[data-tab=pantry]'); await p.waitForTimeout(400);
   const ih = p.locator('.ihead').first(); await ih.scrollIntoViewIfNeeded(); await ih.click();
-  const ip = (await frames(p, '.ipanel', 450)).map((f) => f.h);
-  check('An item in At home unfolds from its row instead of appearing at full size', ip.length > 3 && ip[0] < ip[ip.length - 1] - 20 && ip.filter((h) => h > ip[0] + 4 && h < ip[ip.length - 1] - 4).length >= 2, ip.slice(0, 8));
-  await ih.click(); await p.waitForTimeout(400);
+  const ip = (await frames(p, '#itemDlg', 450)).map((f) => f.y);
+  check("An item's page slides up instead of appearing in place", ip.length > 3 && ip[0] > ip[ip.length - 1] + 20 && ip.filter((y) => y < ip[0] - 4 && y > ip[ip.length - 1] + 4).length >= 2, ip.slice(0, 8));
+  await shut(p);
 
   // presses scale to 0.97, and what grows in starts from 0.97
   await p.click('[data-tab=today]'); await p.waitForTimeout(300);
@@ -159,7 +159,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8813';
   await p.emulateMedia({ colorScheme: 'light' }); await p.waitForTimeout(300);
 
   // a strip of chips dragged past its end resists like a rubber band and springs back
-  await p.click('[data-tab=pantry]'); await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+  await p.click('[data-tab=pantry]'); await p.waitForTimeout(500); await p.evaluate(() => document.getElementById('rooms').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
   const cdp = await c.newCDPSession(p);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const strip = await p.evaluate(() => { const r = document.getElementById('rooms').getBoundingClientRect(), e = document.getElementById('rooms'); return { x: r.left, y: r.top + r.height / 2, w: r.width, over: e.scrollWidth - e.clientWidth }; });

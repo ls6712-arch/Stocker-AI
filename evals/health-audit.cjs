@@ -77,9 +77,10 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   // At home: the earlier scan carries its score, with flagged additives explained
   await p.evaluate(() => { location.hash = 'pantry'; }); await p.waitForTimeout(700);
   const choco = p.locator('.it', { hasText: 'Choco Crunch Cereal' });
-  check('a thing at home shows its score', /Score 21/.test(await choco.innerText()), await choco.innerText());
-  await choco.locator('.ihead').click(); await p.waitForTimeout(400);
-  const panel = choco.locator('.score').first();
+  await choco.locator('.ihead').click(); await p.waitForTimeout(900);
+  const panel = p.locator('#itemDlg .score').first();
+  check('a thing at home shows its score on its page', /21\s*of 100/.test(await panel.innerText()), await panel.innerText());
+  check('its page shows when it was bought and what is in it', /Bought /.test(await p.locator('#itemDlg').innerText()) && /From the pack with this barcode/.test(await p.locator('#itemDlg').innerText()), await p.locator('#itemDlg').innerText());
   check('opened, it shows the flagged additive and the body behind the flag', /E129 Allura red/.test(await panel.innerText()) && /\bEU\b/.test(await panel.innerText()), await panel.innerText());
   check('opposite: no verdict words', !/\b(unhealthy|junk|safe|bad for|toxic|calorie)\b/i.test(await panel.innerText()), await panel.innerText());
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/health-item.png' : '/dev/null' }).catch(() => {});
@@ -97,6 +98,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   const ex = await p.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).extras.map((x) => x.text));
   check('and it is really on the list', ex.some((t) => /plain oats/i.test(t)), JSON.stringify(ex));
   await p.click('#betterDlg [data-close]'); await p.waitForTimeout(400);
+  await p.click('#itemDlg [data-close]'); await p.waitForTimeout(400);
 
   // the week's basket on Today, once three things count
   await post('/__sql', { sql: "INSERT INTO items (id, name, name_key, qty, unit, category, area, added) VALUES ('s1', 'Spinach', 'spinach', 1, 'pcs', 'Produce', 'Kitchen', '2026-12-18')" });

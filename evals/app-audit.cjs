@@ -27,6 +27,7 @@ const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.getFullYear()+'
  await p.evaluate(()=>window.scrollTo(0,900));await p.locator('.ihead').nth(12).click();await p.waitForTimeout(500);/* the opened item unfolds over 0.3 s; a click by the test tool while it moves scrolls the page itself, which a finger does not. The same goes for a button that sits behind the bottom bar: the tool scrolls to reach it. So the button is brought to the middle of the screen first, and the page is measured from there. */await p.evaluate(()=>{const b=[...document.querySelectorAll('.ipanel .acts button')].find(x=>/essential/i.test(x.textContent));if(b)b.scrollIntoView({block:'center'})});await p.waitForTimeout(250);const y2=await p.evaluate(()=>scrollY);
  await p.locator('.ipanel .acts button',{hasText:'Essential'}).first().click().catch(()=>{});await p.waitForTimeout(600);const y3=await p.evaluate(()=>scrollY);
  check('Changing an item does not jump the page',Math.abs(y3-y2)<60,'was '+y2+', now '+y3);
+ await p.locator('#itemDlg [data-close]').click();await p.waitForTimeout(600);
  await p.fill('#search','Item 05');await p.waitForTimeout(200);await p.click('[data-tab=today]');await p.click('[data-tab=pantry]');await p.waitForTimeout(200);
  const q=await p.inputValue('#search'),rows=await p.locator('.ihead').count();check('A search is cleared, or clearly shown, when you return',q===''||rows===1,'search box: "'+q+'", rows '+rows);
  await p.fill('#search','');
@@ -46,6 +47,7 @@ const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.getFullYear()+'
  // --- resilience
  await p.click('[data-tab=pantry]');await c.setOffline(true);await p.locator('.ihead').nth(2).click();await p.locator('.ipanel .acts button',{hasText:'Ran out'}).first().click().catch(()=>{});await p.waitForTimeout(700);
  const msg=await p.textContent('#toastMsg').catch(()=>'');check('Offline action explains itself and does not pretend to save',/offline|connection/i.test(msg),'toast: '+msg);await c.setOffline(false);await p.waitForTimeout(500);
+ await p.locator('#itemDlg [data-close]').click();await p.waitForTimeout(600);
  // --- the bell
  await p.click('[data-tab=today]');await p.click('#bell');await p.waitForSelector('#nudgeDlg[open]');const n0=await p.locator('#nudgeList .nudge').count(),dot=await p.textContent('#bellDot');
  check('Bell count matches the nudges listed',String(n0)===dot.trim()&&n0>0,'dot '+dot+' vs '+n0+' rows');

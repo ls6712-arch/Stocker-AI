@@ -179,7 +179,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
   // ---- pictures ----
   const pics = await sql('SELECT name_key, length(data) AS n FROM pics');
-  check('A thing with no picture is remembered as tried, so it is not drawn again on every view', pics.length >= 6 && pics.every((x) => x.n >= 1), pics.slice(0, 4));
+  // milk, eggs and other everyday things ship with their own picture, so none is made for them
+  check('A thing with no picture is remembered as tried, so it is not drawn again on every view', pics.length >= 2 && pics.every((x) => x.n >= 1) && !pics.some((x) => /^(milk|eggs|bread|spinach)$/.test(x.name_key)), pics.slice(0, 4));
 
   // ---- throughout ----
   check('No server errors (5xx) during the whole journey', !bad.length, bad);

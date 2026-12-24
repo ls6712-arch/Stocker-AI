@@ -12,7 +12,12 @@
   /* pictures: the icon shows first; a generated picture fades in over it when ready. At most three load at once. */
   var picQ=[],picBusy=0,picBad={};
   function picNext(){while(picBusy<3&&picQ.length){var j=picQ.shift();if(!j.img.isConnected)continue;picBusy++;j.img.src=j.url}}
+  /* drawn pictures that ship with the app, for the plain everyday things; everything else gets a generated one */
+  var OWN=[['milk',/\bmilk$/,/coconut|condensed|evaporated|chocolate|magnesia/],['spinach',/\bspinach$/],['yogurt',/\byogh?urt$/],['pasta',/\b(spaghetti|pasta)$/],['bread',/\bbread$/,/short|ginger|banana/],
+    ['bananas',/\bbananas?$/],['soap',/\bhand ?(soap|wash)$/],['diapers',/\b(diapers|nappies)$/],['eggs',/\beggs?$/,/chocolate|easter|scotch/],['tomatoes',/\btomato(es)?$/,/canned|tinned|sun.?dried/]];
+  function ownPic(name){var n=String(name||'').toLowerCase().trim();for(var i=0;i<OWN.length;i++)if(OWN[i][1].test(n)&&!(OWN[i][2]&&OWN[i][2].test(n)))return '/pics/'+OWN[i][0]+'.png';return ''}
   function picFor(span,name){
+    var own=ownPic(name);if(own){var o=new Image();o.alt='';o.src=own;o.className='on';span.classList.add('own');span.append(o);return}
     if(!name||picBad[name])return;var img=new Image();img.alt='';img.decoding='async';
     function fin(){picBusy--;picNext()}
     img.onload=function(){img.className='on';fin()};img.onerror=function(){picBad[name]=1;img.remove();fin()};
@@ -105,7 +110,7 @@
 
   /* why something failed, said truthfully: offline only when the phone really is offline */
   function why(e,what){var c=e&&e.code;return c==='offline'?what+' You seem to be offline, so nothing was changed.':c&&c!=='server'&&COPY[c]?COPY[c]:what+' Something went wrong on my side, and nothing was changed. Try again.'}
-  function toast(msg,label,fn){clearTimeout(toastTimer);$('toastMsg').textContent=msg;var b=$('toastBtn');b.hidden=!label;if(label){b.textContent=label;b.onclick=function(){$('toast').hidden=true;fn()}}
+  function toast(msg,label,fn){clearTimeout(toastTimer);$('toastMsg').textContent=msg;var over=[].slice.call(document.querySelectorAll('dialog[open]')).pop();(over||document.body).append($('toast'));var b=$('toastBtn');b.hidden=!label;if(label){b.textContent=label;b.onclick=function(){$('toast').hidden=true;fn()}}
     $('toast').hidden=false;if(label&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}toastTimer=setTimeout(function(){$('toast').hidden=true},label?12000:5000)}
   var WAIT={'Reading':['Reading your receipt','Squinting at the small print','Sorting things into rooms','Working out how long things keep','Nearly there'],
     'Looking at the shelf':['Looking at the shelf','Counting what I can see','Working out what is what','Nearly there'],
@@ -177,7 +182,7 @@
   function afterClose(d,fn){if(!d||!d.open){fn();return}var done=false,run=function(){if(done)return;done=true;window.removeEventListener('popstate',run);setTimeout(fn,0)};window.addEventListener('popstate',run);d.close();setTimeout(run,350)}
   function leaveSheet(fn){return function(){afterClose($('nudgeDlg'),fn)}}
   /* jumping to one item always shows it: any room, kind or filter left over from before is cleared first */
-  function showItem(it){cat='All';sub='All';stat='all';query=it.name;$('search').value=it.name;open[it.id]=true;go('pantry')}
+  function showItem(it){cat='All';sub='All';stat='all';sect='';query='';$('search').value='';go('pantry');openItem(it.id)}
   /* what keeps in the freezer: meat, fish, bread, butter, cheese, berries, bananas, peas, corn, cooked food. Not salad, lettuce,
      cucumber, whole pears or eggs in the shell, which come out ruined. */
   function freezes(it){var n=it.name.toLowerCase();if(/lettuce|salad|cucumber|celery|radish|cress|sprout|egg\b|eggs\b|yog|cream cheese|sour cream|mayo|potato(?!es? (?:fries|wedges))|pear|apple|grape|melon|citrus|orange|tomato/.test(n))return false;
@@ -575,34 +580,67 @@
       b.onclick=async function(){w.querySelectorAll('button').forEach(function(x){x.disabled=true});try{await api('/api/items/'+id,{method:'PATCH',body:JSON.stringify({qty:n})});after(n)}
         catch(er){w.querySelectorAll('button').forEach(function(x){x.disabled=false});if(er.code!=='locked')toast(why(er,'Could not save that.'))}};w.append(b)});
     var ok=el('button','mini','Skip');ok.type='button';ok.onclick=async function(){try{var cur=items.filter(function(i){return i.id===id})[0];await api('/api/items/'+id,{method:'PATCH',body:JSON.stringify({qty:cur?cur.qty:1})});after(cur?cur.qty:1)}catch(er){}};w.append(ok);return w}
+  /* one line under the picture: what matters most about this thing, in a word or two */
+  function cardLine(it){var e=expiry(it);
+    if(it.qty<=0)return ['bad','Out'];
+    if(it.warn)return ['bad','Check label: '+it.warn];
+    if(it.low)return ['warn',it.unit==='pcs'&&it.qty>1?amount(it.qty,it.unit)+' left':'Low'];
+    if(e&&e.d<0)return ['bad','Expired'];
+    if(e&&e.d<=7)return [e.d<=3?'warn':'',e.d===0?'Use today':e.d===1?'Use tomorrow':(it.expiry_est?'About ':'')+e.d+' days'];
+    if(it.unsure)return ['warn','How many?'];
+    if(it.frozen)return ['','Frozen'];
+    return ['',amt(it)]}
   function itemBlock(it){
-    var wrap=el('div','it'),e=expiry(it),p=plan(it),isOpen=!!open[it.id];
-    var head=el('button','ihead'),g=el('span','grow'),sub=el('span','sub');head.type='button';head.setAttribute('aria-expanded',isOpen?'true':'false');
-    head.classList.add('s-'+(it.qty<=0||(e&&e.cls==='bad')?'bad':it.low||(e&&e.cls==='warn')?'warn':'ok'));if(isOpen)wrap.classList.add('open');
-    if(it.qty<=0)sub.append(el('span','pill bad','Out'));
-    else if(it.low)sub.append(el('span','pill warn','Running low'));
-    else if(e&&e.cls)sub.append(el('span','pill '+e.cls,e.text));
-    else if(it.expiry)sub.append(document.createTextNode(it.expiry_est&&daysFrom(it.expiry)>=150&&areaOf(it)!=='Health'?'Keeps a long time':'Best before '+fmt(it.expiry)));
+    var wrap=el('div','it'),head=el('button','ihead'),line=cardLine(it);head.type='button';head.setAttribute('aria-haspopup','dialog');head.dataset.id=it.id;
+    var st=el('span',line[0]?'pill '+line[0]:'stline',line[1]);
+    head.append(iconFor(it),el('span','name',fullName(it)),st);
+    head.onclick=function(){openItem(it.id)};wrap.append(head);return wrap}
+  /* tapping a thing opens its own page: when it was bought, what is in it, its score, and what can be done with it */
+  var openId='',details={};
+  function openItem(id){openId=id;var d=$('itemDlg');drawItem();if(!d.open){d.showModal();d.scrollTop=0}
+    api('/api/items/'+id).then(function(r){details[id]=r;if(openId===id)drawItem()}).catch(function(){details[id]=details[id]||{failed:true};if(openId===id)drawItem()})}
+  function section(title){var s=el('section','isec');s.append(el('h3','',title));return s}
+  function boughtBlock(it,det){var s=section('When you bought it'),p=plan(it),first=el('p','',(it.bought?'Bought '+fmt(it.bought):'Purchase date not recorded')+(it.store?' at '+it.store:'')+(it.paid&&it.paid.amount?', '+cash(it.paid.amount,it.paid.currency):'')+'.');
+    s.append(first);
+    var next=(it.expiry?(it.expiry_est&&daysFrom(it.expiry)>=150?'':'Best before '+fmt(it.expiry)+(it.expiry_est?' (my estimate). ':'. ')):'')+
+      (needsBuy(it)?'On your shopping list.':it.frozen?'In the freezer, so the date is on hold.':it.off?'Check the label before anyone eats it.':needsUse(it)?'Use it up before then.':p.days<0?'By my guess this should be nearly gone.':'My guess: you will run out around '+fmt(p.date)+', '+p.why+'.');
+    s.append(el('p','sub',next));
+    var f=fresh(it),e=expiry(it);
+    if(f!=null){var bar=el('div','bar'),fill=el('i',e&&e.cls?e.cls:'');fill.style.width=Math.max(4,Math.round((1-f)*100))+'%';bar.append(fill);bar.setAttribute('role','img');
+      bar.setAttribute('aria-label',Math.round((1-f)*100)+' percent of shelf life left');s.append(bar)}
+    var past=((det&&det.history)||[]).filter(function(h){return h.bought!==it.bought});
+    if(past.length){var ul=el('ul','parts hist');past.forEach(function(h){var li=el('li');li.append(el('span','k',fmt(h.bought)),el('span','v',[h.qty?amount(h.qty,h.unit):'',h.store||'',h.amount?cash(h.amount,h.currency):''].filter(Boolean).join(', ')||'Bought'));ul.append(li)});
+      s.append(el('p','sub','Before that'),ul)}
+    return s}
+  function ingredientBlock(it,det){var s=section('Ingredients');
+    if(it.warn)s.append(el('p','pill bad','Check label: '+it.warn));
+    if(!det){s.append(el('p','sub','Looking\u2026'));return s}
+    if(det.failed){s.append(el('p','sub','I could not load this. Close and open it again.'));return s}
+    var l=det.label,pr=l&&(l.products||[]).filter(function(x){return x.ingredients})[0];
+    if(!pr){s.append(el('p','sub','No ingredient list yet. I save one when you add a pack by its barcode.'));return s}
+    s.append(el('p','inglist',pr.ingredients));
+    var bare=function(x){return String(x).replace(/^[a-z]{2}:/,'').replace(/-/g,' ')};if((pr.allergens||[]).length)s.append(el('p','sub','Listed allergens: '+pr.allergens.map(bare).join(', ')+'.'));
+    if((pr.traces||[]).length)s.append(el('p','sub','May contain: '+pr.traces.map(bare).join(', ')+'.'));
+    s.append(el('p','sub',(l.exact?'From the pack with this barcode'+(pr.name?', '+pr.name:''):'From a product with a matching name'+(pr.name?', '+pr.name:'')+'. Yours may differ')+'. Open Food Facts. Check your own label, as I can be wrong.'));
+    return s}
+  function scoreSection(it){if(!scoresOn())return null;var s=section('Health score');
+    if(it.health){s.append(scoreBlock(it.health,false));var ipb=packBlock(it.health.claims,it.health.additives);if(ipb)s.append(ipb)}
+    else s.append(el('p','sub','No score yet. It needs the pack\u2019s label, from its barcode.'));return s}
+  function drawItem(){var d=$('itemDlg'),it=items.filter(function(i){return i.id===openId})[0];
+    if(!it){if(d.open)d.close();return}
+    var e=expiry(it),det=details[it.id],body=$('itemBody'),had=document.activeElement,label=had&&body.contains(had)?had.getAttribute('aria-label')||had.textContent:'';
+    var hero=iconFor(it);hero.classList.add('hero');$('itemH').textContent=fullName(it);
+    var sub=el('div','wrapchips'),line=cardLine(it);sub.append(el('span',line[0]?'pill '+line[0]:'pill plain',line[1]));
     if(it.expiry_est&&it.expiry&&it.qty>0&&!it.low&&!(daysFrom(it.expiry)>=150&&areaOf(it)!=='Health'))sub.append(el('span','pill plain','My estimate'));
-    if(it.learned&&it.qty>0&&!it.low){var lp=el('span','','You buy it about every '+every(it.finish_days));lp.style.color='var(--accent)';lp.style.fontWeight='600';sub.append(lp)}
-    if(it.warn)sub.append(el('span','pill bad','Check label: '+it.warn));
-    if(it.unsure&&it.qty>0)sub.append(el('span','pill warn','How many?'));
-    if(it.frozen)sub.append(el('span','pill plain','Frozen'));
+    if(it.frozen&&line[1]!=='Frozen')sub.append(el('span','pill plain','Frozen'));
     if(it.essential)sub.append(el('span','pill plain','Essential'));
     if(it.owner)sub.append(el('span','pill plain',it.owner+"'s"));
-    if(it.health&&scoresOn())sub.append(el('span','pill plain','Score '+it.health.score));
-    g.append(el('span','name',fullName(it)),sub);
-    head.append(iconFor(it),g,el('span','q',it.qty<=0?'':amt(it)),icon('M6 9l6 6 6-6'));
-    if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.dataset.id=it.id;head.onclick=function(){if(Date.now()-tapAt<350)return;tapAt=Date.now();var keys=document.activeElement===head,sat=head.getBoundingClientRect().top;open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null;
-      /* what was tapped stays where it was on the screen, even when another open panel above it moves */
-      var again=document.querySelector('#pantryList .ihead[data-id="'+it.id+'"]');if(again){window.scrollBy(0,again.getBoundingClientRect().top-sat);if(keys)again.focus({preventScroll:true})}};wrap.append(head);
-    if(!isOpen)return wrap;
-    var panel=el('div','ipanel'+(turned===it.id?' in':'')),q2=el('span','qty'),minus=el('button','','\u2212'),plus=el('button','','+');minus.type=plus.type='button';
+    if(it.learned&&it.qty>0&&!it.low)sub.append(el('span','pill plain','You buy it about every '+every(it.finish_days)));
+    var panel=el('div','isec'),q2=el('span','qty'),minus=el('button','','\u2212'),plus=el('button','','+');minus.type=plus.type='button';
     minus.setAttribute('aria-label','Use some '+it.name);plus.setAttribute('aria-label','Add more '+it.name);
     var step=it.qty>=100?50:(it.unit==='kg'||it.unit==='L'||it.unit==='lb')?0.5:1;
     minus.onclick=function(){setQty(it,Math.max(0,it.qty-step))};plus.onclick=function(){setQty(it,it.qty+step)};
     q2.append(minus,el('span','',it.qty<=0?'0':amount(it.qty,it.unit)),plus);panel.append(q2);
-    if(it.health&&scoresOn()){panel.append(scoreBlock(it.health,false));var ipb=packBlock(it.health.claims,it.health.additives);if(ipb)panel.append(ipb)}
     var acts=el('div','acts'),outB=el('button','mini','Ran out'),essB=el('button','mini',it.essential?'Essential':'Make essential');
     outB.type=essB.type='button';outB.disabled=it.qty<=0;essB.setAttribute('aria-pressed',it.essential?'true':'false');
     outB.onclick=async function(){try{var u=await useUp(it,true);toast(it.name+' is on your shopping list.','Undo',u)}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
@@ -618,24 +656,22 @@
     var mv=el('select','mini');mv.setAttribute('aria-label','Move '+it.name+' to another room');Object.keys(ROOM_CATS).forEach(function(r){var g=document.createElement('optgroup');g.label=r;ROOM_CATS[r].concat('Other').forEach(function(k){var o=document.createElement('option');o.value=r+'|'+k;o.textContent=r+' \u00b7 '+kindLabel(k);if(areaOf(it)===r&&kindOf(it)===k)o.selected=true;g.append(o)});mv.append(g)});
     mv.onchange=async function(){var v=mv.value.split('|');try{await api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify({area:v[0],category:v[1]})});await refresh();toast('Moved '+it.name+' to '+v[0]+', '+kindLabel(v[1]).toLowerCase()+'.')}catch(er){if(er.code!=='locked')toast(why(er,'Could not move that.'))}};
     var mvr=el('label','sub','Kept in ');mvr.style.display='flex';mvr.style.gap='8px';mvr.style.alignItems='center';mvr.style.marginTop='8px';mvr.append(mv);panel.append(mvr);
-    var det=el('div','meta'),nl=el('label','','Size or brand'),ni=el('input');ni.type='text';ni.maxLength=40;ni.value=it.note||'';ni.placeholder='Optional';nl.append(ni);det.append(nl);
+    var meta=el('div','meta'),nl=el('label','','Size or brand'),ni=el('input');ni.type='text';ni.maxLength=40;ni.value=it.note||'';ni.placeholder='Optional';nl.append(ni);meta.append(nl);
     var saveDet=async function(body){try{await api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify(body)});await refresh();toast('Saved.')}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}};
     ni.onchange=function(){saveDet({note:ni.value.trim()})};
-    if(owners().length>1||it.owner){var ol=el('label','','Whose is it'),os=el('select');ownerFill(os,it.owner||'');ol.append(os);det.append(ol);os.onchange=function(){saveDet({owner:os.value})}}
+    if(owners().length>1||it.owner){var ol=el('label','','Whose is it'),os=el('select');ownerFill(os,it.owner||'');ol.append(os);meta.append(ol);os.onchange=function(){saveDet({owner:os.value})}}
     var ll=el('label','','Lasts you about'),ls=el('select'),opts=[[4,'A few days'],[7,'A week'],[14,'Two weeks'],[30,'A month'],[60,'Two months'],[90,'Three months'],[180,'Six months']];
     if(!opts.some(function(o){return o[0]===it.finish_days}))opts.push([it.finish_days,it.finish_days+' days']);opts.sort(function(a,b){return a[0]-b[0]});
-    opts.forEach(function(o){ls.append(new Option(o[1],o[0]))});ls.value=String(it.finish_days);ll.append(ls);det.append(ll);ls.onchange=function(){saveDet({finishDays:Number(ls.value)})};
-    panel.append(det);
-    var f=fresh(it);
-    if(f!=null){var bar=el('div','bar'),fill=el('i',e&&e.cls?e.cls:'');fill.style.width=Math.max(4,Math.round((1-f)*100))+'%';bar.append(fill);bar.setAttribute('role','img');
-      bar.setAttribute('aria-label',Math.round((1-f)*100)+' percent of shelf life left');panel.append(bar)}
-    var m=el('div','more'),txt=el('span');m.style.borderTop='0';m.style.paddingTop='0';
-    txt.textContent=(it.bought?'Bought '+fmt(it.bought):'Purchase date not recorded')+(it.store?' at '+it.store:'')+'. '+
-      (it.expiry?(it.expiry_est&&daysFrom(it.expiry)>=150?'':'Best before '+fmt(it.expiry)+(it.expiry_est?' (my estimate). ':'. ')):'')+
-      (needsBuy(it)?'On your shopping list.':it.frozen?'In the freezer, so the date is on hold.':it.off?'Check the label before anyone eats it.':needsUse(it)?'Use it up before then.':p.days<0?'By my guess this should be nearly gone.':'My guess: you will run out around '+fmt(p.date)+', '+p.why+'.');
+    opts.forEach(function(o){ls.append(new Option(o[1],o[0]))});ls.value=String(it.finish_days);ll.append(ls);meta.append(ll);ls.onchange=function(){saveDet({finishDays:Number(ls.value)})};
+    panel.append(meta);
+    var m=el('div','more');m.style.borderTop='0';m.style.paddingTop='0';
     var rm=el('button','danger','Remove');rm.type='button';rm.setAttribute('aria-label','Remove '+it.name);
-    rm.onclick=async function(){var copy=Object.assign({},it);try{await api('/api/items/'+it.id,{method:'DELETE'});items=items.filter(function(i){return i!==it});render();toast('Removed '+it.name+'.','Undo',restoreItem(copy,false))}catch(er){if(er.code!=='locked')toast(why(er,'Could not remove it.'))}};
-    m.append(txt,rm);panel.append(m);wrap.append(panel);return wrap;
+    rm.onclick=async function(){var copy=Object.assign({},it);try{await api('/api/items/'+it.id,{method:'DELETE'});items=items.filter(function(i){return i!==it});$('itemDlg').close();render();toast('Removed '+it.name+'.','Undo',restoreItem(copy,false))}catch(er){if(er.code!=='locked')toast(why(er,'Could not remove it.'))}};
+    m.append(rm);panel.append(m);
+    var sc=scoreSection(it),parts=[hero,sub,panel.firstChild,acts,boughtBlock(it,det),ingredientBlock(it,det)];if(sc)parts.push(sc);parts.push(panel);
+    body.replaceChildren.apply(body,parts);
+    /* redrawn after a change: the keyboard stays on the same control */
+    if(label){var again=[].slice.call(body.querySelectorAll('button,select,input')).filter(function(x){return (x.getAttribute('aria-label')||x.textContent)===label})[0];if(again)again.focus({preventScroll:true})}
   }
   /* At home: pick a room, then a kind of thing within it */
   var sub='All';
@@ -678,6 +714,14 @@
     if(shelf.soon){var b=btn('link',shelf.soon+' to use soon',function(){stat='use';renderPantry()});b.style.minHeight='44px';fx.append(b)}
     if(shelf.past){var p2=btn('link',shelf.past+' past the date',function(){stat='use';renderPantry()});p2.style.minHeight='44px';fx.append(p2)}
     c.append(el('div','sub','Dated food in the kitchen'),bar,fx);var sl=savedLine();if(sl)c.append(el('p','sub',sl));fb.replaceChildren(c)}
+  /* At home, first view: a row you slide for each place. Fridge and pantry are told apart by the kind of food. */
+  var SHELVES=['Fridge','Freezer','Pantry','Bathroom and kids'],sect='',carX={};
+  function shelfOf(it){var a=areaOf(it),n=it.name.toLowerCase();
+    if(a==='Bathroom'||a==='Kids')return 'Bathroom and kids';if(a!=='Kitchen')return roomLabel(a);
+    if(it.frozen||it.category==='Frozen')return 'Freezer';
+    if(it.category==='Dairy'||it.category==='Meat'||(it.category==='Produce'&&!/banana|onion|potato|garlic|squash|pumpkin/.test(n)))return 'Fridge';
+    return 'Pantry'}
+  function shelfOrder(n){var i=SHELVES.indexOf(n);return i<0?SHELVES.length+Object.keys(AREA).map(roomLabel).indexOf(n):i}
   function renderPantry(){
     if(!$('pantryCheck')){var pc=checkButton();pc.id='pantryCheck';$('v-pantry').insertBefore(pc,$('v-pantry').firstChild)}
     var rooms=$('rooms');rooms.textContent='';freshCard();
@@ -687,7 +731,7 @@
       var have=list.filter(function(i){return i.qty>0}).length;
       var buyN=low+(r[0]==='All'?extras.length:0);b.append(ic,el('b','',r[1]),el('span','',list.length?have+' in stock':'Nothing yet'));
       if(buyN)b.append(el('span','pill warn',buyN+' to buy'));if(soon)b.append(el('span','pill warn',soon+' to use soon'));
-      b.onclick=function(){cat=r[0];sub='All';renderPantry()};rooms.append(b)});
+      b.onclick=function(){cat=r[0];sub='All';sect='';renderPantry();window.scrollTo(0,0)};rooms.append(b)});
     if(cat!=='All'&&!AREA[cat])cat='All';
     var scope=cat==='All'?items:items.filter(function(i){return areaOf(i)===cat});
     var kinds=cat==='All'?[]:ROOM_CATS[cat].concat(['Other']).filter(function(k){return scope.some(function(i){return kindOf(i)===k})}),c2=$('chips2');
@@ -697,7 +741,7 @@
     var use=scope.filter(needsUse).length,buy=scope.filter(needsBuy).length,ess=scope.filter(function(i){return i.essential}).length,chips=$('chips');
     chips.textContent='';chips.hidden=!scope.length;
     [['all','Everything',''],['use','Use soon',use],['buy','Out or low',buy],['ess','Essentials',ess]].forEach(function(c){
-      var b=el('button','chip',c[1]+(c[2]===''?'':' '+c[2]));b.type='button';b.setAttribute('aria-pressed',stat===c[0]?'true':'false');b.onclick=function(){stat=c[0];renderPantry()};chips.append(b)});
+      var b=el('button','chip',c[1]+(c[2]===''?'':' '+c[2]));b.type='button';b.setAttribute('aria-pressed',stat===c[0]?'true':'false');b.onclick=function(){stat=c[0];sect='';renderPantry()};chips.append(b)});
     var q=query.toLowerCase(),shown=scope.filter(function(it){return (sub==='All'||kindOf(it)===sub)&&(!q||it.name.toLowerCase().indexOf(q)>-1)&&
       (stat==='all'||(stat==='use'?needsUse(it):stat==='buy'?needsBuy(it):!!it.essential))});
     $('addHere').textContent=cat==='All'?'+ Add something':'+ Add to '+ROOM_IN[cat];$('addHere').onclick=function(){openAdd(cat==='All'?'Kitchen':cat,sub==='All'?'':sub)};
@@ -710,30 +754,30 @@
       emptyCard('Other','Nothing in '+ROOM_IN[cat]+' yet','Photograph '+ROOM_HINT[cat]+' and I will list what is there, or just tell me.','Add things',function(){$('capDlg').showModal()}));
       li0.querySelector('.ico').replaceWith((function(){var s=el('span','ico');var A=cat==='All'?AREA.Kitchen:AREA[cat];s.style.setProperty('--h',A[0]);s.append(icon(A[1]));return s})());ul.append(li0);return}
     if(!shown.length&&!ranOut.length){var li1=el('li');li1.append(emptyCard('Pantry','Nothing matches','Try a different search or filter.'));ul.append(li1);return}
-    var rorder=Object.keys(AREA);
-    /* the whole home is one shelf to a room, what needs using first; inside a room, by kind */
-    function gkey(it){return cat==='All'?roomLabel(areaOf(it)):kindLabel(kindOf(it))}
-    function gord(it){var a=areaOf(it),ki=ROOM_CATS[a].indexOf(it.category);return rorder.indexOf(a)*100+(cat==='All'?0:ki<0?99:ki)}
+    var rorder=Object.keys(AREA),home=plain&&cat==='All'&&!sect;
+    if(sect&&!(plain&&cat==='All'))sect='';
+    homeLayout((home||!!sect)&&scope.length>0);$('pantryCount').hidden=!!sect;
+    /* the whole home is one shelf to a place, what needs using first; inside a room, by kind */
+    function gkey(it){return cat==='All'?shelfOf(it):kindLabel(kindOf(it))}
+    function gord(it){var a=areaOf(it),ki=ROOM_CATS[a].indexOf(it.category);return cat==='All'?shelfOrder(shelfOf(it)):rorder.indexOf(a)*100+(ki<0?99:ki)}
     function rank(it){return it.qty<=0?0:it.low?1:needsUse(it)?2:3}
+    if(sect){shown=shown.filter(function(i){return shelfOf(i)===sect});ranOut=ranOut.filter(function(i){return shelfOf(i)===sect});if(!shown.length&&!ranOut.length){sect='';return renderPantry()}
+      var bk=el('li'),bb=btn('link back','\u2039 All of At home',function(){sect='';renderPantry();window.scrollTo(0,0)});bk.append(bb);ul.append(bk)}
     shown.sort(function(a,b){return gord(a)-gord(b)||rank(a)-rank(b)||a.name.localeCompare(b.name)});
     var card=null,last=null;
     shown.forEach(function(it){var gn=gkey(it);
       if(gn!==last){last=gn;var li=el('li','sec'),hd=el('div','sechead'),n=shown.filter(function(x){return gkey(x)===gn}).length;
-        hd.append(el('h2','',gn),el('span','sub',String(n)));card=el('div','card tight shelf');li.append(hd,card);ul.append(li)}
+        hd.append(el('h2','',gn));
+        if(home){var all=btn('link','See all '+n,function(){sect=gn;renderPantry();window.scrollTo(0,0)});all.setAttribute('aria-label','See all '+n+' in '+gn);hd.append(all)}else hd.append(el('span','sub',String(n)));
+        card=el('div','card tight shelf'+(home?' car':''));if(home){card.setAttribute('role','group');card.setAttribute('aria-label',gn);card.dataset.k=gn;card.onscroll=function(){carX[this.dataset.k]=this.scrollLeft}}li.append(hd,card);ul.append(li)}
       card.append(itemBlock(it))});
+    ul.querySelectorAll('.car').forEach(function(c){c.scrollLeft=carX[c.dataset.k]||0});
     if(ranOut.length){var lo=el('li','sec'),tg=btn('btn block',(showOut?'Hide':'Show')+' what ran out ('+ranOut.length+')',function(){showOut=!showOut;renderPantry()});tg.id='ranOut';tg.setAttribute('aria-expanded',showOut?'true':'false');lo.append(tg);
       if(showOut){var oc=el('div','card tight shelf');ranOut.sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(it){oc.append(itemBlock(it))});lo.append(oc)}ul.append(lo)}
-    placeOpen();
   }
-  /* an opened tile is as wide as the shelf, so it moves to the start of its own row: it opens where it was tapped, and the
-     order on screen stays the order a screen reader reads */
-  function placeOpen(){Array.prototype.forEach.call(document.querySelectorAll('#pantryList .shelf'),function(shelfEl){
-    if(!shelfEl.offsetWidth)return;var cols=getComputedStyle(shelfEl).gridTemplateColumns.split(' ').length,col=0;
-    Array.prototype.slice.call(shelfEl.children).forEach(function(tile){
-      if(!tile.classList.contains('open')){col=(col+1)%cols;return}
-      if(col){var at=tile;for(var i=0;i<col;i++)at=at.previousElementSibling;shelfEl.insertBefore(tile,at)}})})}
-  /* a turned phone has another number of columns, so the open tiles are placed again */
-  var wideWas=window.innerWidth;window.addEventListener('resize',function(){if(window.innerWidth===wideWas)return;wideWas=window.innerWidth;if(!$('app').hidden&&tab==='pantry')renderPantry()});
+  /* in the first view the shelves come first, and rooms and filters sit under them */
+  function homeLayout(home){var v=$('v-pantry');['freshBar','rooms','chips'].forEach(function(id){var x=$(id);if(x)x.style.display=sect?'none':''});var move=[$('freshBar'),$('rooms'),$('chips2'),$('chips')].filter(Boolean),after=home?null:$('pantryCount');
+    if(!!v.dataset.home===home)return;v.dataset.home=home?'1':'';move.forEach(function(x){v.insertBefore(x,after)})}
 
   var moreIdeas=false,showOut=false,sharing=false,tapAt=0;
   function renderList(){
@@ -976,20 +1020,21 @@
   }
 
   var TITLES={today:'Today',pantry:'At home',list:'Your list',log:'Check food'};
-  function render(){renderToday();renderPantry();renderList();renderLog();
+  function render(){renderToday();renderPantry();renderList();renderLog();if($('itemDlg').open)drawItem();
     $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=TITLES[tab];
     $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy();
     /* the helper's own name everywhere it is mentioned */
     $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';
     if($('nudgeDlg').open)drawNudges()}
   var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Your list',log:'Check food'},scrollAt={},skipPop=0,byPop=false;
-  function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
+  function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(t==='pantry'&&how!=='pop'&&sect){sect='';renderPantry()}if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     document.title=TITLE[t]+' \u00b7 Stocker AI';
     try{if(how==='start'||same)history.replaceState({tab:t},'','#'+t);else if(how!=='pop')history.pushState({tab:t},'','#'+t)}catch(e){}
     render();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
   document.querySelectorAll('dialog').forEach(function(d){var open=d.showModal.bind(d);
+    d.addEventListener('close',function(){if(d.contains($('toast')))document.body.append($('toast'))});
     d.showModal=function(){open();d.openedAt=Date.now();try{history.pushState({dlg:d.id,tab:tab},'')}catch(e){}};
     d.addEventListener('close',function(){if(!byPop&&history.state&&history.state.dlg===d.id){skipPop++;history.back()}})});
   window.addEventListener('popstate',function(ev){if(skipPop){skipPop--;return}

@@ -1005,3 +1005,15 @@ After three testing agents (same day): a barcode is now a **check first**. `/api
 Sushmitha: improve how the list and home look. At home shows picture tiles (quantity on the picture, a ring for use-soon, out or past), one shelf to a room in the whole-home view with what needs using first, grouped by kind inside a room; an opened tile takes the full row. Rooms are picture tiles. List has a summary card (count, ran out, running low, shop and copy) and one card for tracked things with coloured Out and Running low tags. **Not measured:** a real phone; the generated item pictures (the stand-in server shows icons).
 
 "Copy the list" is now "Send the list" (23 Dec): the phone's share options, or a copy where there are none. The store sheet is unchanged.
+
+## At home as rows, and an item's own page (24 Dec, branch `tote-home-carousel`, not live)
+
+- At home, first view: one sliding row per place (Fridge, Freezer, Pantry, Bathroom and kids, then other rooms) with "See all".
+  The app does not store where food is kept: Fridge and Pantry are told apart by the kind of food (`shelfOf`), so this is a guess.
+  Rooms, filters and the freshness bar sit under the rows.
+- Tapping an item opens `#itemDlg`: amount and actions, when it was bought (with earlier buys), ingredients, health score, settings.
+  Ingredients come from `GET /api/items/:id` (purchases, prices, the kept `label:` entry). The page says whether the list is from the
+  scanned barcode or a name match, and never says a food is safe.
+- `public/pics/*.png` are drawn pictures for ten everyday things, matched by name (`OWN`); others still use `/api/pic`, now asked for on
+  a white background. Pictures made before this keep their warm grey background.
+

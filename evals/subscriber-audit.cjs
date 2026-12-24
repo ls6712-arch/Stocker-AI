@@ -34,12 +34,14 @@ const URL = 'http://127.0.0.1:8799/';
   await p.fill('#search', 'Diapers'); await wait(500);
   await p.locator('#v-pantry .name', { hasText: /^Diapers$/ }).first().click(); await wait(500);
   const sel = p.locator('select[aria-label="Move Diapers to another room"]');
-  check('the open item has a room picker, showing where it is now', (await sel.count()) === 1 && (await sel.inputValue()) === 'Kitchen|Pantry', await sel.count());
+  check('the open item has a room picker, showing where it is now', (await sel.count()) === 1 && (await sel.inputValue()) === 'Kitchen|Pantry', (await sel.count()) + ' ' + (await sel.inputValue().catch(() => '')));
   await sel.selectOption('Kids|Diapering'); await wait(1200);
   const it = ((await api('GET', '/api/items')).items || []).find((i) => i.name === 'Diapers');
   check('picking Kids, Diapering moves it there', it && it.area === 'Kids' && it.category === 'Diapering', it);
   const lettuceOpen = async () => { await p.reload(); await wait(1000); await p.click('.tab[data-tab="pantry"]'); await wait(600); await p.fill('#search', 'Iceberg'); await wait(500); await p.locator('#v-pantry .name', { hasText: /^Iceberg Lettuce$/ }).first().click(); await wait(500); return p.locator('button', { hasText: 'Put in freezer' }).count(); };
   check('an open lettuce has no "Put in freezer" button', (await lettuceOpen()) === 0);
+
+  await p.click('#itemDlg [data-close]'); await wait(500);
 
   // the list: typed lower case comes out tidy; yogurt says Greek Yogurt is at home
   await p.click('.tab[data-tab="list"]'); await wait(600);
