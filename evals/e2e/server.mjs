@@ -70,7 +70,7 @@ if (SIGNUP) {
   const b64u = (x) => Buffer.from(x).toString('base64url');
   const pair = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const jwk = { ...(await webcrypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'e2e', alg: 'RS256', use: 'sig' };
-  Object.assign(env, { GOOGLE_CLIENT_ID: 'e2e.apps.googleusercontent.com', MAIL_KEY: 'e2e-mail-key', MAIL_FROM: 'Tote <tote@stocker.test>', HOMES_MAX: process.env.E2E_HOMES_MAX || '100', CONTACT: 'hello@stocker.test' });
+  Object.assign(env, { GOOGLE_CLIENT_ID: 'e2e.apps.googleusercontent.com', MAIL_KEY: 'e2e-mail-key', MAIL_FROM: 'Tote <tote@stocker.test>', HOMES_MAX: process.env.E2E_HOMES_MAX || '100', CONTACT: 'hello@stocker.test', PASSWORD_SIGNIN: process.env.E2E_PASSWORD ? 'on' : 'off' });
   mint = async (email) => {
     const now = Math.floor(Date.now() / 1000), name = email.split('@')[0];
     const data = b64u(JSON.stringify({ alg: 'RS256', kid: 'e2e', typ: 'JWT' })) + '.' + b64u(JSON.stringify({ iss: 'https://accounts.google.com', aud: env.GOOGLE_CLIENT_ID, sub: String(email.length) + '0042', email, email_verified: true, given_name: name[0].toUpperCase() + name.slice(1), iat: now - 5, exp: now + 3600 }));

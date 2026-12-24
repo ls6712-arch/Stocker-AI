@@ -224,7 +224,7 @@ if (!HELD) {
   check('every data route (' + routes.length + ' of them) answers "locked" without a sign-in', routes.length >= 25 && !open.length, open);
   const doors = [...new Set([...src.matchAll(/path === '(\/api\/signin\/[a-z/_-]+)' && method === '([A-Z]+)'/g)].map((m) => m[2] + ' ' + m[1]))].sort();
   const optRes = await h.call('GET', '/api/signin/options', undefined, { cookie: '' });
-  check('the only doors open without a sign-in are the four ways to sign in, and the one that can be read says nothing about any home', doors.join() === 'GET /api/signin/options,POST /api/signin/email,POST /api/signin/email/check,POST /api/signin/google' && Object.keys(optRes.data).sort().join() === 'contact,email,google,places', [doors, optRes.data]);
+  check('the only doors open without a sign-in are the ways to sign in, and the one that can be read says nothing about any home', doors.join() === 'GET /api/signin/options,POST /api/signin/email,POST /api/signin/email/check,POST /api/signin/google,POST /api/signin/password' && Object.keys(optRes.data).sort().join() === 'contact,email,google,password,places', [doors, optRes.data]);
   check('  ...and a made-up sign-in cookie is no better', (await h.call('GET', '/api/items', undefined, { cookie: 'pk=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })).status === 401);
   check('opposite: signed in, the same route answers', (await h.call('GET', '/api/items')).status === 200);
   let res = await h.call('POST', '/api/apply', { source: 'hand', actions: [{ action: 'add', name: 'Honey', quantity: 1 }] }, { origin: 'https://evil.test' });

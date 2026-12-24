@@ -56,7 +56,7 @@ async function standInWalk([, script, port, env]) {
 
 // the local runtime cannot reach the AI binding, so it runs from a copy of the settings without it
 const devVars = path.join(ROOT, '.dev.vars'), hadVars = fs.existsSync(devVars);
-fs.writeFileSync(CONF, fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8').replace('"ai": { "binding": "AI" },\n  "d1_databases"', '"d1_databases"'));
+fs.writeFileSync(CONF, fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8').replace('"ai": { "binding": "AI" },\n  "d1_databases"', '"d1_databases"').replace('"PASSWORD_SIGNIN": "on"', '"PASSWORD_SIGNIN": "off"')); // these walks come in by code; passwords have their own checks
 if (!hadVars) fs.writeFileSync(devVars, 'APP_PIN=test1234\n');
 const failed = [];
 try {

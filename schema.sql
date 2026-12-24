@@ -226,7 +226,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   seen TEXT,
   epoch INTEGER NOT NULL DEFAULT 0,
   agreed TEXT,
-  via TEXT
+  via TEXT,
+  pw TEXT
 );
 -- A code on its way by email: only its hash, for ten minutes, five tries.
 CREATE TABLE IF NOT EXISTS signin_codes (

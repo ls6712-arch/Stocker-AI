@@ -237,15 +237,15 @@
   }
   /* Signing in. The screen asks the server what is on: Google, a code by email, or only the code the owner and friends type. */
   var signOpts=null,gAsked=false,gateSaid='';
-  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Tote.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
+  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Tote.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',wrong_password:'That email and password do not match.',weak_password:'Use at least 8 characters for your password.',have_account:'There is already an account for that email. Sign in instead.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
   function gateSay(t){gateSaid=t||'';gateMode(!$('gateForm').hidden&&!$('backSign').hidden)}
-  function gateMode(code){var has=!!(signOpts&&(signOpts.google||signOpts.email));
+  function gateMode(code){var has=!!(signOpts&&(signOpts.google||signOpts.email||signOpts.password));
     $('signin').hidden=!has||code;$('gateForm').hidden=has&&!code;$('backSign').hidden=!(has&&code);
     $('gateMsg').textContent=gateSaid||(has&&!code?(signOpts.places?'Sign in to open your home. New here? Signing in makes one for you.':'Sign in to open your home. Every home is taken for now, so new sign-ins go on the waiting list.'):'Enter your code to open Tote.')}
   async function loadSignin(){
     if(!signOpts){try{var r=await fetch('/api/signin/options',{credentials:'same-origin'});signOpts=r.ok?await r.json():null}catch(e){signOpts=null}}
     if(!signOpts){gateMode(true);return}
-    $('mailForm').hidden=!signOpts.email;$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&signOpts.email);gateMode(false);if(signOpts.google)loadGoogle()}
+    var mail=signOpts.email&&!signOpts.password;$('mailForm').hidden=!mail;$('passForm').hidden=!signOpts.password;pwMode(pwNew);$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&(mail||signOpts.password));gateMode(false);if(signOpts.google)loadGoogle()}
   /* Google's own button, loaded from Google only when the sign-in screen is shown. It hands back a signed note of who signed in; the server checks it. */
   function loadGoogle(){if(window.google&&google.accounts){drawGoogle();return}if(gAsked)return;gAsked=true;
     var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=drawGoogle;
@@ -255,11 +255,20 @@
       $('gBtn').textContent='';google.accounts.id.renderButton($('gBtn'),{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',width:Math.max(200,Math.min(332,($('gate').clientWidth||380)-48))})}
     catch(e){$('gBtn').textContent='Could not show the Google button. Reload and try again.'}}
   async function signIn(path,body){
-    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();await start();return true}
-    catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));return false}}
+    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();try{localStorage.setItem('stocker.had','1')}catch(e){}await start();if(d.passwordOff)toast('Your password is switched off. Sign in with Google from now on.');return true}
+    catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));if(e.code==='wrong_password')wrongIn($('passWord'));return false}}
   /* a wrong code: red, and a shake (CSS leaves the shake out under reduce motion). A second wrong try shakes again */
+  /* email and password: one form, for a new account or one you have. A new phone starts on "create". */
+  var pwNew=(function(){try{return !localStorage.getItem('stocker.had')}catch(e){return true}})();
+  function pwMode(isNew){pwNew=isNew;$('passGo').textContent=isNew?'Create account':'Sign in';$('passWord').autocomplete=isNew?'new-password':'current-password';
+    $('passHint').hidden=!isNew;$('passForgot').hidden=isNew||!(signOpts&&signOpts.google);$('passSwap').textContent=isNew?'I already have an account':'New here? Create an account'}
+  $('passSwap').onclick=function(){pwMode(!pwNew);gateSay('')};
+  $('passForm').addEventListener('submit',async function(ev){ev.preventDefault();var b=$('passGo');b.disabled=true;
+    if(await signIn('/api/signin/password',{email:$('passTo').value.trim(),password:$('passWord').value,create:pwNew}))$('passWord').value='';
+    else if(/already an account/.test(gateSaid)){pwMode(false);$('passWord').focus()}
+    b.disabled=false});
   function wrongIn(inp){inp.setAttribute('aria-invalid','true');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}
-  ['pin','mailCode'].forEach(function(id){var i=$(id);i.addEventListener('input',function(){i.removeAttribute('aria-invalid')});i.addEventListener('animationend',function(){i.classList.remove('shake')})});
+  ['pin','mailCode','passWord'].forEach(function(id){var i=$(id);i.addEventListener('input',function(){i.removeAttribute('aria-invalid')});i.addEventListener('animationend',function(){i.classList.remove('shake')})});
   /* the next step slides in from the right, the step back from the left */
   function stepIn(e,back){e.classList.remove('step-f','step-b');void e.offsetWidth;e.classList.add(back?'step-b':'step-f')}
   ['signin','gateForm','mailCodeRow'].forEach(function(id){$(id).addEventListener('animationend',function(ev){if(ev.target===$(id))$(id).classList.remove('step-f','step-b')})});

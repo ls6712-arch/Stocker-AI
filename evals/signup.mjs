@@ -351,6 +351,33 @@ await section('A hundred homes', async () => {
   check('within one hour, reminders are checked for every one of the hundred homes, not only the first 59', seen.size === 100, seen.size);
 });
 
+// ---- passwords ----
+await section('Password', async () => {
+  const w = world({ PASSWORD_SIGNIN: 'on' }), db = w.env.DB;
+  const pass = async (p, email, password, create) => { const r = await p.call('POST', '/api/signin/password', { email, password, create }); if (r.status === 200) p.cookie = r.res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; '); return r; };
+  const off = await world().person('10.9.0.1').call('POST', '/api/signin/password', { email: 'p@example.com', password: 'longenough1', create: true });
+  check('passwords are off unless switched on', off.status === 503, off);
+  const a = w.person('10.9.0.2');
+  check('a short password is refused', (await pass(a, 'p@example.com', 'short', true)).data.error === 'weak_password');
+  const made = await pass(a, 'p@example.com', 'longenough1', true);
+  check('an email and a password make a new, empty home', made.status === 200 && made.data.fresh === true && (await a.names()).length === 0, made.data);
+  const row = await db.prepare('SELECT pw FROM accounts WHERE email = ?').bind('p@example.com').first();
+  check('the password itself is never stored', /^100000\$[^$]+\$[0-9a-f]{64}$/.test(row.pw) && !row.pw.includes('longenough1'), row);
+  check('the right password opens it', (await pass(w.person('10.9.0.3'), 'P@Example.com', 'longenough1')).status === 200);
+  const wrong = await pass(w.person('10.9.0.4'), 'p@example.com', 'longenough2'), nobody = await pass(w.person('10.9.0.5'), 'no@example.com', 'longenough1');
+  check('a wrong password and an unknown address get the same answer', wrong.status === 401 && nobody.status === 401 && wrong.data.error === nobody.data.error, [wrong.data, nobody.data]);
+  check('a second account cannot be made for the same address', (await pass(w.person('10.9.0.6'), 'p@example.com', 'another-one-9', true)).data.error === 'have_account');
+  const g = w.person('10.9.0.7'), went = await g.google({ email: 'p@example.com' });
+  check('Google on the same address opens the home and switches the unproven password off', went.status === 200 && went.data.passwordOff === true, went.data);
+  check('  ...the old password no longer works', (await pass(w.person('10.9.0.8'), 'p@example.com', 'longenough1')).status === 401);
+  check('  ...and the phones it signed in are locked', (await a.call('GET', '/api/items')).status === 401);
+  check('  ...while the Google phone stays in', (await g.call('GET', '/api/items')).status === 200);
+  await g.call('POST', '/api/signin/google', { credential: await idToken({ email: 'g@example.com' }) });
+  check('an account made with Google has no password to guess', (await pass(w.person('10.9.0.9'), 'g@example.com', 'longenough1')).status === 401);
+  let last; for (let i = 0; i < 11; i++) last = await pass(w.person('10.9.1.' + i), 'guess@example.com', 'wrong-guess-' + i);
+  check('ten tries an address, even from different phones', last.data.error === 'too_many', last.data);
+});
+
 // ---- 10. the pages people see ----
 await section('Pages', async () => {
   const read = (f) => { try { return fs.readFileSync(path.join(ROOT, 'public', f), 'utf8'); } catch (e) { return ''; } };

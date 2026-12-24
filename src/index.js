@@ -408,7 +408,7 @@ function unionAll(parts) {
 const everyHome = (homes, table, cols, where) => unionAll([''].concat(homes.map((h) => h.id)).map((id) => "SELECT '" + (id && homePrefix(id) && id) + "' AS home, " + cols + ' FROM ' + (id ? homePrefix(id) : '') + table + (where ? ' WHERE ' + where : '')));
 // ---------- real sign-in ----------
 // Anyone can make a home of their own, with Google or with a code sent to their email address, until the homes are all taken.
-// An account is an address and the home it opens; there are no passwords. Google's token is checked here against Google's own
+// An account is an address and the home it opens, opened by Google, a mailed code or a password. Google's token is checked here against Google's own
 // public keys and then thrown away. A signed-up home is stored exactly like a friend's home, so it is kept apart the same way.
 const SIGNED_IN_DAYS = 30;
 const FRIENDS_MAX = 25; // homes opened by a personal code
@@ -460,15 +460,34 @@ async function sendCode(env, email, code) {
   return r.ok;
 }
 const nameFromEmail = (email) => { const n = cleanName(email.split('@')[0].split(/[._+\d-]/)[0]); return n ? n[0].toUpperCase() + n.slice(1) : ''; };
-// Let a checked address in: its own home if it has one, a new home if there is a place, the waiting list if there is not.
+// A password is never kept: only a salted, slow hash of it. 100,000 rounds is the most Cloudflare's runtime allows.
+const PW_ROUNDS = 100000;
+async function pwHash(password, salt, rounds) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: rounds }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const pwStore = async (password) => { const salt = randomText(16, CODE_ABC); return PW_ROUNDS + '$' + salt + '$' + (await pwHash(password, salt, PW_ROUNDS)); };
+async function pwRight(password, stored) {
+  const [rounds, salt, hash] = String(stored || PW_ROUNDS + '$none$none').split('$'); // no account: the same work, so timing tells nothing
+  return same(await pwHash(password, salt, Number(rounds)), hash) && !!stored;
+}
+// Let an address in (who.pw set means a new password account, whose address nobody has checked): its own home if it has one, a new home if there is a place, the waiting list if there is not.
 async function enter(env, request, who, via) {
   const db = env.DB, at = new Date().toISOString();
-  let acct = await db.prepare('SELECT id, epoch, home FROM accounts WHERE email = ?').bind(who.email).first();
-  let fresh = false;
+  let acct = await db.prepare('SELECT id, epoch, home, pw FROM accounts WHERE email = ?').bind(who.email).first();
+  let fresh = false, passwordOff = false;
+  if (acct && who.pw) return json({ error: 'have_account' }, 409);
   if (acct) {
     const h = await db.prepare('SELECT off FROM homes WHERE id = ?').bind(acct.home).first();
     if (!h || h.off) return json({ error: 'home_off' }, 403);
     await db.prepare('UPDATE accounts SET seen = ?, sub = COALESCE(sub, ?) WHERE id = ?').bind(utcDay(), who.sub || null, acct.id).run().catch(() => {});
+    // Whoever made a password never proved the address was theirs. Someone now has (Google, or a mailed code), so that
+    // password stops working and every phone it had signed in is locked.
+    if (via !== 'password' && acct.pw) {
+      await db.prepare('UPDATE accounts SET pw = NULL, epoch = epoch + 1 WHERE id = ?').bind(acct.id).run();
+      acct.epoch = (Number(acct.epoch) || 0) + 1; passwordOff = true;
+    }
   } else {
     if (((await db.prepare('SELECT COUNT(*) AS n FROM homes').first()) || { n: 0 }).n >= homesMax(env)) {
       await db.prepare('INSERT OR IGNORE INTO waitlist (email, at, via) VALUES (?, ?, ?)').bind(who.email, at, via).run();
@@ -481,7 +500,7 @@ async function enter(env, request, who, via) {
     try {
       await db.batch([
         db.prepare('INSERT INTO homes (id, name, code_hash, made, acct) VALUES (?, ?, ?, ?, ?)').bind(home, name, 'acct:' + id, at, id), // no personal code opens it: a code's hash never looks like this
-        db.prepare('INSERT INTO accounts (id, email, sub, home, made, seen, agreed, via) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, who.email, who.sub || null, home, at, utcDay(), at, via),
+        db.prepare('INSERT INTO accounts (id, email, sub, home, made, seen, agreed, via, pw) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, who.email, who.sub || null, home, at, utcDay(), at, via, who.pw || null),
         db.prepare('DELETE FROM waitlist WHERE email = ?').bind(who.email),
       ]);
       acct = { id, epoch: 0, home }; fresh = true;
@@ -490,13 +509,14 @@ async function enter(env, request, who, via) {
       await dropHome(env, home).catch(() => {});
       acct = await db.prepare('SELECT id, epoch, home FROM accounts WHERE email = ?').bind(who.email).first();
       if (!acct) throw e;
+      if (who.pw) return json({ error: 'have_account' }, 409); // never open someone else's new home with a password just made up
     }
   }
   const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
   const opts = '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SIGNED_IN_DAYS * 86400;
   h.append('set-cookie', 'pk=' + (await acctToken(env, acct, utcDay())) + opts);
   h.append('set-cookie', 'who=' + encodeURIComponent(who.name || nameFromEmail(who.email)) + opts);
-  return new Response(JSON.stringify({ ok: true, fresh }), { status: 200, headers: h });
+  return new Response(JSON.stringify({ ok: true, fresh, passwordOff }), { status: 200, headers: h });
 }
 // Delete a home for good: every table of its own, its account and its row in the list of homes, in one go.
 async function dropHome(env, id) {
@@ -4455,7 +4475,7 @@ async function mcp(request, env) {
 // ---------- storage that newer versions need ----------
 // Run once per start-up and per home: adds what is missing and never touches what is there. A new home starts with no tables
 // at all, so the first step makes every table from the same list schema.sql is written from.
-const SCHEMA = 13;
+const SCHEMA = 14;
 const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
   "CREATE UNIQUE INDEX IF NOT EXISTS items_name_key ON items(name_key)",
@@ -4483,7 +4503,7 @@ const BASE_SCHEMA = [
 // what only the owner's database holds: the list of homes, who signed up, codes on their way by email, and who is waiting for a place
 const ROOT_SCHEMA = [
   'CREATE TABLE IF NOT EXISTS homes (id TEXT PRIMARY KEY, name TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, made TEXT NOT NULL, seen TEXT, off INTEGER NOT NULL DEFAULT 0, phones INTEGER NOT NULL DEFAULT 0, acct TEXT)',
-  'CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, sub TEXT, home TEXT NOT NULL, made TEXT NOT NULL, seen TEXT, epoch INTEGER NOT NULL DEFAULT 0, agreed TEXT, via TEXT)',
+  'CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, sub TEXT, home TEXT NOT NULL, made TEXT NOT NULL, seen TEXT, epoch INTEGER NOT NULL DEFAULT 0, agreed TEXT, via TEXT, pw TEXT)',
   'CREATE TABLE IF NOT EXISTS signin_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS waitlist (email TEXT PRIMARY KEY, at TEXT NOT NULL, via TEXT)',
   // the checklist on every chat turn: Claude's first pass (guess) and the owner's answer (mark), for every home, by turn
@@ -4502,6 +4522,7 @@ function migrate(env) {
     if (!env.HOME) {
       await env.DB.batch(ROOT_SCHEMA.map((sql) => env.DB.prepare(sql)));
       await env.DB.prepare('ALTER TABLE homes ADD COLUMN acct TEXT').run().catch(() => {}); // a database that had friends' homes before sign-up
+      await env.DB.prepare('ALTER TABLE accounts ADD COLUMN pw TEXT').run().catch(() => {}); // and one from before passwords
     }
     // what follows brings an older database up to date; one already at 7, or a friend's brand-new home, has it all
     if (!env.HOME && !(v && Number(v.v) >= 7)) {
@@ -5200,7 +5221,7 @@ async function api(request, env, url, ctx) {
   // ---- real sign-in: what the sign-in screen may offer, Google, and a code by email ----
   if (path === '/api/signin/options' && method === 'GET') {
     const n = ((await env.DB.prepare('SELECT COUNT(*) AS n FROM homes').first().catch(() => null)) || { n: 0 }).n;
-    return json({ google: env.GOOGLE_CLIENT_ID || '', email: !!(env.MAIL_KEY && env.MAIL_FROM), places: n < homesMax(env), contact: String(env.CONTACT || '').slice(0, 120) });
+    return json({ google: env.GOOGLE_CLIENT_ID || '', email: !!(env.MAIL_KEY && env.MAIL_FROM), password: env.PASSWORD_SIGNIN === 'on', places: n < homesMax(env), contact: String(env.CONTACT || '').slice(0, 120) });
   }
   if (path === '/api/signin/google' && method === 'POST') {
     if (!env.GOOGLE_CLIENT_ID) return json({ error: 'signin_off' }, 503);
@@ -5208,6 +5229,24 @@ async function api(request, env, url, ctx) {
     const who = await googleWho(env, ((await request.json().catch(() => null)) || {}).credential);
     if (!who) return json({ error: 'bad_token' }, 401);
     return enter(env, request, who, 'google');
+  }
+  if (path === '/api/signin/password' && method === 'POST') {
+    if (env.PASSWORD_SIGNIN !== 'on') return json({ error: 'signin_off' }, 503);
+    if (!(await allow(env, 'signin', 10, 30, await fromOf(request)))) return json({ error: 'too_many' }, 429);
+    const body = (await request.json().catch(() => null)) || {}, email = cleanEmail(body.email), password = String(body.password || '');
+    if (!email) return json({ error: 'bad_email' }, 400);
+    // ten tries an address, from anywhere, so one password cannot be guessed from many phones
+    if (!(await allow(env, 'pwto', 10, 10, (await sha('to:' + email)).slice(0, 16)))) return json({ error: 'too_many' }, 429);
+    if (body.create) {
+      if (password.length < 8 || password.length > 128) return json({ error: 'weak_password' }, 400);
+      return enter(env, request, { email, name: '', pw: await pwStore(password) }, 'password');
+    }
+    const row = await env.DB.prepare('SELECT pw FROM accounts WHERE email = ?').bind(email).first();
+    if (!(await pwRight(password.slice(0, 128), row && row.pw))) {
+      await new Promise((r) => setTimeout(r, 600));
+      return json({ error: 'wrong_password' }, 401); // the same answer whether or not the address has a home
+    }
+    return enter(env, request, { email, name: '' }, 'password');
   }
   if (path === '/api/signin/email' && method === 'POST') {
     if (!env.MAIL_KEY || !env.MAIL_FROM) return json({ error: 'email_off' }, 503);
