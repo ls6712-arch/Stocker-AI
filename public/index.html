@@ -245,7 +245,7 @@ li.hl{background:var(--surface2);border-radius:12px}
 html{scroll-padding-bottom:170px}
 .verdict{display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:12px;background:var(--surface2);color:var(--fg)}.verdict b{font-size:1.0625rem}
 .verdict.warn{background:var(--bad-bg);color:var(--bad)}.verdict.unknown{background:var(--warn-bg);color:var(--warn)}
-.checked .acts{flex-wrap:wrap}.checked .acts .btn.primary{flex-basis:100%}
+.checked .acts{flex-wrap:wrap}.need.checked .acts .btn.primary{flex-basis:100%}
 .inglist{margin:0;overflow-wrap:anywhere}.checked .src{align-self:flex-start}
 .checkit{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--accent);background:var(--surface);border-radius:20px;padding:14px;color:var(--fg);box-shadow:var(--shadow)}.checkit .scanc{flex:none;width:52px;height:52px;border-radius:16px}.checkit b{display:block;font-size:1.0625rem}.checkit>span:last-child>span{font-size:.8125rem;color:var(--muted)}
 .addrow{display:flex;gap:8px}.addrow .btn{flex:1}
@@ -484,7 +484,7 @@ main,.view{gap:28px}
 /* At home as a shelf: picture tiles, the ring says what needs using (the words under it say the same) */
 #v-pantry{gap:14px}#v-pantry .list{gap:18px}#v-pantry .checkit{padding:10px 14px}#v-pantry .checkit .scanc{width:36px;height:36px;border-radius:12px}#v-pantry .checkit>span:last-child>span{display:none}
 #v-pantry .sechead h2{font-size:1.05rem}
-.card.tight.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));grid-auto-flow:row dense;gap:8px;padding:0;background:none;box-shadow:none}
+.card.tight.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:8px;padding:0;background:none;box-shadow:none}
 .shelf .it{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);min-width:0;border-top:0!important}
 .shelf .it.open{grid-column:1/-1;padding:0 14px}
 .shelf .it:not(.open) .ihead{position:relative;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:8px;padding:10px 6px 12px;height:100%}
@@ -492,7 +492,7 @@ main,.view{gap:28px}
 .shelf .it:not(.open) .ihead .sub{justify-content:center;gap:4px}
 .shelf .it:not(.open) .ihead .pill{font-size:.6875rem;padding:2px 7px}
 .shelf .it:not(.open) .ihead>svg{display:none}
-.shelf .it:not(.open) .ihead .ico.pic{width:100%;height:auto;aspect-ratio:4/3;border-radius:12px}
+.shelf .it:not(.open) .ihead .ico.pic{width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;align-content:end;padding-bottom:10px}
 .shelf .it:not(.open) .ihead .ico svg{width:34px;height:34px}
 .shelf .it:not(.open) .ihead .q{position:absolute;top:14px;right:10px;background:var(--surface);color:var(--fg);border-radius:999px;padding:1px 8px;font-size:.75rem;z-index:1}
 .shelf .it:not(.open) .ihead .q:empty{display:none}
@@ -502,11 +502,12 @@ main,.view{gap:28px}
 #rooms .room{flex-direction:column;justify-content:flex-start;gap:4px;border-radius:16px;padding:10px 6px;min-width:5.5rem;text-align:center;white-space:normal}
 #rooms .room .ico{display:grid;width:34px;height:34px;border-radius:11px}
 #rooms .room b{font-size:.8125rem;line-height:1.2}#rooms .room>span:not(.ico){font-size:.6875rem}#rooms .room>span.pill{font-size:.6563rem;padding:1px 6px}
-#freshBar .card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:6px 16px 12px}#freshBar .card>.sub:first-child{grid-column:1}#freshBar .fresh{grid-row:2;grid-column:1/-1}#freshBar .facts{grid-row:1;grid-column:2}#freshBar .card>p{grid-column:1/-1;margin-top:6px}#freshBar .facts .link{padding:0}
+#freshBar .card{padding:12px 16px;gap:6px}#freshBar .facts .link{padding:0}
 #rooms .room>.ico,#rooms .room[aria-pressed="true"]>.ico{color:hsl(var(--h) var(--fs) var(--fl))}
 /* List: one summary, one card */
 #v-list{gap:14px}
 .buysum h2{font-size:1.5rem}.buysum .acts .btn{flex:1;padding:10px 12px}
+.buysum .row{flex-wrap:wrap}.buysum .grow{min-width:10rem}
 .stack{display:flex;flex:none}.stack .ico.pic,.stack .ico{width:40px;height:40px;border-radius:12px;border:2px solid var(--surface)}.stack .ico+.ico{margin-left:-12px}
 .card.tight.buys{padding-bottom:4px}.buys .grp{padding:12px 0 0}.buys .row+.grp{border-top:1px solid var(--line);margin-top:4px}
 .buys .rowbtn{gap:3px;padding:8px 0}

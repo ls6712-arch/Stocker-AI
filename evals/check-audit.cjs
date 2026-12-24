@@ -51,6 +51,23 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const w of [320, 390]) { await p.setViewportSize({ width: w, height: 700 });
       const spill = await p.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > innerWidth + 1).map((x) => x.textContent));
       check('the bar words fit at ' + w, !spill.length, spill.join()); }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(async () => { const P = (b) => fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+      await P({ source: 'hand', actions: ['Milk', 'Eggs', 'Bread', 'Rice', 'Pasta', 'Butter'].map((n) => ({ action: 'add', name: n, category: 'Pantry', area: 'Kitchen', quantity: 1, unit: 'pcs', expiry: '', shelfLifeDays: 0, finishDays: 14 })) }); });
+    await p.reload(); await wait(1200); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+    const cookie = (await state()).items.find((i) => /cookie/i.test(i.name));
+    check('a saved label warning is not softened to "usually"', /contains peanuts/.test(cookie.warn) && !/usually/.test(cookie.warn), cookie.warn);
+    await p.click('.tab[data-tab=pantry]'); await wait(700);
+    const third = p.locator('#pantryList .ihead').nth(2), id = await third.getAttribute('data-id'), was = await third.evaluate((e) => e.getBoundingClientRect().y + window.scrollY);
+    await third.click(); await wait(700);
+    const now = await p.locator('#pantryList .ihead[data-id="' + id + '"]').evaluate((e) => e.getBoundingClientRect().y + window.scrollY);
+    check('a tapped tile opens in the row it was in', Math.abs(now - was) < 30, [was, now]);
+    await p.click('.tab[data-tab=today]'); await wait(500);
+    await type('8901063012349');
+    
+    await p.click('#menuBtn'); await wait(400); await p.click('#lockBtn'); await wait(1200);
+    await p.fill('#who', 'Other'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await wait(1500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+    check('after Lock the next person does not see the last check', !(await p.locator('.checked').count()));
     check('no page errors', !errors.length, errors.join());
   } finally { if (b) await b.close(); srv.kill(); }
   const pass = results.filter(Boolean).length;

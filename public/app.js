@@ -268,7 +268,7 @@
   $('mailTo').addEventListener('input',function(){if(!$('mailCodeRow').hidden){mailReset();gateSay('')}});
   $('haveCode').onclick=function(){gateSaid='';gateMode(true);stepIn($('gateForm'));$('who').focus()};
   $('backSign').onclick=function(){gateSaid='';gateMode(false);stepIn($('signin'),true)};
-  function showGate(msg){document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});$('app').hidden=true;$('tabbar').hidden=true;$('gate').hidden=false;gateSaid=msg||'';if(signOpts)gateMode(false);else{$('signin').hidden=true;$('gateForm').hidden=true;$('gateMsg').textContent=gateSaid}loadSignin()}
+  function showGate(msg){checked=null;doneInfo=null;document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});$('app').hidden=true;$('tabbar').hidden=true;$('gate').hidden=false;gateSaid=msg||'';if(signOpts)gateMode(false);else{$('signin').hidden=true;$('gateForm').hidden=true;$('gateMsg').textContent=gateSaid}loadSignin()}
   $('gateForm').addEventListener('submit',async function(ev){ev.preventDefault();
     try{await api('/api/login',{method:'POST',body:JSON.stringify({pin:$('pin').value,name:$('who').value})});try{localStorage.setItem('stocker.who',$('who').value.trim())}catch(e2){}$('pin').value='';gateSaid='';start()}
     catch(e){if(e.code==='wrong_pin')wrongIn($('pin'));gateSaid=$('gateMsg').textContent=e.code==='wrong_pin'?"That code isn't right. Check it and try again.":e.code==='too_many'?'Too many tries. Wait ten minutes, then try again.':e.code==='setup'?'There is no passcode yet. Set one in the Worker settings as a secret named APP_PIN.':'Could not reach Stocker. Check your connection.'}});
@@ -593,7 +593,8 @@
     if(it.health&&scoresOn())sub.append(el('span','pill plain','Score '+it.health.score));
     g.append(el('span','name',fullName(it)),sub);
     head.append(iconFor(it),g,el('span','q',it.qty<=0?'':amt(it)),icon('M6 9l6 6 6-6'));
-    if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.onclick=function(){open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null};wrap.append(head);
+    if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.dataset.id=it.id;head.onclick=function(){if(Date.now()-tapAt<350)return;tapAt=Date.now();var keys=document.activeElement===head;open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null;
+      if(keys){var again=document.querySelector('#pantryList .ihead[data-id="'+it.id+'"]');if(again)again.focus({preventScroll:true})}};wrap.append(head);
     if(!isOpen)return wrap;
     var panel=el('div','ipanel'+(turned===it.id?' in':'')),q2=el('span','qty'),minus=el('button','','\u2212'),plus=el('button','','+');minus.type=plus.type='button';
     minus.setAttribute('aria-label','Use some '+it.name);plus.setAttribute('aria-label','Add more '+it.name);
@@ -721,9 +722,17 @@
       card.append(itemBlock(it))});
     if(ranOut.length){var lo=el('li','sec'),tg=btn('btn block',(showOut?'Hide':'Show')+' what ran out ('+ranOut.length+')',function(){showOut=!showOut;renderPantry()});tg.id='ranOut';tg.setAttribute('aria-expanded',showOut?'true':'false');lo.append(tg);
       if(showOut){var oc=el('div','card tight shelf');ranOut.sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(it){oc.append(itemBlock(it))});lo.append(oc)}ul.append(lo)}
+    placeOpen();
   }
+  /* an opened tile is as wide as the shelf, so it moves to the start of its own row: it opens where it was tapped, and the
+     order on screen stays the order a screen reader reads */
+  function placeOpen(){Array.prototype.forEach.call(document.querySelectorAll('#pantryList .shelf'),function(shelfEl){
+    if(!shelfEl.offsetWidth)return;var cols=getComputedStyle(shelfEl).gridTemplateColumns.split(' ').length,col=0;
+    Array.prototype.slice.call(shelfEl.children).forEach(function(tile){
+      if(!tile.classList.contains('open')){col=(col+1)%cols;return}
+      if(col){var at=tile;for(var i=0;i<col;i++)at=at.previousElementSibling;shelfEl.insertBefore(tile,at)}col=0})})}
 
-  var moreIdeas=false,showOut=false;
+  var moreIdeas=false,showOut=false,sharing=false,tapAt=0;
   function renderList(){
     var v=$('v-list');v.textContent='';
     var buy=items.filter(needsBuy).sort(function(a,b){return plan(a).days-plan(b).days});
@@ -758,7 +767,7 @@
       cp.onclick=function(){var text='Shopping list\n'+extras.map(function(x){return '- '+x.text}).concat(buy.map(function(i){return '- '+i.name+(i.store?' ('+i.store+')':'')})).join('\n');
         function copy(){var no=function(){toast(text.replace(/\n/g,'  '))};try{navigator.clipboard.writeText(text).then(function(){toast('List copied. Paste it into a message.')},no)}catch(e){no()}}
         if(!navigator.share){copy();return}
-        navigator.share({text:text}).catch(function(e){if(!e||e.name!=='AbortError')copy()})};
+        if(sharing)return;sharing=true;navigator.share({text:text}).then(function(){sharing=false},function(e){sharing=false;if(!e||(e.name!=='AbortError'&&e.name!=='InvalidStateError'))copy()})};
       top.append(so,cp);
       var sum=el('div','card buysum'),hd=el('div','row'),stack=el('div','stack'),tx=el('div','grow');
       buy.slice(0,4).forEach(function(i){stack.append(iconFor(i))});extras.slice(0,Math.max(0,4-buy.length)).forEach(function(x){stack.append(catIcon(x.kind||'Other'))});
@@ -1387,8 +1396,10 @@
     if(busy)return;checked=null;
     scan(async function(){try{return await api(url+(em?'&empty=1':'&check=1'))}
       catch(e){if(!em&&e.code!=='locked'){checked={failed:COPY[e.code]||COPY.server,code:code};go('today')}throw e}},em?'Reading the empty pack':'Looking up that product')}
-  function showCheck(d){checked=d;go('today');window.scrollTo(0,0)}
+  function homeSig(){return JSON.stringify(profile?[profile.allergies,profile.rules,profile.avoid,profile.house,(profile.members||[]).map(function(m){return [m.name,m.allergies,m.rules,m.avoid,m.house]})]:[])}
+  function showCheck(d){d.sig=homeSig();checked=d;go('today');window.scrollTo(0,0)}
   function checkCard(v){var d=checked;if(!d)return;
+    if(!d.failed&&d.sig!==homeSig())d=checked={failed:'What I know about your home has changed, so that result is out of date.',code:d.code};
     var c=el('div','need checked'),done2=btn('btn','Done',function(){checked=null;renderToday()}),acts=el('div','acts');
     if(d.failed){c.append(el('h3','','Not checked'),el('p','sub','Barcode '+d.code+'. '+d.failed));acts.append(btn('btn primary','Scan again',function(){$('capCode').click()}),done2);c.append(acts);v.append(c);return}
     var L=d.label,say={warn:'Warning for your home',unknown:'Could not check this one',note:'Good to know',ok:'No match found for your home'};
@@ -1397,10 +1408,11 @@
     al.append(el('b','',L?say[L.status]||'Checked':'No allergies on file'),el('span','',L?L.text:'You have not told me about any allergies or diets, so I have not checked it for anyone. The list is below.'));c.append(al);
     var ing=String(d.ingredients||'');c.append(el('b','','Ingredients'),el('p','inglist',ing?ing.charAt(0).toUpperCase()+ing.slice(1):'No ingredient list on file for this product. Read the pack.'));
     c.append(el('span','pill plain src','From Open Food Facts, not read from your pack'));
+    c.append(el('p','sub','Nothing is saved yet.'));
+    acts.append(btn('btn primary','Add to my home',function(){if(busy)return;var code=d.code;scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code))},'Looking up that product')}),btn('btn','Scan another',function(){$('capCode').click()}),done2);c.append(acts);
     if(d.health)c.append(scoreBlock(d.health,true));
     if(d.pack){var pb=packBlock(d.pack.claims,d.pack.additives);if(pb)c.append(pb)}
-    c.append(el('p','sub','Nothing is saved yet.'));
-    acts.append(btn('btn primary','Add to my home',function(){if(busy)return;var code=d.code;scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code))},'Looking up that product')}),btn('btn','Scan another',function(){$('capCode').click()}),done2);c.append(acts);v.append(c)}
+    v.append(c)}
   $('capCode').addEventListener('click',function(){codeEmpty=false;$('codeH').textContent='Scan a barcode'});
   /* the pack is empty: scanning it is not a purchase. It goes on the list with its brand and size. */
   $('capEmpty').onclick=function(){var open=$('capCode').onclick;if(open)open.call($('capCode'));codeEmpty=true;$('codeH').textContent='Scan the empty pack';
