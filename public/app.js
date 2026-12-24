@@ -593,8 +593,9 @@
     if(it.health&&scoresOn())sub.append(el('span','pill plain','Score '+it.health.score));
     g.append(el('span','name',fullName(it)),sub);
     head.append(iconFor(it),g,el('span','q',it.qty<=0?'':amt(it)),icon('M6 9l6 6 6-6'));
-    if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.dataset.id=it.id;head.onclick=function(){if(Date.now()-tapAt<350)return;tapAt=Date.now();var keys=document.activeElement===head;open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null;
-      if(keys){var again=document.querySelector('#pantryList .ihead[data-id="'+it.id+'"]');if(again)again.focus({preventScroll:true})}};wrap.append(head);
+    if(turned===it.id){head.classList.add(isOpen?'in':'out')}head.dataset.id=it.id;head.onclick=function(){if(Date.now()-tapAt<350)return;tapAt=Date.now();var keys=document.activeElement===head,sat=head.getBoundingClientRect().top;open[it.id]=!open[it.id];turned=it.id;renderPantry();turned=null;
+      /* what was tapped stays where it was on the screen, even when another open panel above it moves */
+      var again=document.querySelector('#pantryList .ihead[data-id="'+it.id+'"]');if(again){window.scrollBy(0,again.getBoundingClientRect().top-sat);if(keys)again.focus({preventScroll:true})}};wrap.append(head);
     if(!isOpen)return wrap;
     var panel=el('div','ipanel'+(turned===it.id?' in':'')),q2=el('span','qty'),minus=el('button','','\u2212'),plus=el('button','','+');minus.type=plus.type='button';
     minus.setAttribute('aria-label','Use some '+it.name);plus.setAttribute('aria-label','Add more '+it.name);
@@ -730,7 +731,9 @@
     if(!shelfEl.offsetWidth)return;var cols=getComputedStyle(shelfEl).gridTemplateColumns.split(' ').length,col=0;
     Array.prototype.slice.call(shelfEl.children).forEach(function(tile){
       if(!tile.classList.contains('open')){col=(col+1)%cols;return}
-      if(col){var at=tile;for(var i=0;i<col;i++)at=at.previousElementSibling;shelfEl.insertBefore(tile,at)}col=0})})}
+      if(col){var at=tile;for(var i=0;i<col;i++)at=at.previousElementSibling;shelfEl.insertBefore(tile,at)}})})}
+  /* a turned phone has another number of columns, so the open tiles are placed again */
+  var wideWas=window.innerWidth;window.addEventListener('resize',function(){if(window.innerWidth===wideWas)return;wideWas=window.innerWidth;if(!$('app').hidden&&tab==='pantry')renderPantry()});
 
   var moreIdeas=false,showOut=false,sharing=false,tapAt=0;
   function renderList(){

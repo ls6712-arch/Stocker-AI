@@ -3064,9 +3064,10 @@ function liveWarn(it, p) {
   if (!label) return sure.length || (named[0] && named[0].kind === 'diet') ? named.map(clashWarn).join('; ') : kept;
   // the same allergen by name and by label is said once
   const people = [p].concat(p.members), told = sure.map((c) => c.what), more = [...new Set(people.flatMap((w) => w.allergies))].some((a) => !told.includes(a.toLowerCase()) && labelClash(kept, { ...p, allergies: [a], rules: [], members: [] }));
-  // ...and what the label states outright is not softened to "usually" by the guess from the name
-  const stated = String(kept).toLowerCase().split(/;/).filter((s) => !/may contain/.test(s)).join(' ');
-  const say = (c) => (c.kind === 'allergy' && /\bcontains\b/.test(stated) && stated.includes(c.what) ? clashWarn(c).replace(/^usually contains/, 'contains') : clashWarn(c));
+  // ...and what the label states outright is not softened to "usually" by the guess from the name. Only a whole "contains X"
+  // counts: a name guess ("usually contains milk"), "may contain", "buckwheat" for wheat or "shellfish" for fish do not.
+  const stated = new Set(String(kept).toLowerCase().split(/[;,]/).map((x) => x.trim()).filter((x) => x.startsWith('contains ')).map((x) => x.slice(9).replace(/ \(listed as.*$/, '')));
+  const say = (c) => (c.kind === 'allergy' && stated.has(c.what) ? clashWarn(c).replace(/^usually contains/, 'contains') : clashWarn(c));
   return sure.map(say).concat(!sure.length || more ? [kept] : []).join('; ');
 }
 // Whatever the model wrote, an answer never offers a food that clashes with an allergy at home. A sentence that offers one

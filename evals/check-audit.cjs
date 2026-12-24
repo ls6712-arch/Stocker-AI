@@ -62,6 +62,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await third.click(); await wait(700);
     const now = await p.locator('#pantryList .ihead[data-id="' + id + '"]').evaluate((e) => e.getBoundingClientRect().y + window.scrollY);
     check('a tapped tile opens in the row it was in', Math.abs(now - was) < 30, [was, now]);
+    const shelfGaps = () => p.evaluate(() => [...document.querySelectorAll('#pantryList .shelf')].some((s) => { const rows = {}; [...s.children].forEach((c) => { const r = c.getBoundingClientRect(); (rows[Math.round(r.top)] = rows[Math.round(r.top)] || []).push(r); });
+      const list = Object.values(rows); return list.slice(0, -1).some((row, i) => row.reduce((w, r) => w + r.width, 0) < s.getBoundingClientRect().width - 40 && !(list[i + 1] && list[i + 1][0].width > 200)); }));
+    await wait(500); await p.locator('#pantryList .ihead').nth(5).click(); await wait(700);
+    check('two open tiles leave no gap', !(await shelfGaps()));
+    await p.setViewportSize({ width: 844, height: 390 }); await wait(700);
+    check('nor after the phone is turned', !(await shelfGaps()));
+    await p.setViewportSize({ width: 390, height: 844 }); await wait(400);
     await p.click('.tab[data-tab=today]'); await wait(500);
     await type('8901063012349');
     

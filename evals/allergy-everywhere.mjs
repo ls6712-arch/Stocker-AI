@@ -60,6 +60,15 @@ check('label: not in a dinner', !JSON.stringify(A.quickMeals([BAR, row('Carrots'
 { const r = A.noClashOffer('You could make Oat Crunch Noodles tonight. Carrots would be good too.', [BAR], PN, 'what can I cook?'); check('label: the model cannot offer it', !/make Oat Crunch/i.test(r) && /Leo is marked no peanuts/.test(r) && /Carrots/.test(r), r); }
 check('label: a warning about sugar is not an allergy', A.useFirst([row('Juice', TOMORROW, 'Drinks', { warn: 'has sugar' })], leo(['Peanuts'], { rules: ['Low sugar'] }), DAY).length === 1);
 check('label: a warning for someone no longer allergic is dropped', A.useFirst([BAR], leo(['Milk']), DAY).length === 1);
+{
+  const home = A.cleanProfile({ persona: 'mom', allergies: ['Peanuts', 'Milk', 'Wheat', 'Fish'], members: [] });
+  const warn = (name, w) => A.liveWarn(row(name, TOMORROW, 'Snacks', { warn: w }), home);
+  check('label: a stated allergen is not softened to "usually"', /^contains peanuts/.test(warn('Peanut Cookies', 'contains peanuts')), warn('Peanut Cookies', 'contains peanuts'));
+  check('label: a saved name guess stays a guess', /usually contains milk/.test(warn('Butter', 'usually contains milk')), warn('Butter', 'usually contains milk'));
+  check('label: buckwheat is not read as wheat', !/(^|; )contains wheat/.test(warn('Wheat Crackers', 'contains buckwheat')), warn('Wheat Crackers', 'contains buckwheat'));
+  check('label: shellfish is not read as fish', !/(^|; )contains fish/.test(warn('Fish Sauce', 'contains shellfish')), warn('Fish Sauce', 'contains shellfish'));
+  check('label: "may contain peanuts" after a comma does not firm up the name guess', !/(^|; )contains peanuts/.test(warn('Peanut Cookies', 'contains milk, may contain peanuts')), warn('Peanut Cookies', 'contains milk, may contain peanuts'));
+}
 check('label: "contains peanuts" is not softened to "may" by the name', /^contains peanuts/.test(A.liveWarn(row('Granola Bars', TOMORROW, 'Snacks', { warn: 'contains peanuts, for Leo' }), PN)));
 check('label: no ingredient list is not a clash', A.useFirst([row('Rice', TOMORROW, 'Pantry', { warn: 'no ingredient list on file' })], PN, DAY).length === 1);
 
