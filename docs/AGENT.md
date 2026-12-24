@@ -993,3 +993,7 @@ Checks: `evals/ask-label.mjs` (26, in `npm test`), `receipt-score-audit.cjs` (21
 - It jumps, wiggles, dances and spins; stroking it brings hearts; left alone it sometimes hops or wiggles. With Reduce Motion on, the tricks, hearts and confetti are off.
 - Typing only "jump", "wiggle", "dance" or "spin" in the chat does the trick on the phone: nothing is sent to the server or the model.
 - Fur is drawn as thin shells (18 on the body) and gets coarser at small sizes. At rest it draws 30 pictures a second; a device that cannot keep up gets half the fur and draws only now and then. A browser with no graphics chip (GitHub's test machine) shows `vendor/tote-still.png`, so the browser walks do not exercise the moving Tote. **Not measured:** speed, battery and touch on a real phone.
+
+## Checking ingredients is up front (23 Dec 2026, branch `tote-scan-front`)
+
+Sushmitha: the ingredient barcode scan was almost invisible. Scan is now the middle button of the bottom bar (moved out of the "Tell Tote" pill), "Check ingredients" is a button on Today, At home and Check food, and it is the first, full-width tile in the scan sheet. Today also has "Add a receipt" and "Snap the fridge". List rows and dates say "Estimate" or "My estimate" when they are; a score says it comes from the pack's label data. Tote's picture is framed so the bag is no longer cut off. **Not measured:** a real phone.

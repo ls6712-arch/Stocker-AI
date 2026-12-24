@@ -217,7 +217,7 @@ function init() {
     R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     scene = new T.Scene(); cam = new T.PerspectiveCamera(28, 1, .1, 60);
-    const d = 1.55 / Math.tan(14 * Math.PI / 180); cam.position.set(0, 1.42 + d * .09, d); cam.lookAt(0, 1.42, 0);
+    const d = 1.7 / Math.tan(14 * Math.PI / 180); cam.position.set(0, 1.42 + d * .09, d); cam.lookAt(0, 1.42, 0);
     scene.add(new T.HemisphereLight(0xffffff, 0x9a8f7a, 1.7));
     const sun = new T.DirectionalLight(0xfff2df, 1.9); sun.position.set(-3, 4, 4); scene.add(sun);
     rig = build();
