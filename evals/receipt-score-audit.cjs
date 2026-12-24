@@ -52,7 +52,8 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8824';
   if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT.replace('.png', '-open.png') });
   check('each food links to its source', (await box.locator('a[href^="https://world.openfoodfacts.org/product/"]').count()) >= 4);
   await box.locator('summary', { hasText: 'Learn how scoring works' }).click(); await wait(800);
-  await box.innerText(); // the first read after opening can come back before the text is laid out
+  // wait for the words themselves: a fixed pause was sometimes too short
+  await p.waitForFunction(() => /It is not an official rule/.test(document.getElementById('rcScore').innerText), null, { timeout: 5000 }).catch(() => {});
   check('Learn says the mix is our own choice', /my own, with a source for each\. It is not an official rule/.test(await box.innerText()));
   if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT.replace('.png', '-learn.png') });
   if (hide) await hide.evaluate((e) => e.remove());
