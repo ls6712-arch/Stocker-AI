@@ -1,0 +1,45 @@
+// The first visit where email sign-up is on: questions, one thing to try, then the account. Run with
+//   E2E_SIGNUP=1 E2E_PASSWORD=1 node --no-warnings evals/e2e/server.mjs 8825 &   then   node evals/intro-audit.cjs
+const { chromium } = require('playwright');
+const BASE = 'http://127.0.0.1:8825', SHOTS = process.env.SHOTS || '';
+let bad = 0;
+const check = (name, ok, detail) => { if (!ok) bad++; console.log((ok ? 'pass  ' : 'FAIL  ') + name + (ok ? '' : ' ' + JSON.stringify(detail || ''))); };
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
+  await context.route('https://accounts.google.com/**', (r) => r.abort());
+  const p = await context.newPage(), errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  let n = 0;
+  const shot = async () => { await p.waitForTimeout(400); if (SHOTS) await p.screenshot({ path: SHOTS + '/intro-' + (++n) + '.png' }); };
+  const text = () => p.locator('#intro').innerText();
+  const tap = (name) => p.getByRole('button', { name, exact: false }).first().click();
+  await p.goto(BASE + '/'); await p.waitForSelector('#intro:not([hidden])', { timeout: 8000 });
+  check('A first visit starts with what Tote does, not a sign-in form', /Know what/.test(await text()) && !(await p.locator('#gate').isVisible())); await shot();
+  await tap('Get started'); await shot(); await tap('Avoid allergens');
+  await tap('More children'); await shot(); await tap('Continue');
+  await tap('Peanuts'); await tap('Vegetarian'); await shot(); await tap('Continue');
+  await tap('Chocolate peanut bar');
+  check('The try-it pack is checked against her own allergy and says it is an example', /You said to avoid it/.test(await text()) && /Example pack/i.test(await text()), await text()); await shot();
+  await tap('Continue');
+  check('The summary repeats what she answered', /3 people/.test(await text()) && /Peanuts/.test(await text()), await text()); await shot();
+  const fit = await p.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, small: [...document.querySelectorAll('#intro button')].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent) }));
+  check('Nothing runs off the side and every button is at least 44 px tall', !fit.over && !fit.small.length, fit);
+  await tap('Save my setup'); await p.waitForSelector('#passForm:not([hidden])');
+  check('Then, and only then, it asks for an account', /create your account/i.test(await p.textContent('#gateMsg')) && (await p.textContent('#passGo')) === 'Create account'); await shot();
+  await p.fill('#passTo', 'new@example.com'); await p.fill('#passWord', 'longenough1'); await p.click('#passGo');
+  await p.waitForSelector('#app:not([hidden])'); await p.waitForTimeout(900);
+  check('No setup is asked twice', (await p.locator('dialog[open]').count()) === 0);
+  const me = await p.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).profile);
+  check('The answers are saved to the new home', me && me.kids === 1 && me.allergies.includes('Peanuts') && me.diet.includes('Vegetarian'), me);
+  check('The first thing on Today is to scan a pack', await p.getByRole('button', { name: 'Scan your first pack' }).isVisible()); await shot();
+  await p.getByRole('button', { name: 'Scan your first pack' }).click(); await p.waitForTimeout(600);
+  check('...and that button opens scanning', (await p.locator('dialog[open]').count()) === 1);
+  await p.evaluate(() => fetch('/api/logout', { method: 'POST' })); await p.reload(); await p.waitForSelector('#passForm:not([hidden])');
+  check('A phone that has signed in before goes straight to sign-in', !(await p.locator('#intro').isVisible()));
+  const q = await (await browser.newContext({ viewport: { width: 390, height: 780 } })).newPage();
+  await q.goto(BASE + '/'); await q.waitForSelector('#intro:not([hidden])'); await q.getByRole('button', { name: 'I already have an account' }).click();
+  check('"I already have an account" skips the questions', (await q.locator('#passForm').isVisible()) && (await q.textContent('#passGo')) === 'Sign in');
+  check('No script errors', !errors.length, errors);
+  await browser.close(); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.log('FAIL  ' + e.message); process.exit(1); });
