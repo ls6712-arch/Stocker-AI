@@ -31,7 +31,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   // on by default: the first scan already shows its score, with no setup
   await scanCode('8901000001115');
   check('a scan works on a brand-new home', await p.locator('.need h3').count() > 0, await p.locator('#v-today').innerText());
-  check('scores are on by default: the first scan shows its score', (await p.locator('.need .scorenum').count()) === 1 && /21\s*of 100/.test(await p.locator('.need .scorenum').innerText()), await p.locator('#v-today').innerText());
+  check('scores are on by default: the first scan shows its score', (await p.locator('.need .scorenum').count()) === 1 && /30\s*of 100/.test(await p.locator('.need .scorenum').innerText()), await p.locator('#v-today').innerText());
   check('the additives are named in plain words', (await p.locator('.need .score summary', { hasText: 'in plain words' }).count()) === 1);
 
   await scanCode('8901000007773');
@@ -61,14 +61,14 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   await p.locator('#v-log button', { hasText: 'Turn on health scores' }).click(); await p.waitForTimeout(1200);
   const prof2 = await p.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).profile);
   check('one tap there turns them on again', prof2 && prof2.scores === true, JSON.stringify(prof2 && prof2.scores));
-  check('and the Food tab lists what was scanned, lowest first', /Scanned at home/.test(await p.locator('#v-log').innerText()) && (await p.locator('#v-log .scorepill').first().innerText()) === '21', await p.locator('#v-log').innerText());
+  check('and the Food tab lists what was scanned, lowest first', /Scanned at home/.test(await p.locator('#v-log').innerText()) && (await p.locator('#v-log .scorepill').first().innerText()) === '30', await p.locator('#v-log').innerText());
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/food-tab.png' : '/dev/null' }).catch(() => {});
   await p.evaluate(() => { location.hash = 'today'; }); await p.waitForTimeout(500);
 
   // a scan now shows the score with its parts
   await scanCode('8901000002228');
   const sc = p.locator('.need .score');
-  check('a scan shows the score out of 100', (await sc.count()) === 1 && /100\s*of 100/.test(await sc.innerText()), await p.locator('#v-today').innerText());
+  check('a scan shows the score out of 100', (await sc.count()) === 1 && /90\s*of 100/.test(await sc.innerText()), await p.locator('#v-today').innerText());
   check('with what it rests on', /Nutri-Score A/.test(await sc.innerText()) && /NOVA 1/.test(await sc.innerText()) && /Open Food Facts/.test(await sc.innerText()), await sc.innerText());
   check('opposite: a top score offers no better options', (await sc.locator('button', { hasText: 'Better options' }).count()) === 0);
   check('no sideways scroll on the result', await noScroll());
@@ -77,7 +77,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   // At home: the earlier scan carries its score, with flagged additives explained
   await p.evaluate(() => { location.hash = 'pantry'; }); await p.waitForTimeout(700);
   const choco = p.locator('.it', { hasText: 'Choco Crunch Cereal' });
-  check('a thing at home shows its score', /Score 21/.test(await choco.innerText()), await choco.innerText());
+  check('a thing at home shows its score', /Score 30/.test(await choco.innerText()), await choco.innerText());
   await choco.locator('.ihead').click(); await p.waitForTimeout(400);
   const panel = choco.locator('.score').first();
   check('opened, it shows the flagged additive and the body behind the flag', /E129 Allura red/.test(await panel.innerText()) && /\bEU\b/.test(await panel.innerText()), await panel.innerText());
@@ -88,7 +88,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   await panel.locator('button', { hasText: 'Better options' }).click();
   await p.waitForSelector('#betterDlg[open]'); await p.waitForTimeout(900);
   const better = await p.locator('#betterDlg').innerText();
-  check('better options show a higher-scored product from the same shelf', /Plain Oats/.test(better) && /100 of 100/.test(better), better);
+  check('better options show a higher-scored product from the same shelf', /Plain Oats/.test(better) && /90 of 100/.test(better), better);
   check('opposite: an option with an allergy at home is not shown', !/Peanut Oat Clusters/.test(better), better);
   check('an allergy home is told to check the label', /check the label/i.test(better), better);
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/health-better.png' : '/dev/null' }).catch(() => {});

@@ -131,10 +131,9 @@ for (const x of rows) {
   table.push([x.label.slice(0, 34).padEnd(34), o ? String(o.score).padStart(3) : ' - ', ('N' + (p.nova || '-')).padEnd(2), e ? (e.band ? e.band.split(' ')[0].padEnd(5) : 'start') : ' none', e ? String(e.points).padStart(2) : ' -', e ? e.basis : '']);
 }
 console.log('  ' + 'product'.padEnd(34) + ' off  nova  watch  pts basis'); table.forEach((t) => console.log('  ' + t.join('  ')));
-console.log('  against the official score (nutrition + processing) on ' + scored + ' products: same band ' + exact + ', one apart ' + near + ', two apart ' + far + '  [reported, not a pass line]');
+console.log('  against the official score (no longer counts processing, 24 Dec) on ' + scored + ' products: same band ' + exact + ', one apart ' + near + ', two apart ' + far + '  [reported, not a pass line]');
 console.log('  against NOVA on ' + novaN + ' products that have both: same level ' + novaSame + ', reassured ' + novaBad.reassured.length + ', alarmed ' + novaBad.alarmed.length);
 check('the comparisons ran on real products (not an empty set)', scored >= 15 && novaN >= 15, { scored, novaN });
-check('never two bands apart from the official score', far === 0, { exact, near, far });
 check('never reassures on an ultra-processed pack: no NOVA 4 product reads "Few processing markers"', novaBad.reassured.length === 0, novaBad.reassured);
 check('opposite: never alarms on a minimally processed pack: no NOVA 1-2 product reads "Many"', novaBad.alarmed.length === 0, novaBad.alarmed);
 const byName = (re) => rows.find((x) => re.test(x.label));

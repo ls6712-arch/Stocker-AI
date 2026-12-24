@@ -474,6 +474,7 @@
     var more=h.foreign?'The ingredient list on file is not in English, so only the additive numbers were read.':h.partial?'Only the start of the list is on file, so there may be more.':h.basis==='numbers'?'The ingredient list itself is not on file, so this cannot say a pack has few markers.':'';
     if(more)box.append(el('p','sub',more));
     box.append(el('p','sub','From Open Food Facts; the pack can differ.'));return box}
+  var KEYS=['nutrition','additives','organic'],FULL={nutrition:60,additives:30,organic:10},LEVEL_OFF={high:30,moderate:15,limited:6};
   function scoreBlock(h,big){if(h&&h.level==='ingredients')return watchBlock(h);var box=el('div','score');
     if(!(h&&typeof h.score==='number')){box.append(el('p','sub',(h&&h.line)||'No health score for this.'));return box}
     var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
@@ -482,14 +483,15 @@
     /* every row says what it gave, so the number can be added up from the card itself */
     var pt=h.parts||{},has=function(k){return !h.basis||h.basis.indexOf(k)>=0},pts=function(k,max){return has(k)?' \u00b7 '+(Number(pt[k])||0)+'\u00a0of\u00a0'+max:' \u00b7 not\u00a0counted'};
     row('Nutrition','Nutri-Score '+String(h.grade||'').toUpperCase()+pts('nutrition',60));
-    row('Processing',(h.nova?NOVA_SAY[h.nova]+' (NOVA '+h.nova+')':'No NOVA group on file')+pts('processing',30));
-    if(!has('additives'))row('Additives','No ingredient list on file'+pts('additives',10));
-    else if(!h.flagged||!h.flagged.length)row('Additives','No flagged additives listed'+pts('additives',10));
-    else{h.flagged.forEach(function(f,i){row(i?'':'Additives',f.code.toUpperCase()+' '+f.name+' (4 off)',f.why)});row('','Additives in all'+pts('additives',10))}
+    if(!has('additives'))row('Additives','No ingredient list on file'+pts('additives',30));
+    else if(!h.flagged||!h.flagged.length)row('Additives','None from my warning list'+pts('additives',30));
+    else{h.flagged.forEach(function(f,i){row(i?'':'Additives',f.code.toUpperCase()+' '+f.name+' ('+f.level+', '+LEVEL_OFF[f.level]+' off)',f.why)});row('','Additives in all'+pts('additives',30))}
+    row('Organic',(has('organic')?(Number(pt.organic)?'Organic label on file':'No organic label on file'):'Not known')+pts('organic',10));
+    if(h.nova)row('Processing',NOVA_SAY[h.nova]+' (NOVA '+h.nova+') \u00b7 shown, not counted');
     box.append(ul);
-    var keys=['nutrition','processing','additives'].filter(has),got=keys.reduce(function(t,k){return t+(Number(pt[k])||0)},0),max=keys.reduce(function(t,k){return t+{nutrition:60,processing:30,additives:10}[k]},0);
-    var sum=keys.map(function(k){return Number(pt[k])||0}).join(' + ')+' = '+got+(max<100?' of the '+max+' points that could be counted, scaled to '+h.score+' of 100.':' of 100.');
-    var foot=el('p','sub','Points: '+sum+' Nutri-Score A 60, B 45, C 30, D 15, E 0; NOVA 1 30, 2 20, 3 15, 4 0; 4 off for each flagged additive. From Open Food Facts; the pack can differ.');box.append(foot);
+    var keys=KEYS.filter(has),got=keys.reduce(function(t,k){return t+(Number(pt[k])||0)},0),max=keys.reduce(function(t,k){return t+FULL[k]},0);
+    var sum=keys.map(function(k){return Number(pt[k])||0}).join(' + ')+' = '+got+(max<100?' of the '+max+' points that could be counted, scaled to '+Math.round(got/max*100)+' of 100.':' of 100.')+(h.capped?' Held at 49 because of a high-level additive.':'');
+    var foot=el('p','sub','Points: '+sum+' Nutri-Score A 60, B 45, C 30, D 15, E 0; organic label 10. Additives: high 30 off, moderate 15 off, limited 6 off; with a high one the most is 49. From Open Food Facts; the pack can differ.');box.append(foot);
     if(h.code&&h.score<75){var b=btn('mini','Better options',function(){return openBetter(h.code,h.from||'')});box.append(b)}
     return box}
   async function openBetter(code,name){var d=$('betterDlg'),ls=$('betterList');ls.textContent='';$('betterH').textContent=name?'Better options for '+name:'Better options';$('betterSub').textContent='Looking on the same shelf…';if(!d.open)d.showModal();
@@ -1357,7 +1359,15 @@
   var cam=null;
   function stopQr(){if(!cam)return;var c=cam;cam=null;clearTimeout(c.timer);try{c.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}$('reader').textContent='';$('codeLight').hidden=true}
   var codeEmpty=false;
-  function lookup(code){var em=codeEmpty;$('codeDlg').close();scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code)+(em?'&empty=1':''))},em?'Reading the empty pack':'Looking up that product')}
+  /* a barcode scanned for one receipt line: it corrects that line's score and is remembered; nothing is added to the home */
+  var codeLine='';
+  function scanFor(line){var open=$('capCode').onclick;if(open)open.call($('capCode'));codeLine=line;codeEmpty=false;$('codeH').textContent='Scan '+line}
+  async function tie(line,code){var info=doneInfo;$('codeDlg').close();
+    try{var r=await api('/api/receipt/link',{method:'POST',body:JSON.stringify({line:line,code:code})});
+      if(info&&info.ing&&r.item){info.ing.items=info.ing.items.map(function(x){return x.line===line?r.item:x});redrawIng()}
+      toast('Saved. I will know '+line+' next time.')}
+    catch(e){if(e.code!=='locked')toast(e.code==='unknown_product'?'That barcode is not in the product database yet.':why(e,'Could not look that up.'))}}
+  function lookup(code){if(codeLine){var line=codeLine;codeLine='';return tie(line,code)}var em=codeEmpty;$('codeDlg').close();scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code)+(em?'&empty=1':''))},em?'Reading the empty pack':'Looking up that product')}
   $('capCode').addEventListener('click',function(){codeEmpty=false;$('codeH').textContent='Scan a barcode'});
   /* the pack is empty: scanning it is not a purchase. It goes on the list with its brand and size. */
   $('capEmpty').onclick=function(){var open=$('capCode').onclick;if(open)open.call($('capCode'));codeEmpty=true;$('codeH').textContent='Scan the empty pack';
@@ -1392,7 +1402,7 @@
         me.busy=false}
       me.timer=setTimeout(tick,90)}
     tick()};
-  $('codeDlg').addEventListener('close',stopQr);
+  $('codeDlg').addEventListener('close',function(){stopQr();setTimeout(function(){codeLine=''},0)});
   $('codeForm').addEventListener('submit',function(ev){ev.preventDefault();var raw=$('codeInput').value.replace(/\D/g,'');if(!raw)return;
     /* a typed number that does not add up is a slip, not an unknown product: say so and keep the sheet open */
     if(window.StockerCode&&StockerCode.typedWrong(raw)){$('codeNote').textContent='Those digits do not add up. Check the number under the barcode and try again.';$('codeInput').focus();return}
@@ -1669,29 +1679,32 @@
     for(k=0;sum()>total&&k<300;k++){var d=by[by.length-1-k%by.length];if(out[d]>0)out[d]--}
     return out}
   function whyScore(r){
-    var keys=['nutrition','processing','additives'],full={nutrition:60,processing:30,additives:10},got=[0,0,0],max=[0,0,0],n=r.scored.length,gaps=0,grades={},ultra=[],known=0,flags=[];
+    var keys=['nutrition','additives','organic'],full={nutrition:60,additives:30,organic:10},got=[0,0,0],max=[0,0,0],n=r.scored.length,gaps=0,grades={},ultra=[],known=0,flags=[],organic=0,capped=[];
     r.scored.forEach(function(x){var d=x.health.detail,basis=d.basis||keys,m=keys.reduce(function(t,k){return t+(basis.indexOf(k)<0?0:full[k])},0);
       if(m<100)gaps++;keys.forEach(function(k,i){if(basis.indexOf(k)<0)return;got[i]+=(Number(d.parts[k])||0)*100/m/n;max[i]+=full[k]*100/m/n});
-      var G=String(d.grade||'').toUpperCase();grades[G]=(grades[G]||0)+1;if(d.nova)known++;if(d.nova===4)ultra.push(x);(d.flagged||[]).forEach(function(f){flags.push({name:f.name,code:f.code,why:f.why,food:x.line})})});
+      var G=String(d.grade||'').toUpperCase();grades[G]=(grades[G]||0)+1;if(d.nova)known++;if(d.nova===4)ultra.push(x);(d.flagged||[]).forEach(function(f){flags.push({name:f.name,code:f.code,why:f.why,food:x.line})});if(d.parts.organic)organic++;if(d.capped)capped.push(x)});
     max=shareOut(max,100);got=shareOut(got,r.score,max);
     var low=r.scored[0],rest=(r.sum-low.health.score)/(n-1),high=r.scored[n-1];
-    return {parts:keys.map(function(k,i){return {k:k,got:got[i],max:max[i]}}),gaps:gaps,grades:grades,ultra:ultra,known:known,flags:flags,low:low,high:high,without:n>1&&low.health.score<high.health.score?Math.round(rest):null}}
+    return {parts:keys.map(function(k,i){return {k:k,got:got[i],max:max[i]}}),gaps:gaps,grades:grades,ultra:ultra,known:known,flags:flags,organic:organic,capped:capped,low:low,high:high,without:n>1&&low.health.score<high.health.score?Math.round(rest):null}}
   function whyBlock(r){
     var w=whyScore(r),box=el('div','why'),n=r.scored.length,foods=function(k){return k+(k===1?' food':' foods')};box.append(el('h4','','Why '+r.score+'?'));
     var say={nutrition:'Nutri-Score grades: '+Object.keys(w.grades).sort().map(function(g){return w.grades[g]+' \u00d7 '+g}).join(', ')+'. A is best, E is lowest.',
-      processing:w.known?(w.ultra.length?w.ultra.length+' of '+foods(w.known)+(w.ultra.length===1?' is':' are')+' ultra-processed: '+w.ultra.slice(0,3).map(function(x){return x.line}).join(', ')+(w.ultra.length>3?' and '+(w.ultra.length-3)+' more':'')+'.':'None of the '+foods(w.known)+' with a group on file is ultra-processed.'):'No processing group on file for these foods.',
-      additives:w.flags.length?w.flags.slice(0,3).map(function(f){return f.name+' in '+f.food}).join(', ')+(w.flags.length>3?' and '+(w.flags.length-3)+' more':'')+(w.flags.length===1?', which has':', which have')+' an official warning or ban.':'None listed with an official warning or ban.'};
+      additives:w.flags.length?w.flags.slice(0,3).map(function(f){return f.name+' in '+f.food}).join(', ')+(w.flags.length>3?' and '+(w.flags.length-3)+' more':'')+(w.flags.length===1?', which has':', which have')+' an official warning or ban.':'None from my warning list.',
+      organic:w.organic?w.organic+' of '+foods(n)+(w.organic===1?' has':' have')+' an organic label on file.':'No organic label on file for these foods.'};
     w.parts.forEach(function(p){if(!p.max)return;var row=el('div','whyrow'),hd=el('div','whyhd'),bar=el('div','whybar'),fill=el('i');hd.append(el('span','name',cap(p.k)),el('b','',p.got+' of '+p.max));
       fill.style.width=Math.round(p.got/p.max*100)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);row.append(hd,bar,el('p','sub',say[p.k]));box.append(row)});
     box.append(el('p','whysum',w.parts.filter(function(p){return p.max}).map(function(p){return p.got}).join(' + ')+' = '+r.score+' of 100'));
     if(w.without!==null)box.append(el('p','sub',cap(w.low.line)+' pulls it down most. Without it, this receipt would be '+(r.guess.length?'about ':'')+w.without+'. '+cap(w.high.line)+' lifts it most.'));
+    if(w.capped.length)box.append(el('p','sub',w.capped.map(function(x){return cap(x.line)}).join(', ')+(w.capped.length===1?' is':' are')+' held at 49 because of a high-level additive.'));
+    if(w.ultra.length)box.append(el('p','sub','Shown, not counted: '+w.ultra.length+' of '+foods(w.known)+(w.ultra.length===1?' is':' are')+' ultra-processed.'));
     if(w.gaps)box.append(el('p','sub',foods(w.gaps)+' had a part missing on file, so the other parts count for more there.'));
     return box}
   function learnBlock(){var d=el('details'),ul=el('ul','list');d.append(el('summary','','Learn how scoring works'));
     [['Nutrition, up to 60 points','The Nutri-Score letter, a public grade used in several European countries. Sugar, salt, saturated fat and calories lower it. Fiber, protein, fruit and vegetables raise it. A gives 60, B 45, C 30, D 15, E 0.'],
-      ['Processing, up to 30 points','The NOVA group, from researchers at the University of S\u00e3o Paulo. Group 1 is food close to how it grew: 30. Group 2 is cooking ingredients like oil: 20. Group 3 is simple processed food like cheese: 15. Group 4 is ultra-processed, like soda: 0.'],
-      ['Additives, up to 10 points','Starts at 10. Each additive with an official warning or ban takes off 4. The food\u2019s own card names who gave the warning.'],
-      ['Who chose this mix','I did. The letter and the group are published by others. Counting them 60, 30 and 10 is Tote\u2019s own choice, not an official rule.'],
+      ['Additives, up to 30 points','Starts at 30. High takes off 30 and holds the food at 49 or lower: banned somewhere, or IARC group 2A. Moderate takes off 15: IARC group 2B, or an EU warning label. The list is short, so an additive that is not on it has not been judged.'],
+      ['Organic, 10 points','Given when the product data carries an organic label.'],
+      ['Processing is not counted','The NOVA group is shown on each food, so you can see it, but it does not change the number.'],
+      ['Who chose this mix','The 60, 30 and 10 split is the one the Yuka app publishes. The additive list and levels are my own, with a source for each. It is not an official rule.'],
       ['What it cannot tell you','How much you eat, or what suits you. It compares products. It does not check allergies: that is in Ingredients below.']
     ].forEach(function(x){var li=el('li','ingrow');li.append(el('div','name',x[0]),el('div','sub',x[1]));ul.append(li)});d.append(ul);return d}
   /* One item's own card: what it is made of, how it was processed, every additive, the figures, and where each comes from. */
@@ -1724,6 +1737,7 @@
       sm.append(left,el('b',scored?'':'soft',tag));d.append(sm);
       if(scored){d.append(el('p','sub',(h.kind==='pack'?'The pack you scanned: '+h.name:h.of===1?'My guess, from the one matching product: '+h.name:'My guess, the middle of '+h.of+' matching products'+(h.low===h.high?', all '+h.low:' ('+h.low+' to '+h.high+')')+': '+h.name)+'.'),scoreBlock(Object.assign({},h.detail,{from:'',code:h.code||''})))}
       else d.append(el('p','sub',h.kind==='never'?'I do not score baby food, formula, alcohol or supplements.':cap(h.why||'not checked')+'. Scan its barcode for an exact read.'));
+      if(h.kind!=='pack'&&h.kind!=='never')d.append(btn('mini','Scan barcode',function(){return scanFor(x.line)}));
       if(h.read&&!scored)d.append(el('p','sub',(h.exact?'From the pack you scanned: ':'From one matching product, for example: ')+h.read.name+'.'+(h.band?' Ingredient watch: '+h.band.toLowerCase()+'.':'')));
       d.append(readBlock(x));
       var code=h.code||(h.read&&h.read.code)||'';

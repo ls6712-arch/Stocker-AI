@@ -192,6 +192,10 @@ CREATE TABLE IF NOT EXISTS saves (
   currency TEXT
 );
 
+-- Every product any home has scanned, as Open Food Facts gave it: shared, with nothing about who scanned it. The score is worked
+-- out on reading, so a change of method applies to all of it.
+CREATE TABLE IF NOT EXISTS products (code TEXT PRIMARY KEY, data TEXT NOT NULL, at TEXT NOT NULL);
+
 -- Health scores of scanned food, by the name it went in under: the score out of 100 and its parts (in data), from the label data
 -- in Open Food Facts. Kept for every scan; shown only in a home that turned scores on.
 CREATE TABLE IF NOT EXISTS scores (
