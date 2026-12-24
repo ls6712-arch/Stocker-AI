@@ -1,15 +1,15 @@
 /* The first visit, before any account: a few questions, one thing to try, then "save your setup".
    Short answers, one question a screen, and value before the sign-up. The answers stay on the phone until there is an account.
-   The three packs are made-up examples; their scores come from the same sum as a real scan (nutrition 60, processing 30,
-   additives 10). Shown only where email sign-up is on. */
+   The three packs are made-up examples; their scores come from the same sum as a real scan (nutrition 60, additives 30,
+   organic 10). Shown only where email sign-up is on. */
 (function(){'use strict';
   var KEY='tote.intro';
   var GOALS=[['allergy','🛡️','Avoid allergens','Catch what clashes before it is eaten'],['health','🥗','Eat healthier','See a score for what you buy'],['stock','🛒','Stop running out','Know what to buy next'],['waste','♻️','Waste less','Use things before they go off']];
   var ALL=['Peanuts','Tree nuts','Milk','Eggs','Wheat','Soy','Fish','Shellfish','Sesame'];
   var DIET=['Vegetarian','Vegan','Gluten-free','Dairy-free','Halal','Kosher'];
-  var PACKS=[{n:'Chocolate peanut bar',e:'🍫',has:['Peanuts','Milk'],score:10,band:'Poor',parts:[0,0,10],note:'Ultra-processed'},
-    {n:'Strawberry yoghurt cup',e:'🍓',has:['Milk'],score:55,band:'Good',parts:[45,0,10],note:'Ultra-processed'},
-    {n:'Plain rolled oats',e:'🌾',has:[],score:100,band:'Excellent',parts:[60,30,10],note:'Minimally processed'}];
+  var PACKS=[{n:'Chocolate peanut bar',e:'🍫',has:['Peanuts','Milk'],score:15,band:'Poor',parts:[0,15,0],note:'One additive of moderate concern'},
+    {n:'Strawberry yoghurt cup',e:'🍓',has:['Milk'],score:75,band:'Excellent',parts:[45,30,0],note:'No additive of concern'},
+    {n:'Plain rolled oats',e:'🌾',has:[],score:100,band:'Excellent',parts:[60,30,10],note:'Organic, no additives'}];
   var box,a,at,pick,finish;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function button(c,t,fn){var b=el('button',c,t);b.type='button';b.onclick=fn;return b}
@@ -31,7 +31,7 @@
     else if(a.allergies.length)c.append(el('p','sub','None of your allergies are listed on this one. Always check the pack.'));
     else if(p.has.length)c.append(el('p','sub','Contains '+p.has.join(', ').toLowerCase()+'.'));
     var s=el('div','intro-score');s.append(el('b','',String(p.score)),el('span','','out of 100 · '+p.band));c.append(s);
-    [['Nutrition',p.parts[0],60],['Processing',p.parts[1],30],['Additives',p.parts[2],10]].forEach(function(r){var row=el('div','intro-part'),t=el('span','t'),f=el('i');f.style.width=(r[1]/r[2]*100)+'%';t.append(f);row.append(el('span','',r[0]),t,el('small','',r[1]+'/'+r[2]));c.append(row)});
+    [['Nutrition',p.parts[0],60],['Additives',p.parts[1],30],['Organic',p.parts[2],10]].forEach(function(r){var row=el('div','intro-part'),t=el('span','t'),f=el('i');f.style.width=(r[1]/r[2]*100)+'%';t.append(f);row.append(el('span','',r[0]),t,el('small','',r[1]+'/'+r[2]));c.append(row)});
     c.append(el('p','sub',p.note+'.'));return c}
   function draw(){box.textContent='';
     if(at===0){var w=el('div','intro-hero');var logo=el('div','intro-logo'),gate=document.querySelector('#gate svg');if(gate)logo.append(gate.cloneNode(true));w.append(logo);box.append(w);

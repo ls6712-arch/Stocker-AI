@@ -79,7 +79,7 @@ const post = (path, body) => fetch('http://127.0.0.1:' + PORT + path, { method: 
   const choco = p.locator('.it', { hasText: 'Choco Crunch Cereal' });
   await choco.locator('.ihead').click(); await p.waitForTimeout(900);
   const panel = p.locator('#itemDlg .score').first();
-  check('a thing at home shows its score on its page', /21\s*of 100/.test(await panel.innerText()), await panel.innerText());
+  check('a thing at home shows its score on its page', /30\s*of 100/.test(await panel.innerText()), await panel.innerText());
   check('its page shows when it was bought and what is in it', /Bought /.test(await p.locator('#itemDlg').innerText()) && /From the pack with this barcode/.test(await p.locator('#itemDlg').innerText()), await p.locator('#itemDlg').innerText());
   check('opened, it shows the flagged additive and the body behind the flag', /E129 Allura red/.test(await panel.innerText()) && /\bEU\b/.test(await panel.innerText()), await panel.innerText());
   check('opposite: no verdict words', !/\b(unhealthy|junk|safe|bad for|toxic|calorie)\b/i.test(await panel.innerText()), await panel.innerText());

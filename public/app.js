@@ -1474,23 +1474,55 @@
       catch(e){if(!em&&e.code!=='locked'){checked={failed:COPY[e.code]||COPY.server,code:code};go('today')}throw e}},em?'Reading the empty pack':'Looking up that product')}
   function homeSig(){return JSON.stringify(profile?[profile.allergies,profile.rules,profile.avoid,profile.house,(profile.members||[]).map(function(m){return [m.name,m.allergies,m.rules,m.avoid,m.house]})]:[])}
   function showCheck(d){d.sig=homeSig();checked=d;go('today');window.scrollTo(0,0)}
+  /* the rows of the product screen. Dots: sugar, salt and fat use the UK front-of-pack traffic-light levels per 100 g (per
+     100 ml for drinks); fibre uses the EU "source of" and "high" levels. Additives carry their rating; an unrated one is said so. */
+  var LEVELS={sugar:['Sugar',5,22.5,2.5,11.25],salt:['Salt',0.3,1.5,0.3,0.75],sat:['Saturated fat',1.5,5,0.75,2.5],fat:['Fat',3,17.5,1.5,8.75]};
+  function packRows(c,d){var f=d.facts||{},p=f.per100||{},bad=[],good=[],adds=(d.pack&&d.pack.additives)||[],order={high:0,moderate:1,limited:2,unrated:3,none:4};
+    var row=function(list,dot,name,sub,value,more){var head=el('div','pk-row'),g=el('span','grow'),mark=el('i','dot '+dot);mark.setAttribute('aria-hidden','true');g.append(el('b','',name),el('small','',sub));head.append(mark,g,el('em','',value||''));
+      if(!more){list.push(head);return}var x=el('details','pk-fold'),sm=el('summary');sm.append(head);x.append(sm,more);list.push(x)};
+    if(f.list||adds.length){var sorted=adds.slice().sort(function(a,b){return order[a.rating]-order[b.rating]}),worst=sorted[0]&&sorted[0].rating,concern=sorted.filter(function(a){return a.rating==='high'||a.rating==='moderate'||a.rating==='limited'}),un=sorted.filter(function(a){return a.rating==='unrated'}).length,box=el('ul','pk-list');
+      sorted.forEach(function(a){var li=el('li'),mark=el('i','dot '+({high:'red',moderate:'orange',limited:'yellow',none:'green'}[a.rating]||'grey'));mark.setAttribute('aria-hidden','true');var g=el('span','grow');
+        g.append(el('b','',a.name?cap(a.name):a.ins),el('small','',[a.ins,a.role,a.rating==='unrated'?'not rated':a.rating==='none'?'no concern on file':a.rating+' concern'].filter(Boolean).join(' \u00b7 ')+(a.why?'. '+a.why+'.':'')));
+        if(a.src){var l=el('a','link','Source');l.href=a.src;l.target='_blank';l.rel='noopener noreferrer';g.append(l)}li.append(mark,g);box.append(li)});
+      if(!adds.length)row(good,'green','No additives listed','None by name or number on the list','');
+      else if(concern.length)row(bad,worst==='high'?'red':worst==='moderate'?'orange':'yellow','Additives',concern.length+' with a concern'+(un?', '+un+' not rated':''),String(adds.length),box);
+      else row(un?bad:good,un?'grey':'green','Additives',un?un+' of '+adds.length+' not rated yet':'No concern on file for any',String(adds.length),box)}
+    var oils=f.oils||[];if(oils.length){var marked=oils.filter(function(o){return o.mark}),ul=el('ul','pk-list');
+      oils.forEach(function(o){var li=el('li'),mark=el('i','dot '+(o.mark==='bad'?'red':o.mark==='look'?'orange':'grey'));mark.setAttribute('aria-hidden','true');li.append(mark,el('span','grow',o.name));ul.append(li)});
+      ul.append(el('li','sub','Oils named on the ingredient list. No official body rates seed oils as harmful, so they carry no mark.'));
+      row(marked.length?bad:good,marked.some(function(o){return o.mark==='bad'})?'red':marked.length?'orange':'grey','Oils',oils.map(function(o){return o.name}).join(', '),'',ul)}
+    Object.keys(LEVELS).forEach(function(k){var v=p[k];if(typeof v!=='number')return;var l=LEVELS[k],lo=f.drink?l[3]:l[1],hi=f.drink?l[4]:l[2],level=v<=lo?'Low':v>hi?'High':'Medium';
+      row(level==='Low'?good:bad,level==='Low'?'green':level==='High'?'red':'orange',l[0],level,v+' g')});
+    if(p.trans>0)row(bad,'red','Trans fat','Listed on the label data',p.trans+' g');
+    if(typeof p.fibre==='number'&&p.fibre>=3)row(good,'green','Fiber',p.fibre>=6?'High':'A source of fiber',p.fibre+' g');
+    if(f.nova===4)row(bad,'orange','Ultra-processed','NOVA group 4. Shown, not counted in the score','');
+    else if(f.nova===1)row(good,'green','Unprocessed','NOVA group 1, or minimally processed','');
+    if(f.organic)row(good,'green','Organic','Organic label on file','');
+    var part=function(title,list){if(!list.length)return;c.append(el('p','kicker',title));var w=el('div','pk-rows');list.forEach(function(x){w.append(x)});c.append(w)};
+    part('Watch out',bad);part('Good',good);
+    if(bad.length||good.length)c.append(el('p','sub','Per 100 '+(f.drink?'ml':'g')+'. Levels: UK traffic lights.'))}
   function checkCard(v){var d=checked;if(!d)return;
     if(!d.failed&&d.sig!==homeSig())d=checked={failed:'What I know about your home has changed, so that result is out of date.',code:d.code};
     var c=el('div','need checked'),done2=btn('btn','Done',function(){checked=null;renderToday()}),acts=el('div','acts');
     if(d.failed){c.append(el('h3','','Not checked'),el('p','sub','Barcode '+d.code+'. '+d.failed));acts.append(btn('btn primary','Scan again',function(){$('capCode').click()}),done2);c.append(acts);v.append(c);return}
     var L=d.label,say={warn:'Warning for your home',unknown:'Could not check this one',note:'Good to know',ok:'No match found for your home'};
-    c.append(el('h3','',[d.brand,d.name].filter(Boolean).join(' ')+(d.size?', '+d.size:'')));
-    /* a warning for this home comes before anything else, then the score and why, then the list and what to do */
+    /* one screen: the product and its number, a warning for this home, then what counts against it and for it, a row each.
+       The detail behind a row is one tap away. */
+    var h=d.health,has=h&&typeof h.score==='number',top=el('div','pk-top'),t=el('div','grow');
+    t.append(el('h3','',d.name||'This pack'),el('p','sub',[d.brand,d.size].filter(Boolean).join(' \u00b7 ')));top.append(t);
+    if(has){var n=el('div','pk-score '+(h.score>=75?'a':h.score>=50?'b':h.score>=25?'c':'d'));n.setAttribute('role','img');n.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
+      n.append(el('b','',String(h.score)),el('small','','of 100'),el('span','',h.band));top.append(n)}c.append(top);
     var al=el('div','verdict '+(L?L.status:'unknown'));al.setAttribute('role',L&&L.status==='warn'?'alert':'status');
     al.append(el('b','',L?say[L.status]||'Checked':'No allergies on file'),el('span','',L?L.text:'You have not told me about any allergies or diets, so I have not checked it for anyone. The list is below.'));
     var warned=L&&L.status==='warn';if(warned)c.append(al);
-    if(d.health)c.append(scoreBlock(d.health,true));
+    packRows(c,d);
     if(!warned)c.append(al);
-    var ing=String(d.ingredients||'');c.append(el('b','','Ingredients'),el('p','inglist',ing?ing.charAt(0).toUpperCase()+ing.slice(1):'No ingredient list on file for this product. Read the pack.'));
+    var ing=String(d.ingredients||''),il=el('details','pk-more');il.open=!!warned;il.append(el('summary','','Ingredients'),el('p','inglist',ing?ing.charAt(0).toUpperCase()+ing.slice(1):'No ingredient list on file for this product. Read the pack.'));c.append(il);
+    if(h){var hw=el('details','pk-more');hw.append(el('summary','','How the score was made'),scoreBlock(h,true));c.append(hw)}
     c.append(el('span','pill plain src','From Open Food Facts, not read from your pack'));
     c.append(el('p','sub','Nothing is saved yet.'));
     acts.append(btn('btn primary','Add to my home',function(){if(busy)return;var code=d.code;scan(function(){return api('/api/scan/barcode?code='+encodeURIComponent(code))},'Looking up that product')}),btn('btn','Scan another',function(){$('capCode').click()}),done2);c.append(acts);
-    if(d.pack){var pb=packBlock(d.pack.claims,d.pack.additives);if(pb)c.append(pb)}
+    if(d.pack){var pb=packBlock(d.pack.claims,[]);if(pb)c.append(pb)}
     v.append(c)}
   $('capCode').addEventListener('click',function(){codeEmpty=false;$('codeH').textContent='Scan a barcode'});
   /* the pack is empty: scanning it is not a purchase. It goes on the list with its brand and size. */

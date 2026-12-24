@@ -1357,6 +1357,18 @@ const WARNED = new Set(['colour', 'red3', 'tio2', 'nitrite', 'bha', 'bvo', 'brom
 const NUTRI_PTS = { a: 60, b: 45, c: 30, d: 15, e: 0 };
 const NOVA_PTS = { 1: 30, 2: 20, 3: 15, 4: 0 };
 const NOVA_SAY = { 1: 'unprocessed or minimally processed', 2: 'a cooking ingredient', 3: 'processed', 4: 'ultra-processed' };
+// The oils an ingredient list names. Naming them is all this does: only partly hydrogenated oil is marked as a concern (FDA:
+// no longer allowed in US food), palm, hydrogenated and unnamed "vegetable oil" are marked to look at; no official body rates
+// seed oils as harmful, so those are listed without a mark.
+const OILS = [['Partly hydrogenated oil', /partial(?:ly)?[ -]hydrogenated/, 'bad'], ['Hydrogenated oil or fat', /(?<!partially )(?<!partly )hydrogenated (?:\w+ )?(?:oil|fat)/, 'look'],
+  ['Palm oil', /palm ?olein|palm[ -]?kernel(?: (?:oil|fat))?|palm (?:oil|fat|stearin|shortening)|vegetable (?:oil|fat)s?\s*\([^)]*\bpalm\b[^)]*\)/, 'look'],
+  ['Sunflower oil', /sunflower (?:seed )?oil/, ''], ['Canola or rapeseed oil', /canola|rapeseed oil/, ''], ['Soybean oil', /soy(?:a|abean|bean)? oil/, ''], ['Corn oil', /(?:corn|maize) oil/, ''],
+  ['Cottonseed oil', /cotton ?seed oil/, ''], ['Safflower oil', /safflower oil/, ''], ['Rice bran oil', /rice ?bran oil/, ''], ['Groundnut oil', /(?:peanut|groundnut) oil/, ''],
+  ['Coconut oil', /coconut oil/, ''], ['Olive oil', /olive oil/, ''], ['Sesame oil', /sesame oil/, ''], ['Mustard oil', /mustard oil/, ''], ['Vegetable oil, kind not named', /vegetable (?:oil|fat)s?\b(?!\s*\()/, 'look']];
+function oilsIn(text) {
+  const t = String(text || '').replace(LEFT_OUT, ' ').toLowerCase();
+  return OILS.filter(([, rx]) => rx.test(t)).map(([name, , mark]) => ({ name, mark }));
+}
 const NOT_SCORED = /^[a-z]{2}:(?:baby-|infant-|follow-on-|toddler-|growing-up-milk|alcoholic-beverages$|dietary-supplements$|food-supplements$|vitamins$|medicines?$)/;
 const bandOf = (n) => (n >= 75 ? 'Excellent' : n >= 50 ? 'Good' : n >= 25 ? 'Fair' : 'Poor');
 const PART_MAX = { nutrition: 60, additives: 30, organic: 10 };
@@ -6166,7 +6178,9 @@ async function api(request, env, url, ctx) {
         return json({ kind, check: true, actions: [], code, name: product.name, brand: product.brand, size: product.size, ingredients: product.ingredients.slice(0, 1500),
           label: found ? { status: found.status, text: found.text } : null,
           health: hs ? { ...hs, level: 'official', code, line: scoreLine(hs) } : iw ? { ...iw, code, line: watchLine(iw) } : null,
-          pack: { claims: packCheck(product), additives: additivesOf(product) } });
+          pack: { claims: packCheck(product), additives: additivesOf(product).map((a) => { const w = WATCH[baseOf(a.code)]; return w ? { ...a, why: w.why, src: SRC[w.src] } : a; }) },
+          facts: { per100: product.per100 || null, drink: !!product.drink, nova: product.nova || 0, oils: oilsIn(product.ingredients),
+            organic: (product.labels || []).some((l) => ORGANIC.test(l)), list: !!String(product.ingredients || '').trim() } });
       }
       let out = null;
       // a barcode names the product: when code already knows that kind of thing, no model call is needed

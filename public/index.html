@@ -347,6 +347,16 @@ dialog.sheet .pad{padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px))
 .toast button{border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline;padding:4px 8px;min-height:40px}
 .gate{min-height:100%;max-width:380px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px}
 .gate .stack{display:flex;flex-direction:column;gap:12px}
+/* the product screen: the number top right, then a row for each thing that counts */
+.pk-top{display:flex;gap:12px;align-items:flex-start}.pk-top h3{margin:0}
+.pk-score{flex:none;width:92px;border-radius:20px;padding:8px 4px;text-align:center;line-height:1.15;color:#fff}.pk-score b{display:block;font-size:2.25rem;font-family:var(--display)}.pk-score small{display:block;font-size:.6875rem}.pk-score span{display:block;font-size:.8125rem;font-weight:700;margin-top:2px}
+.pk-score.a{background:#157a3c}.pk-score.b{background:#4d7c0f}.pk-score.c{background:#b45309}.pk-score.d{background:#b91c1c}
+.pk-rows{display:flex;flex-direction:column}.pk-rows>*{border-bottom:1px solid var(--line)}.pk-rows>*:last-child{border-bottom:0}
+.pk-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;width:100%}.pk-row .grow,.pk-list .grow{flex:1;min-width:0}.pk-row b,.pk-row small,.pk-list b,.pk-list small{display:block}.pk-row small,.pk-list small{color:var(--muted);font-size:.8125rem}.pk-row em{font-style:normal;font-weight:700;white-space:nowrap}
+.pk-fold summary{list-style:none;cursor:pointer;display:flex}.pk-fold summary::-webkit-details-marker{display:none}.pk-fold summary .pk-row::after{content:"+";color:var(--accent);font-size:1.3rem;margin-left:-4px}.pk-fold[open] summary .pk-row::after{content:"\2212"}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;display:inline-block}.dot.red{background:#dc2626}.dot.orange{background:#ea7a0c}.dot.yellow{background:#e3b505}.dot.green{background:#16a34a}.dot.grey{background:#9ca3af}
+.pk-list{list-style:none;margin:0 0 8px;padding:0 0 0 26px}.pk-list li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.pk-list .dot{margin-top:4px;width:10px;height:10px}
+.pk-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--accent)}
 /* before the account: one question a screen, the button always where the thumb is */
 .intro{min-height:100dvh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:20px 20px 0}.intro[hidden]{display:none}
 .intro h1{font-size:1.75rem;line-height:1.15;margin:6px 0 0}.intro h1:focus{outline:none}.intro h3{margin:8px 0 0}
