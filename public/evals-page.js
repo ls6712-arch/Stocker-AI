@@ -18,13 +18,13 @@
         c.append(h,el('div','q',(x.from?x.from+' said: ':'They said: ')+x.said),el('div','q','Tote: '+(x.reply||'(nothing)')+(x.did?'\nWhat I did: '+x.did:'\nWhat I did: changed nothing')+(x.wanted?'\nThey wanted: '+x.wanted:'')));
         var name=el('input');name.type='text';name.maxLength=40;name.placeholder='Which item? Optional';name.setAttribute('aria-label','Which item it should have been about');name.className='item';
         var bar=el('div','verdicts');Object.keys(VERDICT).forEach(function(k){var b=el('button',k===g.suggest?'':'ghost',VERDICT[k]);b.type='button';
-          b.onclick=function(){bar.querySelectorAll('button').forEach(function(z){z.disabled=true});send('POST','/api/review',{id:x.id,home:x.home||'',label:k,name:name.value.trim()}).then(load,function(){$('copied').textContent='Could not save that. Sign in to Stocker and try again.';bar.querySelectorAll('button').forEach(function(z){z.disabled=false})})};bar.append(b)});
+          b.onclick=function(){bar.querySelectorAll('button').forEach(function(z){z.disabled=true});send('POST','/api/review',{id:x.id,home:x.home||'',label:k,name:name.value.trim()}).then(load,function(){$('copied').textContent='Could not save that. Sign in to Tote and try again.';bar.querySelectorAll('button').forEach(function(z){z.disabled=false})})};bar.append(b)});
         c.append(name,bar);G.append(c)})});
     if(!mine.length)M.append(el('p','','None yet.'));
     mine.forEach(function(c){var k=el('div','case'),h=el('h3'),rm=el('button','ghost','Remove');rm.type='button';rm.setAttribute('aria-label','Remove this test: '+c.said);
       rm.onclick=function(){rm.disabled=true;send('DELETE','/api/review?case='+c.id).then(load,function(){rm.disabled=false})};
       h.append(el('span','',VERDICT[c.expect]+(c.name?': '+c.name:'')),rm);k.append(h,el('div','q',c.said));M.append(k)})}
-  function load(){return send('GET','/api/review').then(draw,function(){$('groups').textContent='Sign in to Stocker in this browser to see this.'})}
+  function load(){return send('GET','/api/review').then(draw,function(){$('groups').textContent='Sign in to Tote in this browser to see this.'})}
   load();
   $('copy').onclick=function(){var t=JSON.stringify({cases:mine.map(toCase),corpus:mine.map(function(c){return {text:c.said,persona:'real conversation',intent:INTENT[c.expect],items:c.name?[c.name]:[]}})},null,1);
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('copied').textContent=mine.length+' copied. Paste "cases" into public/evals/cases.json and "corpus" into evals/corpus/real.json.'},function(){var pre=el('pre','',t);$('mine').prepend(pre);$('copied').textContent='Select and copy the text below.'})};

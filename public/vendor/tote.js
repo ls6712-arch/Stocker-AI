@@ -1,4 +1,4 @@
-// Tote: Stocker's 3D helper. A plush canvas grocery bag with big eyes that keeps an eye on the house.
+// Tote: the app's 3D helper. A plush canvas grocery bag with big eyes that keeps an eye on the house.
 // One renderer and one canvas; the page moves the canvas to wherever the character should appear.
 import * as T from './three.module.min.js';
 

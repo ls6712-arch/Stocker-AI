@@ -38,7 +38,7 @@
     function sync(){more.hidden=!wrong();save.disabled=KEYS.some(function(k){return !ans[k]})}
     async function send(a){save.disabled=all.disabled=true;st.textContent='Saving';
       try{var r=await api('POST','/api/checks',{home:t.home,turn:t.id,answers:a,should:wrong()?sh.value:'',item:item.value,note:note.value});t.mark=r.mark;await load(true)}
-      catch(e){st.textContent=e.message==='locked'?'Sign in to Stocker as the owner first.':'Could not save that.';save.disabled=all.disabled=false}}
+      catch(e){st.textContent=e.message==='locked'?'Sign in to Tote as the owner first.':'Could not save that.';save.disabled=all.disabled=false}}
     all.onclick=function(){KEYS.forEach(function(k){ans[k]=k==='safe'&&ans.safe!=='yes'?'na':'yes'});send(ans)};
     save.onclick=function(){send(ans)};
     row.append(all,save,st);
@@ -47,7 +47,7 @@
   function draw(){var box=$('list');box.textContent='';var list=data.turns.filter(pick);
     if(!list.length){box.append(el('p','empty',show==='todo'?'Nothing left to check. Well done.':'Nothing here.'));return}
     list.slice(0,80).forEach(function(t){box.append(turnCard(t))});if(list.length>80)box.append(el('p','empty','Showing 80 of '+list.length+'. Check these first.'))}
-  async function load(keep){try{data=await api('GET','/api/checks?days=14')}catch(e){$('list').textContent='';$('list').append(el('p','empty',e.message==='locked'?'Sign in to Stocker as the owner in this browser to see this.':'Could not load the checklist.'));return}
+  async function load(keep){try{data=await api('GET','/api/checks?days=14')}catch(e){$('list').textContent='';$('list').append(el('p','empty',e.message==='locked'?'Sign in to Tote as the owner in this browser to see this.':'Could not load the checklist.'));return}
     if(!keep){var r=$('rules');r.textContent='';KEYS.forEach(function(k){r.append(el('li','',data.checklist[k]))});
       var homes={};data.turns.forEach(function(t){homes[t.from]=1});Object.keys(homes).forEach(function(h){var o=el('option','',h);o.value=h;$('who').append(o)})}
     drawSum();draw()}

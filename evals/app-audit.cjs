@@ -31,7 +31,7 @@ const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.getFullYear()+'
  await p.fill('#search','Item 05');await p.waitForTimeout(200);await p.click('[data-tab=today]');await p.click('[data-tab=pantry]');await p.waitForTimeout(200);
  const q=await p.inputValue('#search'),rows=await p.locator('.ihead').count();check('A search is cleared, or clearly shown, when you return',q===''||rows===1,'search box: "'+q+'", rows '+rows);
  await p.fill('#search','');
- check('Each tab sets the page title',(await p.title())!=='Stocker AI'||false,'title: '+await p.title());
+ check('Each tab sets the page title',(await p.title())!=='Tote'||false,'title: '+await p.title());
  // --- touch targets and layout
  for(const t of ['today','pantry','list','log']){if(t==='log'){await p.click('#menuBtn');await p.click('#menuScores');await p.waitForTimeout(500)}else await p.click('[data-tab='+t+']');await p.waitForTimeout(200);
    const small=await p.evaluate(()=>[...document.querySelectorAll('main button, main a, main input, main select')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<40||r.width<40)&&e.offsetParent}).map(e=>(e.textContent||e.getAttribute('aria-label')||e.id||e.tagName).trim().slice(0,18)+' '+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height)));

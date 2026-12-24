@@ -1,6 +1,6 @@
 // Acceptance test: the defects found in the 16 Nov 2026 user acceptance test, each pinned as a check, in both directions.
 // Runs the Worker's real code and real SQL against an in-memory database. No network, no model calls: the model stand-in
-// refuses every call, so everything here is what Stocker does by rule.
+// refuses every call, so everything here is what Tote does by rule.
 //
 //   node --no-warnings evals/acceptance.mjs
 import fs from 'fs';

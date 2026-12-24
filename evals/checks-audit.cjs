@@ -11,7 +11,7 @@ const URL = 'http://127.0.0.1:8799/';
   const api = (method, path, body) => p.evaluate(async ([m, u, x]) => { const r = await fetch(u, { method: m, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: x ? JSON.stringify(x) : undefined }); return { status: r.status, data: await r.json().catch(() => ({})) }; }, [method, path, body]);
 
   await p.goto(URL + 'checks.html'); await wait(800);
-  check('signed out, the page says to sign in as the owner', /Sign in to Stocker as the owner/.test(await p.textContent('#list')), await p.textContent('#list'));
+  check('signed out, the page says to sign in as the owner', /Sign in to Tote as the owner/.test(await p.textContent('#list')), await p.textContent('#list'));
   await p.goto(URL); await p.fill('#who', 'Sush'); await p.fill('#pin', 'test1234'); await p.click('#gateForm button'); await wait(900); await p.click('#helloSkip').catch(() => {});
   for (const t of ['add milk to the list', 'bought 6 eggs', 'do we have rice?']) await api('POST', '/api/chat', { text: t });
   await p.click('#menuBtn'); await p.waitForSelector('#menuDlg[open]');

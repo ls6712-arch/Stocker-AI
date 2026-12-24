@@ -451,11 +451,11 @@ function sixDigits() {
   for (;;) { const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n < 4294000000) return String(n % 1000000).padStart(6, '0'); }
 }
 const mailCodeKey = async (env, email, code) => sha('stocker:mail:v1:' + (await saltOf(env)) + ':' + email + ':' + code);
-// The one message Stocker ever sends by email. The mail service gets the address and this text, and nothing about the home.
+// The one message Tote ever sends by email. The mail service gets the address and this text, and nothing about the home.
 async function sendCode(env, email, code) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: 'Bearer ' + env.MAIL_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Stocker code: ' + code, text: 'Your code for Stocker is ' + code + '. It works for 10 minutes.\n\nIf you did not ask for it, ignore this message and nothing changes.\n\nTote' }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Tote code: ' + code, text: 'Your code for Tote is ' + code + '. It works for 10 minutes.\n\nIf you did not ask for it, ignore this message and nothing changes.\n\nTote' }),
   });
   return r.ok;
 }
@@ -2202,7 +2202,7 @@ async function chatAnswer(env, text, history, rows, today, profile, missed, mode
   const full = answerRows(text, history, rows, profile, today), others = rows.filter((r) => !full.includes(r));
   const stock = full.map((r) => r.name + ': ' + (r.qty <= 0 ? 'none left' : qtyOf(r.qty, r.unit)) + (r.low ? ', running low' : '') + pace(r) + (r.frozen ? ', frozen' : r.expiry && r.qty > 0 ? ', best before ' + niceDate(r.expiry, today) + (r.expiry_est ? ' (my estimate)' : ' (printed date)') : '') + (r.area ? ' [' + r.area + ']' : '') + ((r.area || 'Kitchen') === 'Kitchen' && unfitRow(r, profile) ? ' (' + unfitRow(r, profile) + ')' : '')).join('\n');
   const sys =
-    'You are ' + ((profile && profile.buddy) || 'Tote') + ', the helper character in the Stocker app, an AI assistant that keeps track of what a household has at home. Today is ' + today + '.\n' + VOICE + '\n' + LIMITS + '\n' + describe(profile) +
+    'You are ' + ((profile && profile.buddy) || 'Tote') + ', the helper character in the Tote app, an AI assistant that keeps track of what a household has at home. Today is ' + today + '.\n' + VOICE + '\n' + LIMITS + '\n' + describe(profile) +
     'Answer in at most three short sentences, in plain text with no lists or markdown, using only the inventory below. ' +
     'You did not change anything this turn, so never say or imply that you updated, added or removed something. ' +
     'If they said they cooked or ate a dish and its main ingredient is not in the inventory, say so plainly (for example "I do not see any pasta at home") and ask which tracked things went into it, naming at most three kitchen items from the inventory that would plausibly be part of that dish, the ones closest to their best-before date first, and end with a question mark. ' +
@@ -2588,7 +2588,7 @@ const tally = (env, k) => (env.DB ? bump(env, k) : Promise.resolve());
 
 // ---------- the quick path: code first, the model only when it is needed ----------
 // Most messages are plain: "add milk", "used 2 eggs", "do we have rice?". Code reads those exactly and for free, and the same
-// code keeps Stocker working when the day's AI allowance is used up. Anything code is not sure of goes to the model; with no
+// code keeps Tote working when the day's AI allowance is used up. Anything code is not sure of goes to the model; with no
 // model left, nothing is changed and Tote says so. Three stores make this work without spending a model call:
 //   STAPLES  everyday groceries and home supplies: where they live, their unit, how long they keep (this file)
 //   facts    what the model worked out about products this home bought: room, kind, unit, how long they keep (table facts)
@@ -4529,14 +4529,14 @@ function migrate(env) {
 }
 
 // ---------- reminders on the phone (Web Push) ----------
-// The only thing Stocker ever sends out by itself. It goes to the phone's own push service, only after someone taps "Turn on",
+// The only thing Tote ever sends out by itself. It goes to the phone's own push service, only after someone taps "Turn on",
 // is sealed so that only that phone can read it, and is written by this code from fixed sentences, never by the model.
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const bytes = (t) => new TextEncoder().encode(t);
 const cat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
-// The key that proves a reminder comes from this Stocker. Made here on first use and kept only in the database; it can do nothing except send to phones that subscribed.
+// The key that proves a reminder comes from this Tote. Made here on first use and kept only in the database; it can do nothing except send to phones that subscribed.
 async function vapid(env) {
   const db = rootDB(env);
   let row = await db.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();

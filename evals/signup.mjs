@@ -153,7 +153,7 @@ await section('Bad tokens', async () => {
   check('with no Google app set, the screen is told Google sign-in is off', o.status === 200 && o.data.google === '', o.data);
   const r = await q.google({ email: 'm@example.com' });
   check('  ...and a Google token is refused, however good', r.status === 503 && r.data.error === 'signin_off' && off.count('accounts') <= 0, [r.status, r.data]);
-  check('opposite: with sign-up off, the owner\'s passcode still opens Stocker', (await q.open('test1234', 'Sush')).status === 200, null);
+  check('opposite: with sign-up off, the owner\'s passcode still opens Tote', (await q.open('test1234', 'Sush')).status === 200, null);
   const x = await w.person('10.0.1.3').call('POST', '/api/signin/google', { credential: await idToken({ email: 'x@example.com' }) }, { origin: 'https://evil.example' });
   check('another website cannot sign anyone in', x.status === 403, [x.status, x.data]);
 });
@@ -164,7 +164,7 @@ await section('Cookies', async () => {
   await asha.google({ email: 'asha@example.com' }); await asha.add('Asha Oat Milk');
   await ben.google({ email: 'ben@example.com' });
   const pk = (asha.cookie.match(/pk=([^;]+)/) || [])[1] || '', benPk = (ben.cookie.match(/pk=([^;]+)/) || [])[1] || '';
-  check('the cookie is an account cookie, kept from page scripts and sent only to Stocker', /^a\.[a-z0-9]{6,16}\.\d{4}-\d{2}-\d{2}\.[0-9a-f]{64}$/.test(pk), pk.slice(0, 30));
+  check('the cookie is an account cookie, kept from page scripts and sent only to Tote', /^a\.[a-z0-9]{6,16}\.\d{4}-\d{2}-\d{2}\.[0-9a-f]{64}$/.test(pk), pk.slice(0, 30));
   const parts = pk.split('.'), bparts = benPk.split('.');
   const swap = ['a', bparts[1], parts[2], parts[3]].join('.');
   check('her cookie with another account\'s name in it opens nothing', (await thief.call('GET', '/api/items', null, { cookie: 'pk=' + swap })).status === 401, null);
@@ -242,7 +242,7 @@ await section('The cap', async () => {
   const friend = await owner.call('POST', '/api/homes', { name: 'Friend' });
   check('a friend\'s code counts as a home too', friend.status === 200 && w.count('homes') === 3, [friend.status, w.count('homes')]);
   const full = await d.google({ email: 'd@example.com' });
-  check('once the homes are all taken, a new person is told Stocker is full', full.status === 403 && full.data.error === 'full' && full.data.waiting === true, [full.status, full.data]);
+  check('once the homes are all taken, a new person is told Tote is full', full.status === 403 && full.data.error === 'full' && full.data.waiting === true, [full.status, full.data]);
   check('  ...no home is made, and their place is kept on the waiting list', w.count('homes') === 3 && w.count('accounts') === 2 && w.db.prepare("SELECT COUNT(*) AS n FROM waitlist WHERE email = 'd@example.com'").get().n === 1, [w.count('homes'), w.count('accounts')]);
   await d.google({ email: 'd@example.com' });
   check('  ...once, however often they try', w.count('waitlist') === 1, w.count('waitlist'));
@@ -250,7 +250,7 @@ await section('The cap', async () => {
   check('the same through an email code', fullMail.status === 403 && fullMail.data.error === 'full' && w.count('waitlist') === 2, [fullMail.status, fullMail.data]);
   check('the sign-in screen is told there are no places', (await d.call('GET', '/api/signin/options')).data.places === false, null);
   check('the owner cannot go past the cap with friends\' codes either', (await owner.call('POST', '/api/homes', { name: 'One more' })).data.error === 'full', null);
-  check('opposite: someone who already has a home still signs in when Stocker is full', (await w.person('10.0.4.6').google({ email: 'a@example.com' })).status === 200, null);
+  check('opposite: someone who already has a home still signs in when Tote is full', (await w.person('10.0.4.6').google({ email: 'a@example.com' })).status === 200, null);
   const st = await owner.call('GET', '/api/homes');
   check('the owner sees how many homes there are, how many places are left and who is waiting', st.status === 200 && st.data.max === 3 && (st.data.homes || []).length === 3 && st.data.waiting === 2, { max: st.data.max, n: (st.data.homes || []).length, waiting: st.data.waiting });
   check('  ...and which homes are sign-ups, which cannot be given a code', (st.data.homes || []).filter((h) => h.signup).length === 2 && (await owner.call('POST', '/api/homes/code', { id: ((st.data.homes || []).find((h) => h.signup) || {}).id })).status === 400, st.data.homes);
@@ -337,7 +337,7 @@ await section('A hundred homes', async () => {
   let made = 0;
   for (let i = 0; i < 100; i++) { const p = w.person('10.1.' + Math.floor(i / 200) + '.' + (i % 200)); if ((await p.google({ email: 'home' + i + '@example.com', sub: '9' + i })).status === 200) made++; if (i === 99) { await p.add('Last Home Rice'); await p.say('add milk'); } }
   check('a hundred people sign up and each gets a home', made === 100 && w.count('homes') === 100, [made, w.count('homes')]);
-  check('the hundred-and-first is told Stocker is full', (await w.person('10.2.0.1').google({ email: 'late@example.com' })).data.error === 'full', null);
+  check('the hundred-and-first is told Tote is full', (await w.person('10.2.0.1').google({ email: 'late@example.com' })).data.error === 'full', null);
   const rv = await owner.call('GET', '/api/review'), sc = await owner.call('GET', '/api/homes'), it = await owner.call('GET', '/api/items');
   check('with a hundred homes the owner\'s pages still open: the review, the list of homes and her own home', rv.status === 200 && sc.status === 200 && (sc.data.homes || []).length === 100 && it.status === 200, [rv.status, sc.status, it.status]);
   // reminders: every home with a phone gets a turn within the hour

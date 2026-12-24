@@ -46,7 +46,7 @@
   function offline(){fetch('/evals/history.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(h){
     table($('offline'),['When','Change','Router, held-out','Works with no AI','Tasks with no model call','World groceries','Allergies caught','Reminders on time','Too late','Pace off by','Living alone','Learning','Measuring'],h.slice().reverse().map(function(e){var s=e.suites||{},p=s.pace||{},rh=s.routerHeldOut||{},ln=s.lean||{},w=s.world||{};
       return [String(e.at).slice(0,10)+(e.commit?' '+e.commit:''),e.note||'',rh.meanGate!=null?rh.meanGate+'% (worst '+rh.minGate+'%)':'–',pc(ln.offlinePass),pc(ln.noModel),pc(w.overall),pc(w.allergy),pc(p.reminderOnTime),pc(p.reminderLate),p.errorDays!=null?p.errorDays+' days':'–',pc(p.livingAlone),s.learning?s.learning.pass+'/'+s.learning.total:'–',s.measuring?s.measuring.pass+'/'+s.measuring.total:'–']}))},function(){$('offline').textContent='No offline scores recorded yet.'})}
-  function load(run){return send('GET','/api/scorecard'+(run?'?run='+run:'')).then(draw,function(e){$('state').textContent=e===401?'Sign in to Stocker in this browser first.':'Could not load the scorecard.'})}
+  function load(run){return send('GET','/api/scorecard'+(run?'?run='+run:'')).then(draw,function(e){$('state').textContent=e===401?'Sign in to Tote in this browser first.':'Could not load the scorecard.'})}
   // while this page is open, an open run moves faster than the background pace of a few trials a minute
   function step(){if(stepping)return;stepping=true;send('POST','/api/scorecard/step').then(function(r){stepping=false;load($('pick').value);if(r&&r.status==='running')setTimeout(step,1500)},function(){stepping=false})}
   $('pick').onchange=function(){showAll=false;load(this.value)};

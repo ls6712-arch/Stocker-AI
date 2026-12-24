@@ -76,7 +76,7 @@ const invite = async (owner, name) => (await owner.call('POST', '/api/homes', { 
   check('a made-up code opens nothing', wrong.status === 401 && wrong.data.error === 'wrong_pin', wrong.data);
   check('nobody gets in without signing in', (await stranger.call('GET', '/api/items')).status === 401, null);
   const inA = await asha.open(String(a.code || 'none'), 'Asha');
-  check('a friend opens Stocker with her code', inA.status === 200 && (await asha.call('GET', '/api/items')).status === 200, inA.data);
+  check('a friend opens Tote with her code', inA.status === 200 && (await asha.call('GET', '/api/items')).status === 200, inA.data);
   const loose = await w.person('10.0.0.4').open(String(b.code || 'none').toLowerCase().replace('-', ' '), 'Ben');
   check('the code works typed in small letters and without the dash', loose.status === 200, loose.data);
   await ben.open(String(b.code || 'none'), 'Ben');

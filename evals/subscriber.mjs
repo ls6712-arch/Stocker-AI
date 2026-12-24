@@ -1,6 +1,6 @@
 // Subscriber walk-through, 18 Nov 2026: the defects a busy parent on the $9.99 plan found in one session, each pinned as a check,
 // in both directions. Runs the Worker's real code and real SQL against an in-memory database; the model stand-in refuses every
-// call, so everything here is what Stocker does by rule.
+// call, so everything here is what Tote does by rule.
 //
 //   node --no-warnings evals/subscriber.mjs
 import fs from 'fs';

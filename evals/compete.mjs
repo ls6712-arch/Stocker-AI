@@ -6,7 +6,7 @@
 //   5. Fresh / use soon / past its date, and food used in time, counted.
 //   6. Price memory: what was paid last time, said only when it matters or when asked.
 // Runs the Worker's real code and real SQL against an in-memory database. No network and no model: the model stand-in
-// refuses every call, so everything here is what Stocker does by rule.
+// refuses every call, so everything here is what Tote does by rule.
 //
 //   node --no-warnings evals/compete.mjs
 import fs from 'fs';

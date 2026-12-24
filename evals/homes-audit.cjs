@@ -61,7 +61,7 @@ const URL = 'http://127.0.0.1:8799/';
   await signIn(asha, 'Asha', 'ZZZZ-ZZZZ');
   check('a made-up code is refused, in plain words', /code isn't right/.test(await asha.locator('#gateMsg').textContent()) && !(await asha.locator('#app').isVisible()), await asha.locator('#gateMsg').textContent());
   await signIn(asha, 'Asha', code.toLowerCase());
-  check('the friend opens Stocker with her code', await asha.locator('#app').isVisible());
+  check('the friend opens Tote with her code', await asha.locator('#app').isVisible());
   const hers0 = await atHome(asha);
   check('her home is empty: none of the owner\'s things are in it', !hers0.includes('Owner Milk ' + tag), hers0.slice(0, 200));
   await add(asha, 'Asha Rice ' + tag);

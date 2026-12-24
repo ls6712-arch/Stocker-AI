@@ -142,7 +142,7 @@ async function main() {
   const [h64, c64, s64] = jwt.split('.');
   const pub = crypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: b64(Buffer.from(k, 'base64url').subarray(1, 33)), y: b64(Buffer.from(k, 'base64url').subarray(33)) }, format: 'jwk' });
   const claims = JSON.parse(Buffer.from(c64 || 'e30', 'base64url').toString());
-  note('phone: the message is signed by this Stocker', !!s64 && crypto.verify('sha256', Buffer.from(h64 + '.' + c64), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(s64, 'base64url')));
+  note('phone: the message is signed by this Tote', !!s64 && crypto.verify('sha256', Buffer.from(h64 + '.' + c64), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(s64, 'base64url')));
   note('phone: the signature names the push service and expires within a day', claims.aud === 'https://fcm.googleapis.com' && claims.exp * 1000 > Date.now() && claims.exp * 1000 < Date.now() + 86400000 && claims.sub === 'https://stocker.test', claims);
   note('phone: the key that signs is never handed to the app', !JSON.stringify((await call('GET', '/api/push')).data).includes('"d"') && !JSON.stringify((await call('GET', '/api/items')).data).includes('jwk'));
 

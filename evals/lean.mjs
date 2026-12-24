@@ -3,7 +3,7 @@
 //  - a task that finishes without calling the model is graded exactly as the live run would grade it (nothing random is involved);
 //  - a task that needs the model is counted as "needs the model" and not graded here.
 // It answers two questions without spending a single model call:
-//  1. With the daily AI allowance used up, does Stocker still work? (the "Without AI credits" tasks, run offline)
+//  1. With the daily AI allowance used up, does Tote still work? (the "Without AI credits" tasks, run offline)
 //  2. How many live tasks need no model call at all? (each one is a model call saved on every real message like it)
 //
 //   node --no-warnings evals/lean.mjs            prints the report

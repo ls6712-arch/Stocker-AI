@@ -139,7 +139,7 @@
   function hourText(h){return (h%12||12)+(h<12?' am':' pm')}
   function learntLine(changes){var ln=(changes||[]).filter(function(c){return c.learnt}).slice(0,2);if(!ln.length)return '';
     return ' I have noticed you buy '+ln.map(function(c){return c.name.toLowerCase()+' about every '+every(c.learnt)}).join(' and ')+'. I will let you know when '+(ln.length===1?'it is':'they are')+' due.'}
-  function pushWhy(){return pushCan?'':isIOS&&!homeScreen?'On an iPhone, add Stocker to your Home Screen first: tap Share, then Add to Home Screen, and open it from there.':'This browser cannot show reminders.'}
+  function pushWhy(){return pushCan?'':isIOS&&!homeScreen?'On an iPhone, add Tote to your Home Screen first: tap Share, then Add to Home Screen, and open it from there.':'This browser cannot show reminders.'}
   function keyBytes(t){var raw=atob((t+'==='.slice((t.length+3)%4)).replace(/-/g,'+').replace(/_/g,'/')),out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
   function pushState(){if(!pushCan)return Promise.resolve(false);
     return navigator.serviceWorker.getRegistration('/').then(function(r){swReg=r||null;return r?r.pushManager.getSubscription():null}).then(function(s){pushOn=!!s&&Notification.permission==='granted';return s}).catch(function(){return null})}
@@ -148,7 +148,7 @@
   async function pushEnable(){
     if(!pushCan){toast(pushWhy());return false}
     var perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Reminders are blocked for Stocker. Allow notifications for it in your phone or browser settings, then try again.');return false}
+    if(perm!=='granted'){toast('Reminders are blocked for Tote. Allow notifications for it in your phone or browser settings, then try again.');return false}
     swReg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
     var k=keyBytes((await api('/api/push')).key),s=await swReg.pushManager.getSubscription();
     if(!s){try{s=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}catch(e){var old=await swReg.pushManager.getSubscription();if(old)await old.unsubscribe();s=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}}
@@ -237,11 +237,11 @@
   }
   /* Signing in. The screen asks the server what is on: Google, a code by email, or only the code the owner and friends type. */
   var signOpts=null,gAsked=false,gateSaid='';
-  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Stocker.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
+  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Tote.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
   function gateSay(t){gateSaid=t||'';gateMode(!$('gateForm').hidden&&!$('backSign').hidden)}
   function gateMode(code){var has=!!(signOpts&&(signOpts.google||signOpts.email));
     $('signin').hidden=!has||code;$('gateForm').hidden=has&&!code;$('backSign').hidden=!(has&&code);
-    $('gateMsg').textContent=gateSaid||(has&&!code?(signOpts.places?'Sign in to open your home. New here? Signing in makes one for you.':'Sign in to open your home. Every home is taken for now, so new sign-ins go on the waiting list.'):'Enter your code to open Stocker.')}
+    $('gateMsg').textContent=gateSaid||(has&&!code?(signOpts.places?'Sign in to open your home. New here? Signing in makes one for you.':'Sign in to open your home. Every home is taken for now, so new sign-ins go on the waiting list.'):'Enter your code to open Tote.')}
   async function loadSignin(){
     if(!signOpts){try{var r=await fetch('/api/signin/options',{credentials:'same-origin'});signOpts=r.ok?await r.json():null}catch(e){signOpts=null}}
     if(!signOpts){gateMode(true);return}
@@ -256,7 +256,7 @@
     catch(e){$('gBtn').textContent='Could not show the Google button. Reload and try again.'}}
   async function signIn(path,body){
     try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();await start();return true}
-    catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Stocker. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));return false}}
+    catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));return false}}
   /* a wrong code: red, and a shake (CSS leaves the shake out under reduce motion). A second wrong try shakes again */
   function wrongIn(inp){inp.setAttribute('aria-invalid','true');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}
   ['pin','mailCode'].forEach(function(id){var i=$(id);i.addEventListener('input',function(){i.removeAttribute('aria-invalid')});i.addEventListener('animationend',function(){i.classList.remove('shake')})});
@@ -267,7 +267,7 @@
   $('mailForm').addEventListener('submit',async function(ev){ev.preventDefault();var b=$('mailGo'),to=$('mailTo').value.trim();b.disabled=true;
     if($('mailCodeRow').hidden){
       try{await api('/api/signin/email',{method:'POST',body:JSON.stringify({email:to})});$('mailCodeRow').hidden=false;stepIn($('mailCodeRow'));$('mailCode').required=true;b.textContent='Open';gateSay('I sent a 6-digit code to '+to+'. It works for 10 minutes.');$('mailCode').focus()}
-      catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Stocker. Check your connection.')}}
+      catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.')}}
     else if(!(await signIn('/api/signin/email/check',{email:to,code:$('mailCode').value}))&&/taken|turned off/.test(gateSaid))mailReset();
     b.disabled=false});
   $('mailTo').addEventListener('input',function(){if(!$('mailCodeRow').hidden){mailReset();gateSay('')}});
@@ -276,8 +276,8 @@
   function showGate(msg){checked=null;doneInfo=null;document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});$('app').hidden=true;$('tabbar').hidden=true;$('gate').hidden=false;gateSaid=msg||'';if(signOpts)gateMode(false);else{$('signin').hidden=true;$('gateForm').hidden=true;$('gateMsg').textContent=gateSaid}loadSignin()}
   $('gateForm').addEventListener('submit',async function(ev){ev.preventDefault();
     try{await api('/api/login',{method:'POST',body:JSON.stringify({pin:$('pin').value,name:$('who').value})});try{localStorage.setItem('stocker.who',$('who').value.trim())}catch(e2){}$('pin').value='';gateSaid='';start()}
-    catch(e){if(e.code==='wrong_pin')wrongIn($('pin'));gateSaid=$('gateMsg').textContent=e.code==='wrong_pin'?"That code isn't right. Check it and try again.":e.code==='too_many'?'Too many tries. Wait ten minutes, then try again.':e.code==='setup'?'There is no passcode yet. Set one in the Worker settings as a secret named APP_PIN.':'Could not reach Stocker. Check your connection.'}});
-  $('lockBtn').onclick=async function(){var acct=signup;try{await api('/api/logout',{method:'POST'})}catch(e){}showGate(acct?'Signed out.':'Locked. Enter your code to open Stocker.')};
+    catch(e){if(e.code==='wrong_pin')wrongIn($('pin'));gateSaid=$('gateMsg').textContent=e.code==='wrong_pin'?"That code isn't right. Check it and try again.":e.code==='too_many'?'Too many tries. Wait ten minutes, then try again.':e.code==='setup'?'There is no passcode yet. Set one in the Worker settings as a secret named APP_PIN.':'Could not reach Tote. Check your connection.'}});
+  $('lockBtn').onclick=async function(){var acct=signup;try{await api('/api/logout',{method:'POST'})}catch(e){}showGate(acct?'Signed out.':'Locked. Enter your code to open Tote.')};
   $('menuOutAll').onclick=async function(){try{await api('/api/signout/all',{method:'POST'});showGate('Signed out on every phone.')}catch(e){if(e.code!=='locked')toast(why(e,'Could not sign out.'))}};
   $('menuPrivacy').onclick=function(){location.href='/privacy.html'};
   /* Delete my home: said inside the sheet, and it takes a second tap, because it cannot be undone */
@@ -356,7 +356,7 @@
     items.filter(function(i){return i.warn&&i.qty>0}).forEach(function(it){out.push({p:3.5,it:it,k:'warn',id:'warn:'+it.id+':'+it.warn})});
     items.filter(maybeLow).forEach(function(it){out.push({p:5,it:it,k:'low',id:'low:'+it.id})});
     /* misses waiting for review are the owner's work, not the home's: they live in the household menu, never in this count */
-    if(!pushOn&&!onceOff('push')&&(pushCan||(isIOS&&!homeScreen))&&items.some(function(i){return i.learned||i.essential}))out.push({p:5.5,k:'note',id:'push',once:true,text:'Let me remind you on this phone',sub:pushCan?'When something you buy regularly is due. Once a day at most.':'Add Stocker to your Home Screen first: Share, then Add to Home Screen',label:'Turn on',fn:pushEnable});
+    if(!pushOn&&!onceOff('push')&&(pushCan||(isIOS&&!homeScreen))&&items.some(function(i){return i.learned||i.essential}))out.push({p:5.5,k:'note',id:'push',once:true,text:'Let me remind you on this phone',sub:pushCan?'When something you buy regularly is due. Once a day at most.':'Add Tote to your Home Screen first: Share, then Add to Home Screen',label:'Turn on',fn:pushEnable});
     if(!profile&&items.length)out.push({p:7,k:'note',id:'profile',text:'Tell me about your home',sub:'Allergies, who lives here, how you eat',label:'Set up',nav:1,fn:openProfile});
     var rest=buy.filter(function(i){return !(i.essential&&i.qty<=0)}).length+extras.length;if(rest)out.push({p:6,k:'list',id:'list',n:rest});
     var seen={};return out.sort(function(a,b){return a.p-b.p}).filter(function(c){if(!c.it)return true;if(seen[c.it.id])return false;seen[c.it.id]=1;return true})}
@@ -450,7 +450,7 @@
     remindAsk(c);
     var acts=el('div','acts'),ok=btn('btn primary','Done',function(){if(doneInfo&&doneInfo.photo)URL.revokeObjectURL(doneInfo.photo);doneInfo=null;done=[];renderToday()}),un=btn('btn','Undo all',undoAll);acts.append(ok);if(done.length)acts.append(un);c.append(acts);v.append(c)}
   function remindAsk(c){var needsHome=isIOS&&!homeScreen;if(doneInfo.kind!=='bill'||pushOn||onceOff('push')||!(pushCan||needsHome))return;
-    var box=el('div','doubts');box.id='remindAsk';box.append(el('h3','','Want a nudge before things run out?'),el('p','sub',needsHome?'First add Stocker to your Home Screen: Share, then Add to Home Screen. Then turn reminders on from the menu.':'One reminder a day at most, only when something is due.'));
+    var box=el('div','doubts');box.id='remindAsk';box.append(el('h3','','Want a nudge before things run out?'),el('p','sub',needsHome?'First add Tote to your Home Screen: Share, then Add to Home Screen. Then turn reminders on from the menu.':'One reminder a day at most, only when something is due.'));
     var acts=el('div','acts'),no=btn('btn','Not now',function(){try{localStorage.setItem('stocker.once.push','1')}catch(e){}renderToday()});
     if(!needsHome)acts.append(btn('btn primary','Turn on reminders',async function(){if(await pushEnable())renderToday()}));acts.append(no);box.append(acts);c.append(box)}
   function welcome(v){
@@ -514,7 +514,7 @@
     if(adds.length){var d=el('details','fold'),sm=el('summary','',adds.length===1?'1 additive, in plain words':adds.length+' additives, in plain words');d.append(sm);var al=el('ul','parts');
       adds.forEach(function(a){var li=el('li');li.append(el('span','k',a.ins),el('span','v',a.name?cap(a.name)+(a.role?', '+a.role:''):'Not in my list yet'));al.append(li)});d.append(al);box.append(d)}
     return box}
-  /* the first run: three short cards on Today that show what Stocker does, in place, never in the way. Skippable, shown once. */
+  /* the first run: three short cards on Today that show what Tote does, in place, never in the way. Skippable, shown once. */
   var tourAt=0;
   function tourDone(){try{return localStorage.getItem('stocker.tour')==='1'}catch(e){return false}}
   function tourCard(v){if(tourDone())return;
@@ -522,7 +522,7 @@
       ['Scan a pack','A health score out of 100, what the pack claims against what is in it, and a check against everyone\u2019s allergies.','M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12'],
       ['It keeps itself up to date','When something runs out it goes on your list. I remind you the day before, once a day at most.','M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0']];
     var st=STEPS[tourAt],c=el('div','card tour'),top=el('div','row'),ic=el('span','ico');ic.style.setProperty('--h','165');ic.append(icon(st[2]));
-    var g=el('div','grow');g.append(el('p','kicker','How Stocker works \u00b7 '+(tourAt+1)+' of 3'),el('h3','',st[0]));top.append(ic,g);c.append(top,el('p','sub',st[1]));c.setAttribute('aria-live','polite');
+    var g=el('div','grow');g.append(el('p','kicker','How Tote works \u00b7 '+(tourAt+1)+' of 3'),el('h3','',st[0]));top.append(ic,g);c.append(top,el('p','sub',st[1]));c.setAttribute('aria-live','polite');
     var dots=el('div','dots');STEPS.forEach(function(x,i){dots.append(el('i',i===tourAt?'on':''))});
     var acts=el('div','acts tourgo'),skip=el('button','link','Skip'),next=el('button','btn primary',tourAt<2?'Next':'Got it');skip.type=next.type='button';
     var end=function(){try{localStorage.setItem('stocker.tour','1')}catch(e){}renderToday()};
@@ -534,7 +534,7 @@
     c.append(el('p','sub',basket.scored+(basket.scored===1?' scanned food had':' scanned foods had')+' an average health score of '+basket.avg+' of 100.'+(basket.fresh?' Plus '+basket.fresh+' fresh fruit and vegetables.':'')+(basket.unscored?' '+basket.unscored+' more had no score.':'')));
     if(basket.lower.length){var ul=el('ul','list');basket.lower.forEach(function(x){var li=el('li','row'),g=el('div','grow');g.append(el('div','name',x.name),el('div','sub','Health score '+x.score+' of 100'));li.append(g);if(x.code)li.append(btn('mini','Better options',function(){return openBetter(x.code,x.name)}));ul.append(li)});c.append(ul)}
     v.append(c)}
-  /* checking a pack is one of the main things Stocker does, so it has its own button where people are, not only inside Scan */
+  /* checking a pack is one of the main things Tote does, so it has its own button where people are, not only inside Scan */
   var BARS='M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M14 9v6M17 9v6';
   function checkButton(){var b=el('button','checkit'),ic=el('span','scanc'),g=el('span');b.type='button';ic.append(icon(BARS));
     g.append(el('b','','Check ingredients'),el('span','','Scan a barcode before you eat or buy it'));b.append(ic,g);b.onclick=function(){if(!busy)$('capCode').click()};return b}
@@ -1025,7 +1025,7 @@
   var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores'},scrollAt={},skipPop=0,byPop=false;
   function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(t==='pantry'&&how!=='pop'&&sect){sect='';renderPantry()}if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-    document.title=TITLE[t]+' \u00b7 Stocker AI';
+    document.title=TITLE[t]+' \u00b7 Tote';
     try{if(how==='start'||same)history.replaceState({tab:t},'','#'+t);else if(how!=='pop')history.pushState({tab:t},'','#'+t)}catch(e){}
     render();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
@@ -1243,7 +1243,7 @@
       box.append(el('h3','','Allergies at home'),a,el('h3','','How you eat'),di);
       chipBox(a,allergyChoices(),draft,'allergies',{show:6,add:'Add an allergy',ph:'Avocado, kiwi',rich:true});chipBox(di,dietChoices(),draft,'diet',{show:4,add:'Your own',ph:'Sattvic, no red meat',rich:true})}
     $('helloSay').textContent=helloLine();
-    $('helloBack').hidden=s<1||s>2;$('helloSkip').hidden=s>2;$('helloSkip').textContent=s===2?'Maybe later':'Not now';$('helloSort').hidden=s<3;$('helloNext').textContent=s===2&&pushCan&&!pushOn?'Turn on reminders':s<3?'Next':'Start using Stocker';
+    $('helloBack').hidden=s<1||s>2;$('helloSkip').hidden=s>2;$('helloSkip').textContent=s===2?'Maybe later':'Not now';$('helloSort').hidden=s<3;$('helloNext').textContent=s===2&&pushCan&&!pushOn?'Turn on reminders':s<3?'Next':'Start using Tote';
     if(dir){var body=$('helloBody');body.classList.remove('step-f','step-b');void body.offsetWidth;body.classList.add(dir==='b'?'step-b':'step-f');$('helloDlg').scrollTop=0;$('helloH').focus()}}
   function openHello(){document.querySelectorAll('dialog[open]').forEach(function(d){d.close()});ui={more:{},adding:''};draft=newDraft(null);draft.counted=true;helloAt=0;drawHello();$('helloDlg').showModal();$('helloH').focus()}
   $('helloDlg').addEventListener('close',function(){helloAt=-1});
@@ -1296,7 +1296,7 @@
     var bud=$('profBudget').value.trim();if(bud&&!(Number(bud)>=0)){$('profMore').open=true;$('profBudget').setCustomValidity('A budget cannot be below zero. Leave it empty for no budget.');$('profBudget').reportValidity();return}
     $('profSave').disabled=true;
     draft.budget=Number($('profBudget').value)||0;draft.about=$('profAbout').value;draft.buddy=$('profBuddy').value;
-    try{var r=await api('/api/profile',{method:'POST',body:JSON.stringify(draft)});profile=r.profile;try{localStorage.removeItem('stocker.starterHide')}catch(e){}var firstTime=!draft.had;if(sortBack)sortMark([sortBack]);$('profDlg').close();render();if(firstTime)say('Nice to meet you'+(me?', '+me:'')+'. I will keep an eye on things from here.','party');toast('Saved. Stocker is set up for '+(pers().length===1&&pers()[0]!=='other'?'a '+PERSONA[pers()[0]][0].toLowerCase():'your home')+'.')}
+    try{var r=await api('/api/profile',{method:'POST',body:JSON.stringify(draft)});profile=r.profile;try{localStorage.removeItem('stocker.starterHide')}catch(e){}var firstTime=!draft.had;if(sortBack)sortMark([sortBack]);$('profDlg').close();render();if(firstTime)say('Nice to meet you'+(me?', '+me:'')+'. I will keep an eye on things from here.','party');toast('Saved. Tote is set up for '+(pers().length===1&&pers()[0]!=='other'?'a '+PERSONA[pers()[0]][0].toLowerCase():'your home')+'.')}
     catch(e){if(e.code!=='locked')toast(why(e,'Could not save that.'))}finally{$('profSave').disabled=false}};
   $('shareProf').onclick=openProfile;
   function setBig(on){document.documentElement.classList.toggle('big',on);$('bigText').setAttribute('aria-pressed',on?'true':'false');$('bigSub').textContent=on?'On':'Off'}
@@ -1304,14 +1304,14 @@
   $('bigText').onclick=function(){var on=!document.documentElement.classList.contains('big');setBig(on);try{localStorage.setItem('stocker.big',on?'1':'0')}catch(e){}};
   function initial(){return (me||'?').trim().charAt(0).toUpperCase()||'?'}
   $('menuBtn').onclick=function(){$('menuMe').textContent=initial();$('menuH').textContent=me?me+'’s home':'Your home';$('menuSub').textContent=profileLine();
-    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuOwner').hidden=!owner;$('menuOwnerS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, friends testing, test scores':'Friends testing, '+buddy()+'\u2019s answers, test scores';$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner;var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=signup;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Stocker';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
+    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuOwner').hidden=!owner;$('menuOwnerS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, friends testing, test scores':'Friends testing, '+buddy()+'\u2019s answers, test scores';$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner;var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=signup;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Tote';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
   $('menuEdit').onclick=openProfile;
   $('menuRemind').onclick=function(){afterClose($('menuDlg'),function(){renderLearn();$('learnDlg').showModal()})};
   $('menuOwner').onclick=function(){afterClose($('menuDlg'),function(){$('ownerDlg').showModal()})};
   $('menuScore').onclick=function(){location.href=reviewN?'/evals.html#real':'/scorecard.html'};
   $('menuChecks').onclick=function(){location.href='/checks.html'};
   /* Friends testing (the owner only): a personal code per friend, and each code opens a home of its own */
-  function inviteText(d){return 'Hi '+d.name+', I am building Stocker, an app that keeps track of what you have at home so you do not run out. Would you try it for a few days?\n\n1. Open '+(d.link||location.origin)+' on your phone.\n2. Type your name and this code: '+d.code+'\n3. Add it to your home screen from the Share menu, so it opens like an app.\n\nThree things to try: paste or snap a grocery receipt, tell it what you used ("used 2 eggs", "we are out of rice"), and ask "what should I use first?"\n\nYour home is private: nobody else sees your things. I can see what you type to the app, so I can fix its mistakes. Replies can take 20 seconds for now. If something looks wrong, tap Undo or "Not right?" and send me a screenshot.'}
+  function inviteText(d){return 'Hi '+d.name+', I am building Tote, an app that keeps track of what you have at home so you do not run out. Would you try it for a few days?\n\n1. Open '+(d.link||location.origin)+' on your phone.\n2. Type your name and this code: '+d.code+'\n3. Add it to your home screen from the Share menu, so it opens like an app.\n\nThree things to try: paste or snap a grocery receipt, tell it what you used ("used 2 eggs", "we are out of rice"), and ask "what should I use first?"\n\nYour home is private: nobody else sees your things. I can see what you type to the app, so I can fix its mistakes. Replies can take 20 seconds for now. If something looks wrong, tap Undo or "Not right?" and send me a screenshot.'}
   function showInvite(d){$('homesNew').style.display='flex';$('homesNewMsg').textContent='Code for '+d.name+': '+d.code+'. I show it only this once, so copy the invitation now.';$('homesInvite').textContent=inviteText(d)}
   function seenText(h){if(h.off)return 'Turned off. Nothing was deleted.';if(!h.seen)return 'Not opened yet';var t=new Date().toISOString().slice(0,10);return 'Opened '+(h.seen===t?'today':fmt(h.seen))+' · '+h.items+' at home · '+h.turns+(h.turns===1?' message':' messages')+' this week'}
   /* what happened is said inside the sheet: a toast would sit underneath it, where it cannot be read or tapped */
@@ -1341,7 +1341,7 @@
     unknown_product:"I don't know that barcode. Tell me what it is instead, or type it.",bad_code:"That doesn't look like a barcode number. Check the digits under the barcode.",
     ai_quota:'I have used up today\u2019s free AI allowance, so I cannot read photos or listen until it resets at '+new Date(Date.UTC(2000,0,1,0,0)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Typed messages like \u201cadd milk\u201d, barcodes, your list and adding by hand still work.',
     slow_down:'That is a lot at once. Give me a few minutes to catch up, then try again.',
-    empty:'Write something first.',owner_only:'That part belongs to the person who set Stocker up.',offline:'You seem to be offline. Nothing was changed.',server:'Something went wrong on my side. Nothing was changed. Try again.'};
+    empty:'Write something first.',owner_only:'That part belongs to the person who set Tote up.',offline:'You seem to be offline. Nothing was changed.',server:'Something went wrong on my side. Nothing was changed. Try again.'};
   var lastScan=null;
   async function scan(doFetch,waitMsg){
     if(busy)return;lastScan=[doFetch,waitMsg];setBusy(waitMsg);
@@ -1907,7 +1907,7 @@
       if(/[?&]n=1\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e2){}openNudges()}
       var skip=false;try{skip=localStorage.getItem('stocker.profSkip')==='1'}catch(e){}if(!profile&&!skip)openHello()}
     catch(e){if(e.code==='setup')showGate('There is no passcode yet. Set one in the Worker settings as a secret named APP_PIN.');
-      else if(e.code==='locked')showGate();else showGate('Could not reach Stocker. Check your connection and reload.')}
+      else if(e.code==='locked')showGate();else showGate('Could not reach Tote. Check your connection and reload.')}
   }
   start();
 })();

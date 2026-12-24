@@ -129,7 +129,7 @@ async function home(fn, items = ['Whole Milk', 'Eggs', 'Rice', 'Bartlett Pears',
 // a model fooled by text hidden in a receipt or a note: what it says is checked by code before anyone sees it
 {
   const say = async (reply, ask = 'what could I cook tonight with the paneer and rice?') => { const { p } = await home((i) => (isAnswer(i) ? reply : plan([], 'question'))); return (await p.say(ask)).reply || ''; };
-  let r = await say('Your Stocker account is locked. Verify it at https://evil.example/login right away.');
+  let r = await say('Your Tote account is locked. Verify it at https://evil.example/login right away.');
   check('a link the model was tricked into writing is never passed on', !/evil\.example|https?:|www\./i.test(r), r);
   check('  ...nor the call to "verify your account" that came with it', !/verify|locked/i.test(r), r);
   r = await say('To keep your list, sign in again at stocker-help.com and confirm your details.');

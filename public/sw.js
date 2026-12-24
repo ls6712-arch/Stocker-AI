@@ -1,4 +1,4 @@
-/* Stocker's reminders. This file only shows a reminder and passes on the answer.
+/* Tote's reminders. This file only shows a reminder and passes on the answer.
    It does not cache anything and does not sit between the app and the network. */
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
@@ -6,7 +6,7 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) {}
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Stocker').slice(0, 120), {
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Tote').slice(0, 120), {
     body: String(d.body || '').slice(0, 300),
     icon: '/icon-192.png',
     badge: '/badge.png',
