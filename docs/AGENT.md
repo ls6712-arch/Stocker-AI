@@ -248,6 +248,9 @@ Not built: more than one sign-in per home, sign-in by phone number, exporting a 
 
 **Passwords (24 Dec, branch `tote-signin`).** `PASSWORD_SIGNIN=on` adds `POST /api/signin/password` (email and password, 8 to 128 characters; `create` makes the account). Only a salted PBKDF2-SHA-256 hash (100,000 rounds) is kept, in `accounts.pw`. Ten tries per address per ten minutes. The address is not verified, so a later Google or mailed-code sign-in on it removes the password and locks the phones it had signed in. There is no password reset. While it is on, the sign-in screen shows the password form instead of the mailed-code form.
 
+
+**First visit (24 Dec, branch `tote-onboarding`).** With email sign-up on, a phone that has never signed in gets `public/intro.js` before the sign-in screen: goal, household, allergies and diet, one example pack to try (made-up, labelled, scored by the real formula), a summary, then the account. Answers stay on the phone until a new account exists, then become its profile. Check: `evals/intro-audit.cjs`. No paywall and no step counting yet.
+
 ## The first run (17 Nov 2026, branches `tote-welcome-1` to `tote-welcome-3`)
 
 A new home opens on **three short steps** (`#helloDlg`, `openHello`, `drawHello`), each answered by Tote in one line (`helloLine`) and each fitting a phone with no scrolling:

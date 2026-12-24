@@ -245,7 +245,9 @@
   async function loadSignin(){
     if(!signOpts){try{var r=await fetch('/api/signin/options',{credentials:'same-origin'});signOpts=r.ok?await r.json():null}catch(e){signOpts=null}}
     if(!signOpts){gateMode(true);return}
-    var mail=signOpts.email&&!signOpts.password;$('mailForm').hidden=!mail;$('passForm').hidden=!signOpts.password;pwMode(pwNew);$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&(mail||signOpts.password));gateMode(false);if(signOpts.google)loadGoogle()}
+    var mail=signOpts.email&&!signOpts.password;$('mailForm').hidden=!mail;$('passForm').hidden=!signOpts.password;pwMode(pwNew);$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&(mail||signOpts.password));gateMode(false);if(signOpts.google)loadGoogle();
+    var had=false;try{had=localStorage.getItem('stocker.had')==='1'}catch(e){}
+    if(signOpts.password&&signOpts.places&&!had&&!gateSaid&&window.ToteIntro)ToteIntro.open(function(made){pwMode(made);gateSay(made?'Save your setup: create your account.':'');if(signOpts.google){$('gBtn').textContent='';drawGoogle()}window.scrollTo(0,0)})}
   /* Google's own button, loaded from Google only when the sign-in screen is shown. It hands back a signed note of who signed in; the server checks it. */
   function loadGoogle(){if(window.google&&google.accounts){drawGoogle();return}if(gAsked)return;gAsked=true;
     var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=drawGoogle;
@@ -255,7 +257,7 @@
       $('gBtn').textContent='';google.accounts.id.renderButton($('gBtn'),{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',width:Math.max(200,Math.min(332,($('gate').clientWidth||380)-48))})}
     catch(e){$('gBtn').textContent='Could not show the Google button. Reload and try again.'}}
   async function signIn(path,body){
-    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();try{localStorage.setItem('stocker.had','1')}catch(e){}await start();if(d.passwordOff)toast('Your password is switched off. Sign in with Google from now on.');return true}
+    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();try{localStorage.setItem('stocker.had','1')}catch(e){}if(d.fresh)await keepIntro();if(window.ToteIntro)ToteIntro.clear();await start();if(d.passwordOff)toast('Your password is switched off. Sign in with Google from now on.');return true}
     catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));if(e.code==='wrong_password')wrongIn($('passWord'));return false}}
   /* a wrong code: red, and a shake (CSS leaves the shake out under reduce motion). A second wrong try shakes again */
   /* email and password: one form, for a new account or one you have. A new phone starts on "create". */
@@ -267,6 +269,11 @@
     if(await signIn('/api/signin/password',{email:$('passTo').value.trim(),password:$('passWord').value,create:pwNew}))$('passWord').value='';
     else if(/already an account/.test(gateSaid)){pwMode(false);$('passWord').focus()}
     b.disabled=false});
+  /* what was answered before the account becomes the new home's setup, so nothing is asked twice */
+  async function keepIntro(){var x=window.ToteIntro&&ToteIntro.answers();if(!x)return;
+    var d=newDraft(null);d.counted=true;d.adults=x.adults;d.kids=x.kids;d.allergies=x.allergies;d.diet=x.diet;d.goal={health:'healthy',stock:'stock',waste:'waste'}[x.goal]||'';
+    d.personas=[autoType(d)];d.budget=0;d.about='';d.buddy='';
+    try{await api('/api/profile',{method:'POST',body:JSON.stringify(d)});try{localStorage.setItem('stocker.tour','1');localStorage.setItem('tote.first','1')}catch(e){}sortMark(['allergies','diet'])}catch(e){}}
   function wrongIn(inp){inp.setAttribute('aria-invalid','true');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}
   ['pin','mailCode','passWord'].forEach(function(id){var i=$(id);i.addEventListener('input',function(){i.removeAttribute('aria-invalid')});i.addEventListener('animationend',function(){i.classList.remove('shake')})});
   /* the next step slides in from the right, the step back from the left */
@@ -471,6 +478,9 @@
     [[fi,'shelf'],[ri,'bill']].forEach(function(x){x[0].addEventListener('change',function(){var f=x[0].files&&x[0].files[0];x[0].value='';if(!f)return;
       (async function(){try{await api('/api/agree',{method:'POST'})}catch(e){if(e.code==='locked')return}
         scan(async function(){return api('/api/scan/'+x[1],{method:'POST',body:JSON.stringify({image:await shrink(f)})})},x[1]==='shelf'?'Looking at the shelf':'Reading the bill')})()})});
+    var first=false;try{first=localStorage.getItem('tote.first')==='1'}catch(e){}
+    /* straight from the first questions: the one thing to do is scan a pack; the rest waits underneath, and no shopping list yet */
+    if(first){sn.classList.remove('primary');w.append(btn('btn primary block','Scan your first pack',function(){$('tellSnap').click()}),sn,terms,rt,row);v.append(w);return}
     w.append(sn,terms,rt,row);v.append(w);starterCard(v)}
   /* ---- health scores: a number out of 100 that always shows what it rests on. Neutral colours for every score: it reads the
      label data, it does not judge the food or anyone who eats it. ---- */
