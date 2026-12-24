@@ -75,7 +75,7 @@ await tryIt('score', async () => {
   check('opposite: "no artificial colours" on the pack is not a flagged additive', free && free.flagged.length === 0, free);
   const dup = A.healthScore(prod({ grade: 'c', nova: 3, additives: ['e129'], ingredients: 'sugar, allura red ac (e129)' }));
   check('opposite: one additive found twice counts once', dup && dup.flagged.length === 1, dup && dup.flagged);
-  check('every flagged additive carries the public body behind its flag', has('WATCH') && Object.values(A.WATCH).every((w) => w.name && /\b(EU|IARC|FDA|FSSAI|UK)\b/.test(w.why)), A.WATCH);
+  check('every flagged additive carries the public body behind its flag', has('WATCH') && Object.values(A.WATCH).every((w) => w.name && /\b(EU|IARC|FDA|FSSAI|UK|California)\b/.test(w.why)), A.WATCH);
 });
 
 // ---------- how it is said ----------

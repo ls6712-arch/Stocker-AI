@@ -34,7 +34,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8824';
   check('each row has its own score or says why not, lowest first', /Acme (corn chips|cola drink)[\s\S]*about 30/i.test(rows[0]) && rows.some((x) => /zorb puffs[\s\S]*no score/i.test(x)) && rows.some((x) => /pinot noir[\s\S]*not scored/i.test(x)) && rows.some((x) => /bananas[\s\S]*fresh/i.test(x)));
   const chips = box.locator('.items > li').filter({ hasText: /corn chips/i });
   await chips.locator('summary').click(); await wait(200); const c = await chips.innerText();
-  check('one item shows what it is made of, its processing and its additive with the source', /Made of\s+oats, salt/i.test(c) && /NOVA group 4 of 4: ultra-processed/.test(c) && /Aspartame · has an official warning or ban/.test(c) && /daily limit unchanged/.test(c) && (await chips.locator('a[href*="who.int"]').count()) === 1);
+  check('one item shows what it is made of, its processing and its additive with the source', /Made of\s+oats, salt/i.test(c) && /NOVA group 4 of 4: ultra-processed/.test(c) && /Aspartame · moderate concern/.test(c) && /daily limit unchanged/.test(c) && (await chips.locator('a[href*="who.int"]').count()) === 1);
   check('a better option can be looked for from the item', /Better options/.test(c));
   await chips.locator('summary').click();
   check('fresh food is said, and not in the number', /Plus 1 fresh fruit or vegetable/.test(t));
@@ -53,8 +53,8 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8824';
   check('each food links to its source', (await box.locator('a[href^="https://world.openfoodfacts.org/product/"]').count()) >= 4);
   await box.locator('summary', { hasText: 'Learn how scoring works' }).click(); await wait(800);
   // wait for the words themselves: a fixed pause was sometimes too short
-  await p.waitForFunction(() => /It is not an official rule/.test(document.getElementById('rcScore').innerText), null, { timeout: 5000 }).catch(() => {});
-  check('Learn says the mix is our own choice', /my own, with a source for each\. It is not an official rule/.test(await box.innerText()));
+  await p.waitForFunction(() => /or an official one/.test(document.getElementById('rcScore').innerText), null, { timeout: 5000 }).catch(() => {});
+  check('Learn says the mix is our own choice', /my own written rule[\s\S]*not Yuka.s rating or an official one/.test(await box.innerText()));
   if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT.replace('.png', '-learn.png') });
   if (hide) await hide.evaluate((e) => e.remove());
   // a line the database could not match: scan its barcode (typed here), and the line takes that pack's score

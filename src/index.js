@@ -1047,7 +1047,7 @@ async function keepPack(env, prod) {
   await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('pack:' + prod.code, JSON.stringify(slimProduct(prod))).run();
   await env.DB.prepare("DELETE FROM settings WHERE k IN (SELECT k FROM settings WHERE k LIKE 'pack:%' ORDER BY rowid DESC LIMIT -1 OFFSET 150)").run();
 }
-const flaggedIn = (prod) => Object.entries(WATCH).filter(([e, w]) => (prod.additives || []).includes(e) || w.rx.test(String(prod.ingredients || '').replace(LEFT_OUT, ' '))).map(([, w]) => w.name);
+const flaggedIn = (prod) => Object.entries(WATCH).filter(([, w]) => w.level !== 'limited').filter(([e, w]) => (prod.additives || []).includes(e) || w.rx.test(String(prod.ingredients || '').replace(LEFT_OUT, ' '))).map(([, w]) => w.name);
 // the findings of one label check, as separate phrases
 const foundIn = (c) => (c && (c.status === 'warn' || c.status === 'note') ? c.text.replace(/^(From the ingredient list|Good to know for your house rules): /, '').split(/\. (?:Check the label|For your house rules: )|; /).map((x) => x.replace(/\.$/, '').trim()).filter((x) => /^(contains|may contain|not labelled|has |lists |high in|my guess)/.test(x)) : []);
 function judgeLine(line, list, exact, profile) {
@@ -1055,7 +1055,7 @@ function judgeLine(line, list, exact, profile) {
   if (!usable.length) return { line, status: 'unchecked', why: 'no matching product with an ingredient list' };
   const tally = new Map();
   for (const p of usable) {
-    const said = new Set(foundIn(labelCheck(p, profile)).concat(flaggedIn(p).map((n) => 'lists ' + n + ', an additive with an official warning')));
+    const said = new Set(foundIn(labelCheck(p, profile)).concat(flaggedIn(p).map((n) => 'lists ' + n + ', an additive with an official concern')));
     for (const f of said) tally.set(f, (tally.get(f) || 0) + 1);
   }
   const n = usable.length;
@@ -1070,17 +1070,17 @@ function judgeLine(line, list, exact, profile) {
 // no number is made up for it. The app adds the lines up (receiptScore in app.js) and shows each one.
 const SPREAD = 25;
 // What one product is made of, for that item's own card: the list as the pack gives it, the processing markers in it, every
-// additive by name (and, for one with an official warning, who gave it and where to read it) and the figures per 100 g. All of
+// additive by name (and, for a rated one, who said what and where to read it) and the figures per 100 g. All of
 // it is what the product database holds for that pack; code only, nothing is written by the model.
 function itemRead(p) {
   if (!p) return null;
   const w = ingredientWatch(p), text = String(p.ingredients || '').replace(/^\s*ingredients?\s*[:\-]\s*/i, '').trim();
   const listed = text.replace(LEFT_OUT, ' ').toLowerCase(), adds = additivesOf(p);
-  for (const [e, x] of Object.entries(WATCH)) if (listed && x.rx.test(listed) && !adds.some((a) => a.code === e)) adds.push({ code: e, ins: 'INS ' + e.slice(1), name: x.name, role: '', watch: true });
+  for (const [e, x] of Object.entries(WATCH)) if (listed && x.rx.test(listed) && !adds.some((a) => a.code === e)) adds.push({ code: e, ins: 'INS ' + e.slice(1), name: x.name, role: '', watch: x.level !== 'limited' });
   return {
     name: [p.brand, p.name].filter(Boolean).join(' '), code: p.code || '', made: text.slice(0, 1500), partial: !!text && listPartial(text), nova: p.nova || 0,
     markers: w ? w.markers.concat(w.early).map((m) => ({ name: m.name, as: m.as || '' })) : [],
-    adds: adds.map((a) => ({ ins: a.ins, name: a.name, role: a.role, ...(WATCH[a.code] ? { why: WATCH[a.code].why, src: SRC[WATCH[a.code].src] } : {}) })),
+    adds: adds.map((a) => { const w = WATCH[baseOf(a.code)]; return { ins: a.ins, name: a.name, role: a.role, rating: ratingOf(a.code), ...(w ? { why: w.why, src: SRC[w.src] } : {}) }; }),
     per100: p.per100 || null,
   };
 }
@@ -1138,7 +1138,11 @@ async function checkReceipt(env, lines, profile, cc) {
 
 // ---------- health scores ----------
 // A score out of 100 for a scanned food: Tote's own sum of three inputs, each shown beside it, so the number always explains
-// itself. The mix (24 Dec) is the one Yuka publishes; the additive list and its levels are Tote's own. Nutrition (60): the
+// itself. The mix (24 Dec) is the one Yuka publishes; the levels are Tote's own, from this rule (not Yuka's ratings).
+// High: a regulator stopped allowing it (from 2006 on) or IARC group 1 or 2A. Moderate: IARC 2B, an EU warning label, EU food
+// safety authority says intake may be too high, or one regulator bans what another allows. Limited: too high only in some cases,
+// or a regulator is checking it again or asking for it to stop. Talc is kept at moderate although 2A: that is mostly non-food.
+// A rating is only here if its source was read; an unrated additive takes no points and is never called safe. Nutrition (60): the
 // Nutri-Score letter from Open Food Facts. Additives (30): less for each listed additive by its level (WATCH: high 30,
 // moderate 15, limited 6), and a food with a high one scores at most 49. Organic (10): an organic label on file. The NOVA
 // processing group is shown beside the score and not counted. A part the database does not have is left out and the rest
@@ -1146,7 +1150,7 @@ async function checkReceipt(env, lines, profile, cc) {
 // The score reads the label data; it is not a verdict on the food or on the person, so it never says healthy, unhealthy, safe
 // or junk, and never counts calories. On unless the home turns it off (scoresOn).
 const scoresOn = (profile) => !profile || profile.scores !== false;
-// where each warning comes from, so anyone can open it and read it (checked 23 Dec 2026)
+// where each warning comes from, so anyone can open it and read it (checked 23 and 24 Dec 2026)
 const SRC = {
   colour: 'https://www.legislation.gov.uk/eur/2008/1333/annex/V/data.pdf',
   red3: 'https://content.govdelivery.com/accounts/USFDA/bulletins/3ccd978',
@@ -1156,6 +1160,19 @@ const SRC = {
   bvo: 'https://www.fda.gov/food/food-additives-petitions/brominated-vegetable-oil-bvo',
   bromate: 'https://mail.fssai.gov.in/upload/media/5a9e6ec79cd7eFSSAI_News_Potassium_FNB_21_02_2018.pdf',
   aspartame: 'https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released',
+  sulfite: 'https://www.efsa.europa.eu/en/news/sulfites-safety-concern-high-consumers-data-lacking',
+  phosphate: 'https://efsa.europa.eu/en/press/news/190612',
+  glutamate: 'https://www.efsa.europa.eu/en/press/news/170712',
+  sucroseester: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10119783',
+  benzoate: 'https://efsa.europa.eu/en/efsajournal/pub/4433',
+  mei: 'https://publications.iarc.who.int/_publications/media/download/5699/90f37a063abbbd9e8e7501edcc13b9d06e251384.pdf',
+  ab418: 'https://legiscan.com/CA/text/AB418/2023',
+  red2g: 'https://eur-lex.europa.eu/eli/reg/2007/884/oj',
+  cyclamate: 'https://www.law.cornell.edu/cfr/text/21/189.135',
+  amaranth: 'https://webarchive.library.unt.edu/eot2008/20080924201409/http:/www.fda.gov/ora/compliance_ref/cpg/cpgfod/cpg587-200.htm',
+  talc: 'https://www.iarc.who.int/wp-content/uploads/2024/07/QA-Mono-Vol136.pdf',
+  fdadyes: 'https://www.fda.gov/news-events/press-announcements/hhs-fda-phase-out-petroleum-based-synthetic-dyes-nations-food-supply',
+  fdabht: 'https://www.fda.gov/news-events/press-announcements/fda-finalizes-food-chemical-safety-post-market-assessment-program-launches-reassessment-bht-ada',
 };
 const WATCH = {
   e102: { name: 'Tartrazine', level: 'moderate', why: 'EU: must carry a warning about activity and attention in children', src: 'colour', rx: /tartrazine|\byellow (?:no\.? ?|# ?)?5\b/ },
@@ -1172,7 +1189,59 @@ const WATCH = {
   e443: { name: 'Brominated vegetable oil', level: 'high', why: 'FDA: no longer allowed in US food since 2024', src: 'bvo', rx: /brominated vegetable oil|\bbvo\b/ },
   e924: { name: 'Potassium bromate', level: 'high', why: 'EU, UK and FSSAI: not allowed in food', src: 'bromate', rx: /potassium bromate/ },
   e951: { name: 'Aspartame', level: 'moderate', why: 'IARC: possibly carcinogenic (group 2B, 2023). WHO and FAO food additive experts kept the daily limit unchanged', src: 'aspartame', rx: /aspartame/ },
+  e128: { name: 'Red 2G', level: 'high', why: 'EU: use suspended in 2007 on safety grounds', src: 'red2g', rx: /\bred 2g\b/ },
+  e216: { name: 'Propylparaben', level: 'high', why: 'California: not allowed in food from 2027', src: 'ab418', rx: /propyl ?paraben|propyl p-hydroxybenzoate/ },
+  e217: { name: 'Sodium propylparaben', level: 'high', why: 'California: not allowed in food from 2027', src: 'ab418', rx: /sodium propyl ?paraben/ },
+  e251: { name: 'Sodium nitrate', level: 'high', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', src: 'nitrite', rx: /sodium nitrate/ },
+  e252: { name: 'Potassium nitrate', level: 'high', why: 'IARC: probably carcinogenic where it forms nitrosamines (group 2A)', src: 'nitrite', rx: /potassium nitrate|saltpet(?:er|re)/ },
+  e121: { name: 'Citrus red 2', level: 'moderate', why: 'FDA: started removing its approval in 2025', src: 'fdadyes', rx: /citrus red/ },
+  e123: { name: 'Amaranth', level: 'moderate', why: 'FDA: no longer allowed in US food since 1976; some other countries allow it', src: 'amaranth', rx: /amaranth (?:colou?r|dye)|\bred (?:no\.? ?|# ?)?2\b/ },
+  e150c: { name: 'Ammonia caramel', level: 'moderate', why: 'Can contain 4-MEI, which IARC calls possibly carcinogenic (group 2B)', src: 'mei', rx: /ammonia caramel|caramel (?:colou?r )?(?:iii|class iii)/ },
+  e150d: { name: 'Sulphite ammonia caramel', level: 'moderate', why: 'Can contain 4-MEI, which IARC calls possibly carcinogenic (group 2B)', src: 'mei', rx: /sulphite ammonia caramel|sulfite ammonia caramel|caramel (?:colou?r )?(?:iv|class iv)/ },
+  e220: { name: 'Sulphur dioxide', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /sul(?:ph|f)ur dioxide/ },
+  e221: { name: 'Sodium sulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /sodium sul(?:ph|f)ite/ },
+  e222: { name: 'Sodium bisulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /sodium (?:hydrogen |bi)sul(?:ph|f)ite/ },
+  e223: { name: 'Sodium metabisulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /sodium metabisul(?:ph|f)ite/ },
+  e224: { name: 'Potassium metabisulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /potassium metabisul(?:ph|f)ite/ },
+  e226: { name: 'Calcium sulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /calcium sul(?:ph|f)ite/ },
+  e227: { name: 'Calcium bisulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /calcium (?:hydrogen |bi)sul(?:ph|f)ite/ },
+  e228: { name: 'Potassium bisulphite', level: 'moderate', why: 'EU food safety authority: possible safety concern for people who eat a lot of sulphites (2022)', src: 'sulfite', rx: /potassium (?:hydrogen |bi)sul(?:ph|f)ite/ },
+  e338: { name: 'Phosphoric acid', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /phosphoric acid/ },
+  e339: { name: 'Sodium phosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /(?:mono|di|tri)?sodium phosphate/ },
+  e340: { name: 'Potassium phosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /(?:mono|di|tri)?potassium phosphate/ },
+  e341: { name: 'Calcium phosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /(?:mono|di|tri)?calcium phosphate/ },
+  e343: { name: 'Magnesium phosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /magnesium phosphate/ },
+  e450: { name: 'Diphosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /\bdiphosphate|pyrophosphate/ },
+  e451: { name: 'Triphosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /tripoly ?phosphate|triphosphate/ },
+  e452: { name: 'Polyphosphates', level: 'moderate', why: 'EU food safety authority: intake of phosphates may be over the safe daily amount, mostly for children (2019)', src: 'phosphate', rx: /polyphosphate|hexametaphosphate/ },
+  e473: { name: 'Sucrose esters of fatty acids', level: 'moderate', why: 'EU food safety authority: intake is over the safe daily amount for many groups', src: 'sucroseester', rx: /sucrose esters?/ },
+  e474: { name: 'Sucroglycerides', level: 'moderate', why: 'EU food safety authority: intake is over the safe daily amount for many groups', src: 'sucroseester', rx: /sucroglycerides?/ },
+  e620: { name: 'Glutamic acid', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /glutamic acid/ },
+  e621: { name: 'Monosodium glutamate', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /monosodium glutamate|\bmsg\b/ },
+  e622: { name: 'Monopotassium glutamate', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /monopotassium glutamate/ },
+  e623: { name: 'Calcium glutamate', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /calcium (?:di)?glutamate/ },
+  e624: { name: 'Monoammonium glutamate', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /ammonium glutamate/ },
+  e625: { name: 'Magnesium glutamate', level: 'moderate', why: 'EU food safety authority: intake may be over the safe daily amount (2017)', src: 'glutamate', rx: /magnesium (?:di)?glutamate/ },
+  e553b: { name: 'Talc', level: 'moderate', why: 'IARC: probably carcinogenic (group 2A, 2024), mostly from uses other than food', src: 'talc', rx: /\btalc\b/ },
+  e952: { name: 'Cyclamate', level: 'moderate', why: 'FDA: not allowed in US food; the EU allows it', src: 'cyclamate', rx: /cyclamate/ },
+  e210: { name: 'Benzoic acid', level: 'limited', why: 'EU food safety authority: some children could go over the safe daily amount (2016)', src: 'benzoate', rx: /benzoic acid/ },
+  e211: { name: 'Sodium benzoate', level: 'limited', why: 'EU food safety authority: some children could go over the safe daily amount (2016)', src: 'benzoate', rx: /sodium benzoate/ },
+  e212: { name: 'Potassium benzoate', level: 'limited', why: 'EU food safety authority: some children could go over the safe daily amount (2016)', src: 'benzoate', rx: /potassium benzoate/ },
+  e213: { name: 'Calcium benzoate', level: 'limited', why: 'EU food safety authority: some children could go over the safe daily amount (2016)', src: 'benzoate', rx: /calcium benzoate/ },
+  e132: { name: 'Indigo carmine', level: 'limited', why: 'FDA: asked food makers to stop using it (2025)', src: 'fdadyes', rx: /indigo carmine|\bblue (?:no\.? ?|# ?)?2\b/ },
+  e133: { name: 'Brilliant blue', level: 'limited', why: 'FDA: asked food makers to stop using it (2025)', src: 'fdadyes', rx: /brilliant blue|\bblue (?:no\.? ?|# ?)?1\b/ },
+  e143: { name: 'Fast green', level: 'limited', why: 'FDA: asked food makers to stop using it (2025)', src: 'fdadyes', rx: /fast green|\bgreen (?:no\.? ?|# ?)?3\b/ },
+  e321: { name: 'BHT', level: 'limited', why: 'FDA: checking its safety again (2026)', src: 'fdabht', rx: /\bbht\b|butylated hydroxytoluene/ },
+  e927a: { name: 'Azodicarbonamide', level: 'limited', why: 'FDA: checking its safety again (2026)', src: 'fdabht', rx: /azodicarbonamide/ },
 };
+// Every additive on the Open Food Facts list (ODbL, openfoodfacts.org), as number:name, and which of them that list holds an
+// EU safety review for. Made from taxonomies/additives.txt on 24 Dec 2026. A review on file is not the same as a rating.
+const ALL_ADDITIVES = new Map("100:Curcumin|106:flavin mononucleotide|101:Riboflavins|101a:E101a food additive|102:Tartrazine|103:Alkannin|104:Quinoline yellow|105:Fast Yellow AB|107:Yellow 2G|110:Sunset yellow FCF|111:Orange GGN|120:Cochineal|121:Citrus Red 2|122:Azorubine|123:Amaranth|124:Ponceau 4r|125:Scarlet GN|126:Ponceau 6R|127:Erythrosine|128:Red 2G|129:Allura red|130:Indanthrene blue RS|131:Patent blue v|132:Indigotine|133:Brilliant blue FCF|140:Chlorophylls and Chlorophyllins|141:Copper complexes of chlorophylls and chlorophyllins|142:Green s|143:Fast Green FCF|150:Caramel|150a:Plain caramel|150b:Caustic sulphite caramel|150c:Ammonia caramel|150d:Sulphite ammonia caramel|151:Brilliant black bn|152:Black 7984|153:Vegetable carbon|154:Brown FK|155:Brown ht|160:Carotenoids|160a:carotene|160b:Annatto|160c:Paprika extract|160d:Lycopene|160e:Beta-apo-8′-carotenal (c30)|160f:Ethyl ester of beta-apo-8'-carotenic acid (C 30)|161:Xanthophylls|161a:Flavoxanthin|161b:Lutein|161c:Cryptoaxanthin|161d:Rubixanthin|161e:Violaxanthin|161f:Rhodoxanthin|161g:Canthaxanthin|161h:Zeaxanthin|161i:Citranaxanthin|161j:Astaxanthin|162:Beetroot red|163:Anthocyanins|163a:Cyanidin|163b:Delphinidin|163c:Malvidin|163d:Pelargonidin|163e:Peonidin|163f:Petunidin|164:saffron|165:Gardenia Blue|166:Sandalwood|170:Calcium carbonates|171:Titanium dioxide|172:Iron oxides and iron hydroxides|173:Aluminium|174:Silver|175:Gold|180:Litholrubine bk|181:Tannin|182:Orcein|200:Sorbic acid|201:Sodium sorbate|202:Potassium sorbate|203:Calcium sorbate|209:Heptylparaben|210:Benzoic acid|211:Sodium benzoate|212:Potassium benzoate|213:Calcium benzoate|214:Ethyl p-hydroxybenzoate|215:Sodium ethyl p-hydroxybenzoate|216:Propyl para-hydroxybenzoate|217:Sodium propyl para-hydroxybenzoate|218:Methyl p-hydroxybenzoate|219:Sodium methyl p-hydroxybenzoate|220:Sulphur dioxide|221:Sodium sulphite|222:Sodium bisulphite|223:Sodium metabisulphite|224:Potassium metabisulphite|225:Calcium Disulphite|226:Calcium sulphite|227:Calcium bisulphite|228:Potassium bisulphite|230:Biphenyl|231:Orthophenyl phenol|232:Sodium orthophenyl phenol|233:Thiabendazole|234:Nisin|235:Natamycin|236:Formic acid|237:Sodium formiate|238:Calcium formiate|239:Hexamethylene tetramine|240:Formaldehyde|241:Gum Guaicum|242:Dimethyl dicarbonate|243:Ethyl lauroyl arginate|246:Glycolipids|249:Potassium nitrite|250:Sodium nitrite|251:Sodium nitrate|252:Potassium nitrate|260:Acetic acid|261:Potassium acetates|262:Sodium acetates|263:Calcium acetate|264:Ammonium acetate|265:Dehydroacetic acid|266:Sodium dehydroacetate|267:Buffered vinegar|270:Lactic acid|280:Propionic acid|281:Sodium propionate|282:calcium propionate|283:Potassium propionate|284:Boric acid|285:Sodium tetraborate (borax)|290:Carbon dioxide|296:Malic acid|297:Fumaric acid|300:Ascorbic acid|301:Sodium ascorbate|302:Calcium ascorbate|303:Potassium ascorbate|304:Fatty acid esters of ascorbic acid|306:Tocopherol-rich extract|307a:D-Alpha-tocopherol|307b:concentrated tocopherol|307c:DL-Alpha-tocopherol|308:Gamme-tocopherol|309:Delta-tocopherol|307:Alpha-tocopherol|310:Propyl gallate|311:Octyl gallate|312:Dodecyl gallate|313:Ethyl gallate|314:Guaiacum|315:Erythorbic acid|316:sodium erythorbate|317:Erythorbin acid|318:Calcium erythorbin|319:Tertiary-butylhydroquinone (tbhq)|320:Butylated hydroxyanisole (bha)|321:Butylated hydroxytoluene|322:Lecithins|322a:Oat lecithin|323:Anoxomer|324:Ethoxyquin|325:sodium lactate|326:potassium lactate|327:calcium lactate|328:ammonium lactate|329:Magnesium lactate|330:Citric acid|331:Sodium citrates|332:Potassium citrates|333:Calcium citrates|334:L(+)-tartaric acid|335:Sodium tartrates|336:Potassium tartrates|337:Potassium sodium tartrate|338:Phosphoric acid|339:Sodium phosphates|340:Potassium phosphates|341:Calcium phosphates|342:Ammonium phosphate|343:Magnesium phosphates|344:Lecithin citrate|345:Magnesium citrate|349:ammonium malate|350:Sodium malates|351:Potassium malate|352:Calcium malates|353:Metatartaric acid|354:Calcium tartrate|355:Adipic acid|356:Sodium adipate|357:Potassium adipate|359:ammonium adipate|363:Succinic acid|364:Sodium succinates|365:Sodium fumarate|366:Potassium fumarate|367:Calcium fumarate|368:ammonium fumarate|370:1\\|375:Nicotinic acid|380:Triammonium citrate|381:ferric ammonium citrate|383:calcium glycerophosphate|384:Isopropyl citrates|385:Calcium disodium ethylenediaminetetraacetate|388:Thiodipropionic acid|391:Phytic acid|392:Extracts of rosemary|399:Calcium lactobionate|400:Alginic acid|401:sodium alginate|402:Potassium alginate|403:Ammonium alginate|404:Calcium alginate|405:Propane-1\\|406:Agar|407:Carrageenan|407a:Processed eucheuma seaweed|408:Bakers yeast glycan|409:Arabinogalactan|410:Locust bean gum|411:E411 food additive|412:Guar gum|413:Tragacanth|414:Acacia gum|414a:E414a food additive|415:Xanthan gum|416:Karaya-gum|417:Tara gum|418:Gellan gum|419:Gum ghatti|420:Sorbitol|421:Mannitol|422:Glycerol|424:Curdlan|425:Konjac|426:Soybean hemicellulose|427:Cassia gum|428:Gelatine|429:peptone|430:Polyoxyethylene (8) stearate|431:Polyoxyethylene (40) stearate|432:Polyoxyethylene sorbitan monolaurate|433:Polyoxyethylene sorbitan monooleate|434:Polyoxyethylene sorbitan monopalmitate|435:Polyoxyethylene sorbitan monostearate|436:Polyoxyethylene sorbitan tristearate|440:Pectins|441:Superglycerinated hydrogenated rapeseed oil|442:Ammonium phosphatides|443:Brominated vegetable oil|444:Sucrose acetate isobutyrate|445:Glycerol esters of wood rosin|446:Succistearin|541:Sodium aluminium phosphate|542:Bone phosphate|543:E543 food additive|546:Magnesium pyrophosphate|550:Sodium silicate|450:Diphosphates|451:Triphosphates|452:Polyphosphates|457:Alpha-Cyclodextrine|458:Gamma-Cyclodextrine|459:Beta-cyclodextrine|460:Cellulose|461:methyl cellulose|462:Ethyl cellulose|463:Hydroxypropyl cellulose|464:Hydroxypropyl methyl cellulose|465:Ethyl methyl cellulose|466:Sodium carboxy methyl cellulose|467:Ethulose|468:Cross-linked sodium carboxymethylcellulose|469:Enzymatically hydrolysed carboxymethylcellulose|470:Sodium/potassium/calcium and magnesium salts of fatty acids|470a:Sodium/potassium and calcium salts of fatty acids|470b:Magnesium salts of fatty acids|471:Mono- and diglycerides of fatty acids|472:acid esters of mono- and diglycerides of fatty acids|472a:Acetic acid esters of mono- and diglycerides of fatty acids|472b:Lactic acid esters of mono- and diglycerides of fatty acids|472c:Citric acid esters of mono- and diglycerides of fatty acids|472d:Tartaric acid esters of mono- and diglycerides of fatty acids|472e:Mono- and diacetyltartaric acid esters of mono- and diglycerides of fatty acids|472f:Mixed acetic and tartaric acid esters of mono- and diglycerides of fatty acids|472g:Succinylated monoglycerides|473:Sucrose esters of fatty acids|473a:Oligoesters of sucrose type I|474:Sucroglycerides|475:Polyglycerol esters of fatty acids|476:Polyglycerol polyricinoleate|477:Propane-1\\|478:Lactylated fatty acid esters of glycerol and propane-1|479b:Thermally oxidised soya bean oil interacted with mono- and diglycerides of fatty acids|481:Sodium stearoyl-2-lactylate|482:Calcium stearoyl-2-lactylate|483:Stearyl tartrate|484:Stearyl citrate|485:Sodium stearoyl fumarate|486:Calcium stearoyl fumarate|487:sodium dodecyl sulfate|488:Ethoxylated Mono- and Di-Glycerides|489:Methyl glucoside-coconut oil ester|491:Sorbitan monostearate|492:Sorbitan tristearate|493:Sorbitan monolaurate|494:Sorbitan monooleate|495:Sorbitan monopalmitate|496:Sorbitan trioleate|500:Sodium carbonates|501:Potassium carbonates|502:Carbonates|503:Ammonium carbonates|504:Magnesium carbonates|505:Ferrous carbonate|507:Hydrochloric acid|508:Potassium chloride|509:Calcium chloride|510:ammonium chloride|511:Magnesium chloride|512:Stannous chloride|513:Sulphuric acid|514:Sodium sulphates|515:Potassium sulphates|516:Calcium sulphate|517:Ammonium sulphate|518:Magnesium sulphate|519:Copper sulphate|520:Aluminium sulphate|521:Aluminium sodium sulphate|522:Aluminium potassium sulphate|523:Aluminium ammonium sulphate|524:Sodium hydroxide|525:Potassium hydroxide|526:Calcium hydroxide|527:Ammonium hydroxide|528:Magnesium hydroxide|529:Calcium oxide|530:Magnesium oxide|535:Sodium ferrocyanide|536:Potassium ferrocyanide|537:ferrous hexacyanomanganate|538:Calcium ferrocyanide|539:sodium thiosulfate|551:Silicon dioxide|552:Calcium silicate|553:Magnesium silicates|553a:synthetic magnesium silicates|553b:Talc|554:Sodium aluminium silicate|555:Potassium aluminium silicate|556:Calcium aluminium silicate|557:hemimorphite|558:Bentonite|559:Aluminium silicate|560:Potassium silicate|570:Fatty acids|572:Magnesium stearate|573:Aluminium stearate|574:Gluconic acid|575:Glucono-delta-lactone|576:Sodium gluconate|577:Potassium gluconate|578:calcium gluconate|579:iron gluconate|580:Magnesium Gluconate|585:Ferrous lactate|586:4-hexylresorcinol|620:Glutamic acid|621:Monosodium glutamate|622:Monopotassium glutamate|623:Calcium diglutamate|624:Monoammonium glutamate|625:Magnesium diglutamate|626:Guanylic acid|627:Disodium guanylate|628:Dipotassium guanylate|629:Calcium guanylate|630:Inosinic acid|631:Disodium inosinate|632:Dipotassium inosinate|633:Calcium inosinate|634:Calcium 5'-ribonucleotide|635:Disodium 5'-ribonucleotide|636:Maltol|637:Ethyl maltol|369:Alanin|640:Glycine and its sodium salt|641:Leucine|650:Zinc acetate|710:Spiramycin|713:Tylosin|900:Dimethylpolysiloxane and Methylphenylpolysiloxane|900a:Dimethyl polysiloxane|900b:Methylphenylpolysiloxane|901:white and yellow beeswax|902:Candelilla wax|903:Carnauba wax|904:Shellac|905:Synthetic wax|905a:mineral oil|905b:petroleum jelly|905c:Petroleum wax|905d:Mineral oil high viscosity|905e:Mineral oil medium viscosity|905f:Mineral oil medium and low viscosity class II|905g:Mineral oil medium and low viscosity class III|906:Benzoin resin|907:Hydrogenated poly-1-decene|908:Rice bran wax|909:Spermaceti|910:Wax ester|911:Fatty acid methyl ester|912:Montanic acid esters|913:Lanolin|914:Oxidised polyethylene wax|915:Esters of Colophane|916:Calcium iodate|917:potassium iodate|918:Nitrogen oxides|919:Nitrosyl chloride|920:l-cysteine|921:L-cysteine hydrochloride monohydrate|922:Potassium persulfate|923:ammonium persulfate|924a:Potassium bromate|924b:Calcium bromate|925:Chlorine|926:Chlorine dioxide|927:Azodicarbonamide and Carbamide|927a:Azodicarbonamide|927b:Carbamide|928:Benzole peroxide|929:acetone peroxide|930:calcium peroxide|932:Nitrogen oxide|938:Argon|939:Helium|940:Dichlorodifluoromethane|941:Nitrogen|942:Nitrous oxide|943a:Butane|943b:Isobutane|944:Propane|945:chloropentafluoroethane|946:octafluorocyclobutane|948:Oxygen|949:Hydrogen|950:Acesulfame k|951:Aspartame|952:Cyclamic acid and its Na and Ca salts|953:isomalt|954:saccharin and its salts|955:Sucralose|956:Alitame|957:Thaumatin|958:Glycyrrhizin|959:Neohesperidine dihydrochalcone|960:Steviol glycosides|960a:Steviol glycosides from Stevia|960b:Rebaudioside from multiple gene donors expressed in Yarrowia lipolityca|960c:Enzymatically produced steviol glycosides|960d:Glucosylated steviol glycosides|961:Neotame|962:Salt of aspartame-acesulfame|963:Tagatose|964:Polyglycitol syrup|965:maltitol|966:Lactitol|967:Xylitol|968:Erythritol|969:Advantame|999:Quillaia extract|1000:Cholic acid|1001:Choline salt|1100:Alpha-Amylase|1101:Protease|1102:Glucose oxidase|1103:Invertase|1104:lipase|1105:Lysozyme|1200:Polydextrose|1201:Polyvinylpyrrolidone|1202:Polyvinylpolypyrrolidone|1203:Polyvinyl alcohol|1204:Pullulan|1205:Basic methacrylate copolymer|1206:Neutral methacrylate copolymer|1207:Anionic methacrylate copolymer|1208:Polyvinylpyrrolidone-vinyl acetate copolymer|1209:Polyvinyl alcohol-polyethylene glycol-graft-co-polymer|1210:Carbomer|1400:Dextrin|1401:Acid-treated modified starch|1402:Alkaline modified starch|1403:Bleached starch|1404:Oxidised starch|1405:Enzyme treated starch|1410:Monostarch phosphate|1411:Distarch glycerol|1412:Distarch phosphate|1413:Phosphated distarch phosphate|1414:Acetylated distarch phosphate|1420:Acetylated starch|1421:mono starch acetate|1422:Acetylated distarch adipate|1423:Acetylated distarch glycerol|1430:Distarch glycerine|1440:Hydroxypropyl starch|1441:Hydroxy propyl distarch glycerine|1442:Hydroxypropyl distarch phosphate|1443:Hydroxy propyl distarch glycerol|1450:Starch sodium octenyl succinate|1451:Acetylated oxidised starch|1452:Starch aluminium octenyl succinate|1503:Castor oil|1504:ethyl acetate|1505:Triethyl citrate|1510:Ethanol|1517:Glyceryl diacetate|1518:Glyceryl triacetate|1519:Benzyl alcohol|1520:Propylene glycol|1521:Polyethylene glycol".split('|').map((x) => [x.slice(0, x.indexOf(':')), x.slice(x.indexOf(':') + 1)]));
+const REVIEWED = new Set('100 101 101a 102 104 110 120 1205 122 123 124 127 128 129 131 132 133 140 141 142 150 150a 150b 150c 150d 151 1520 1521 153 154 155 160 160a 160b 160c 160d 160e 160f 161 161a 161b 161c 161d 161e 161f 161g 161h 161i 161j 162 163 163a 163b 163c 163d 163e 163f 171 172 174 175 180 200 202 203 210 211 212 213 214 220 221 222 223 224 226 227 228 234 235 239 242 243 250 251 252 280 281 282 283 284 285 300 301 302 304 306 307 307a 307b 307c 308 309 310 311 312 315 316 319 320 321 330 338 339 340 341 343 392 400 401 402 403 404 407 407a 410 413 415 416 417 418 432 433 434 435 436 444 450 451 452 459 464 473 473a 474 481 482 491 492 493 494 495 500 507 508 509 511 586 620 621 622 623 624 625 901 902 903 905 905a 905b 905c 905d 905e 905f 905g 912 914 950 951 955 957 960 965 968'.split(' '));
+// e450i is a form of e450, so it takes e450's rating; e150d and e472e are additives of their own and keep theirs
+const baseOf = (e) => (WATCH[e] ? e : String(e).replace(/(?!^)[iv]+$/, ''));
+const ratingOf = (e) => { const b = baseOf(e); return WATCH[b] ? WATCH[b].level : REVIEWED.has(b) ? 'none' : 'unrated'; };
+const WARNED = new Set(['colour', 'red3', 'tio2', 'nitrite', 'bha', 'bvo', 'bromate', 'aspartame']);
 const NUTRI_PTS = { a: 60, b: 45, c: 30, d: 15, e: 0 };
 const NOVA_PTS = { 1: 30, 2: 20, 3: 15, 4: 0 };
 const NOVA_SAY = { 1: 'unprocessed or minimally processed', 2: 'a cooking ingredient', 3: 'processed', 4: 'ultra-processed' };
@@ -1184,7 +1253,7 @@ const HIGH_CAP = 49;
 const ORGANIC = /^[a-z]{2}:(?:organic|usda-organic|eu-organic|canada-organic|india-organic|jaivik-bharat)$/;
 // the one place the sum is done, for a fresh label and for a score kept from before. organic null = not known, so left out
 function scoreOf(grade, codes, addKnown, organic) {
-  const found = [...new Set(codes)].filter((e) => WATCH[e]).sort();
+  const found = [...new Set(codes.map(baseOf))].filter((e) => WATCH[e]).sort();
   const parts = { nutrition: NUTRI_PTS[grade], additives: addKnown ? Math.max(0, PART_MAX.additives - found.reduce((t, e) => t + LEVEL_OFF[WATCH[e].level], 0)) : null, organic: organic === null ? null : organic ? PART_MAX.organic : 0 };
   const basis = Object.keys(PART_MAX).filter((k) => parts[k] !== null);
   const got = basis.reduce((t, k) => t + parts[k], 0), max = basis.reduce((t, k) => t + PART_MAX[k], 0);
@@ -1197,7 +1266,7 @@ function healthScore(prod) {
   if (!prod || !prod.grade || !(prod.grade in NUTRI_PTS)) return null;
   if (prod.never || (prod.cats || []).some((c) => NOT_SCORED.test(c))) return null;
   const listed = String(prod.ingredients || '').replace(LEFT_OUT, ' ');
-  const found = (prod.additives || []).filter((e) => WATCH[e]);
+  const found = (prod.additives || []).map(baseOf).filter((e) => WATCH[e]);
   for (const [e, w] of Object.entries(WATCH)) if (listed && (w.rx.test(listed) || new RegExp('\\b(?:e|ins)[ -]?' + e.slice(1) + '\\b').test(listed))) found.push(e);
   const addKnown = (prod.additives || []).length > 0 || !!listed.trim();
   return { ...scoreOf(prod.grade, found, addKnown, (prod.labels || []).some((l) => ORGANIC.test(l))), nova: prod.nova || 0 };
@@ -1227,7 +1296,7 @@ function scoreLine(s) {
 // text, and the additive numbers the database derived from the full list. It counts processing markers: one point for each class of
 // the published NOVA group-4 markers (flavours, flavour enhancers, colours, emulsifiers, emulsifying salts, sweeteners, thickeners
 // and gelling agents, glazing agents, modified starch, extracted substances such as maltodextrin, hydrogenated fats), one for
-// added sugar among the first three ingredients, one for refined flour first, and two for each additive with an official warning
+// added sugar among the first three ingredients, one for refined flour first, and two for each additive with a warning or ban
 // (WATCH). Acids, raising agents, vitamins, spices, yeast, pectin and agar are not markers. The result is a band and the points
 // behind it, never a number out of 100: it rests on the list alone, with no nutrition figures, so it is an estimate and says so.
 // It never feeds the better-options ranking, which needs an official score. Code only; the model writes nothing here.
@@ -1284,7 +1353,9 @@ function ingredientWatch(prod) {
   // only what the pack names at the top level counts: sugar inside the brackets of the first ingredient has no known place in the order
   if (first.some((x) => ADDED_SUGAR.test(x.replace(/\([^)]*\)?|\[[^\]]*\]?/g, ' ')))) early.push({ id: 'sugar-early', name: 'Added sugar is among the first three ingredients', short: 'Sugar in the first three', pts: 1 });
   if (first[0] && REFINED_LEAD.test(first[0]) && !WHOLE_LEAD.test(first[0])) early.push({ id: 'refined-first', name: 'Refined flour is the first ingredient', short: 'Refined flour first', pts: 1 });
-  const flagged = [...nums].filter((e) => WATCH[e]).concat(Object.keys(WATCH).filter((e) => !nums.has(e) && listed && WATCH[e].rx.test(listed))).sort()
+  // processing markers, not a second additive score: only warnings and bans count here, not intake limits (those are markers already)
+  const strong = (e) => WATCH[e] && WARNED.has(WATCH[e].src);
+  const flagged = [...nums].filter(strong).concat(Object.keys(WATCH).filter((e) => strong(e) && !nums.has(e) && listed && WATCH[e].rx.test(listed))).sort()
     .map((e) => ({ code: e, name: WATCH[e].name, why: WATCH[e].why, pts: 2 }));
   const points = markers.length + early.length + flagged.length * 2;
   const partial = !foreign && listPartial(text);
@@ -1444,7 +1515,8 @@ function additivesOf(prod) {
   for (const m of listed.matchAll(/\b(?:e|ins)[ -]?(\d{3,4}[a-d]?)\b/g)) found.add('e' + m[1]);
   return [...found].sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)).slice(0, 24).map((e) => {
     const a = ADDITIVES[e];
-    return { code: e, ins: 'INS ' + e.slice(1).toUpperCase(), name: a ? a[0] : '', role: a ? a[1] : '', watch: !!WATCH[e] };
+    const w = WATCH[baseOf(e)];
+    return { code: e, ins: 'INS ' + e.slice(1).toUpperCase(), name: a ? a[0] : ALL_ADDITIVES.get(e) || '', role: a ? a[1] : '', watch: !!w && w.level !== 'limited', rating: ratingOf(e) };
   });
 }
 const ADDED_SUGAR = /\b(?:(?:cane |brown |raw |invert |icing |castor |powdered |coconut |palm |date )?sugars?|jaggery|\bgur\b|honey|glucose(?: syrup)?|dextrose|fructose|sucrose|maltose|corn syrup|rice syrup|malt extract|maltodextrin|maple syrup|agave(?: syrup| nectar)?|golden syrup|molasses|treacle|date (?:paste|syrup)|(?:fruit )?juice concentrate|concentrated (?:fruit )?juice|condensed milk)\b/;

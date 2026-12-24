@@ -470,7 +470,7 @@
     if(!sum.length)row('Markers','None found in what is on file');
     box.append(ul);
     var tot=sum.length?sum.join(' + ')+' = '+h.points:'0';
-    box.append(el('p','sub','Points: '+tot+'. 0 is few processing markers, 1 or 2 some, 3 or more many. These are the markers the NOVA system names for ultra-processed food, counted from the list; sugar among the first three ingredients and refined flour first count one each; an additive with an official warning counts two.'));
+    box.append(el('p','sub','Points: '+tot+'. 0 is few processing markers, 1 or 2 some, 3 or more many. These are the markers the NOVA system names for ultra-processed food, counted from the list; sugar among the first three ingredients and refined flour first count one each; an additive with an official warning or ban counts two.'));
     var more=h.foreign?'The ingredient list on file is not in English, so only the additive numbers were read.':h.partial?'Only the start of the list is on file, so there may be more.':h.basis==='numbers'?'The ingredient list itself is not on file, so this cannot say a pack has few markers.':'';
     if(more)box.append(el('p','sub',more));
     box.append(el('p','sub','From Open Food Facts; the pack can differ.'));return box}
@@ -880,7 +880,7 @@
       var fx=el('div','stats');[[basket.scored,'scored'],[basket.fresh,'fresh fruit and veg'],[basket.unscored,'no score']].forEach(function(x){var d=el('div');d.append(el('b','',String(x[0])),el('span','',x[1]));fx.append(d)});top.append(fx);
       v.append(top);
     } else {
-      top.append(el('p','kicker','Health scores'),el('h2','','Scan a pack to see its score'),el('p','sub','A score out of 100 from the label: nutrition, how processed it is, and additives with an official warning. Plus what the pack claims against what is in it.'));
+      top.append(el('p','kicker','Health scores'),el('h2','','Scan a pack to see its score'),el('p','sub','A score out of 100 from the label: nutrition, additives and an organic label. Plus what the pack claims against what is in it.'));
       top.append(btn('btn primary block','Scan a barcode',function(){$('capCode').click()}));
       v.append(top);
     }
@@ -1689,7 +1689,7 @@
   function whyBlock(r){
     var w=whyScore(r),box=el('div','why'),n=r.scored.length,foods=function(k){return k+(k===1?' food':' foods')};box.append(el('h4','','Why '+r.score+'?'));
     var say={nutrition:'Nutri-Score grades: '+Object.keys(w.grades).sort().map(function(g){return w.grades[g]+' \u00d7 '+g}).join(', ')+'. A is best, E is lowest.',
-      additives:w.flags.length?w.flags.slice(0,3).map(function(f){return f.name+' in '+f.food}).join(', ')+(w.flags.length>3?' and '+(w.flags.length-3)+' more':'')+(w.flags.length===1?', which has':', which have')+' an official warning or ban.':'None from my warning list.',
+      additives:w.flags.length?w.flags.slice(0,3).map(function(f){return f.name+' in '+f.food}).join(', ')+(w.flags.length>3?' and '+(w.flags.length-3)+' more':'')+(w.flags.length===1?', which has':', which have')+' an official concern on record.':'None with an official concern on record.',
       organic:w.organic?w.organic+' of '+foods(n)+(w.organic===1?' has':' have')+' an organic label on file.':'No organic label on file for these foods.'};
     w.parts.forEach(function(p){if(!p.max)return;var row=el('div','whyrow'),hd=el('div','whyhd'),bar=el('div','whybar'),fill=el('i');hd.append(el('span','name',cap(p.k)),el('b','',p.got+' of '+p.max));
       fill.style.width=Math.round(p.got/p.max*100)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);row.append(hd,bar,el('p','sub',say[p.k]));box.append(row)});
@@ -1704,7 +1704,7 @@
       ['Additives, up to 30 points','Starts at 30. High takes off 30 and holds the food at 49 or lower: banned somewhere, or IARC group 2A. Moderate takes off 15: IARC group 2B, or an EU warning label. The list is short, so an additive that is not on it has not been judged.'],
       ['Organic, 10 points','Given when the product data carries an organic label.'],
       ['Processing is not counted','The NOVA group is shown on each food, so you can see it, but it does not change the number.'],
-      ['Who chose this mix','The 60, 30 and 10 split is the one the Yuka app publishes. The additive list and levels are my own, with a source for each. It is not an official rule.'],
+      ['Who chose this mix','The 60, 30 and 10 split is the one the Yuka app publishes. Each additive level follows my own written rule on what official bodies have said, with a source for each. It is not Yuka\u2019s rating or an official one.'],
       ['What it cannot tell you','How much you eat, or what suits you. It compares products. It does not check allergies: that is in Ingredients below.']
     ].forEach(function(x){var li=el('li','ingrow');li.append(el('div','name',x[0]),el('div','sub',x[1]));ul.append(li)});d.append(ul);return d}
   /* One item's own card: what it is made of, how it was processed, every additive, the figures, and where each comes from. */
@@ -1720,8 +1720,8 @@
     if(r.nova===4)box.append(srcLink(SCI.upf,'Research: ultra-processed food and health (BMJ 2024, observational)'));
     part('Additives');
     if(!r.adds.length)say(r.made?'None listed by number or warning. That is only what the list shows.':'Nothing to read.');
-    else{var ul=el('ul','list');r.adds.slice().sort(function(a,b){return (b.why?1:0)-(a.why?1:0)}).forEach(function(a){var li=el('li','ingrow'+(a.why?' warn':''));
-      li.append(el('div','name',(a.name?cap(a.name):a.ins)+(a.why?' \u00b7 has an official warning or ban':'')),el('div','sub',[a.role,a.name?a.ins:'not in my list yet'].filter(Boolean).join(' \u00b7 ')+(a.why?'. '+a.why+'.':'')));
+    else{var ul=el('ul','list');r.adds.slice().sort(function(a,b){return (b.why?1:0)-(a.why?1:0)}).forEach(function(a){var li=el('li','ingrow'+(a.why&&a.rating!=='limited'?' warn':''));
+      li.append(el('div','name',(a.name?cap(a.name):a.ins)+(a.why?' \u00b7 '+a.rating+' concern':a.rating==='unrated'?' \u00b7 not rated':'')),el('div','sub',[a.role,a.name?a.ins:'name not on file'].filter(Boolean).join(' \u00b7 ')+(a.why?'. '+a.why+'.':'')));
       if(a.src)li.append(srcLink(a.src,'Read the source'));ul.append(li)});box.append(ul)}
     var n=r.per100,N=[['sugar','Sugar'],['salt','Salt'],['sat','Saturated fat'],['fat','Fat'],['fibre','Fiber'],['trans','Trans fat']],bits=n?N.filter(function(k){return typeof n[k[0]]==='number'}).map(function(k){return k[1]+' '+n[k[0]]+' g'}):[];
     if(bits.length){part('In 100 g');say(bits.join(' \u00b7 '))}
