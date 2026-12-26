@@ -142,7 +142,7 @@ html.big{zoom:1.16}
 .busy .totehost{width:128px;height:128px;margin:-8px 0 -10px}
 .says{position:relative;background:rgba(255,255,255,.14);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:.9063rem;line-height:1.35;color:var(--hero-fg)!important;margin-top:8px}
 .tote3d{display:block;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.herorow{display:flex;align-items:center;gap:8px}.herorow>div:first-child{flex:1;min-width:0}
+.herorow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.herorow>div:first-child{flex:1 1 10em;min-width:0}
 .totehost{flex:none;width:112px;height:112px;margin:-10px -10px -6px 0}
 .chathead{display:flex;align-items:center;gap:10px}.chathead .totehost{flex:none;width:84px;height:84px;margin:-6px 0 -6px -8px}.chathead>div:last-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .chat{display:flex;flex-direction:column;gap:8px;max-height:44vh;max-height:44dvh;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
@@ -605,6 +605,7 @@ dialog.sheet h2{font-size:1.5rem}
       <p class="sub" id="passHint">At least 8 characters.</p>
       <button type="submit" class="btn primary block" id="passGo">Create account</button>
       <p class="sub" id="passForgot" hidden>Forgot it? Use Google with the same email.</p>
+      <button type="button" class="linkbtn" id="passMail" hidden>Forgot it? Email me a code</button>
       <button type="button" class="linkbtn" id="passSwap">I already have an account</button>
     </form>
     <form class="stack" id="mailForm" hidden>
@@ -776,6 +777,12 @@ dialog.sheet h2{font-size:1.5rem}
     <div class="grab"></div>
     <h2 id="shareH">Share with your household</h2>
     <p class="sub" id="shareHow" style="font-size:.9375rem">Send this link to anyone at home, and tell them the passcode. Each person types their own name, so the activity shows who did what. Everyone sees the same list.</p>
+    <div id="famBox" hidden>
+      <div id="famList" style="display:flex;flex-direction:column;gap:10px;margin:4px 0 12px"></div>
+      <p class="sub" id="famSay" role="status" style="font-size:.9375rem;min-height:1.4em"></p>
+      <button type="button" class="btn primary block" id="famInvite">Make an invite link</button>
+      <button type="button" class="btn block" id="famLeave" style="color:var(--bad)">Leave this home</button>
+    </div>
     <p class="heard" id="shareLink" style="font-style:normal;user-select:all;overflow-wrap:anywhere"></p>
     <button type="button" class="btn primary block" id="shareCopy">Copy link</button>
     <p class="sub" id="shareMe"></p>
@@ -851,7 +858,7 @@ dialog.sheet h2{font-size:1.5rem}
       <button type="button" id="menuRemind"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span><b>Reminders and what I learned</b><small id="menuRemSub"></small></span></button>
       <button type="button" id="menuOwner" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 8.7l5.4-.8z"/></svg><span><b>Owner tools</b><small id="menuOwnerS">Friends testing, Tote's answers, test scores</small></span></button>
       <button type="button" id="lockBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>Lock Tote</b><small id="lockSub">Ask for your code again</small></span></button>
-      <button type="button" id="menuOutAll" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span><b>Sign out everywhere</b><small>Every phone signed in to this home</small></span></button>
+      <button type="button" id="menuOutAll" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span><b>Sign out everywhere</b><small>Every phone signed in as you</small></span></button>
       <button type="button" id="menuPrivacy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/></svg><span><b>Privacy notice</b><small>What is kept, and who can read it</small></span></button>
       <button type="button" id="menuDelete" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span><b>Delete my home</b><small>Everything in it, for good</small></span></button>
     </div>

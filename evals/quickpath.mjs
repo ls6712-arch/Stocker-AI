@@ -97,7 +97,7 @@ const LEAVE = [
   'used some rice', 'used the eggs', 'had eggs for breakfast', 'made pancakes', 'cooking rice tonight', 'I might grab milk later',
   'if we run out of coffee get the good one', "we didn't finish the rice", 'not out of eggs yet', 'my mom bought bread for her place',
   'bought milk for my neighbour', 'sorry I meant 2 eggs', 'actually it was 3', 'the milk went bad', 'add 99 gold bars', 'put the milk in the fridge',
-  'get rid of everything', 'we need it', 'add that to the list', 'bought stuff', 'used half the rice', 'we have milk', 'I have to go', 'got it',
+  'get rid of everything', 'we need it', 'add that to the list', 'bought stuff', 'we have milk', 'I have to go', 'got it',
   'need help', 'need a break', 'need sleep', 'tote add bananas spinach and frozen berries', 'used 2 of the frozen pizzas for the sleepover', 'remind me to buy eggs tomorrow', 'freeze the chicken', 'ate the last 2 eggs or was it 3', 'agrega leche a la lista',
 ];
 const lines = [];

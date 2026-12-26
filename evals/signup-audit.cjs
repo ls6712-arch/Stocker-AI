@@ -71,7 +71,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   const menu = async (p) => ({ out: await p.shown('#lockBtn'), outAll: await p.shown('#menuOutAll'), priv: await p.shown('#menuPrivacy'), del: await p.shown('#menuDelete'), homes: await p.shown('#menuOwner'), score: await p.shown('#menuOwner'), share: await p.shown('#menuShare'), lock: ((await p.locator('#lockBtn b').textContent()) || '').trim() });
   const ma = await menu(a);
   check('Her menu has Sign out, Sign out everywhere, the privacy notice and Delete my home', ma.out && ma.lock === 'Sign out' && ma.outAll && ma.priv && ma.del, ma);
-  check('...and none of the owner\'s pages, nor a way to share a sign-in she cannot share', !ma.homes && !ma.score && !ma.share, ma);
+  check('...and none of the owner\'s pages, but a way to share her home with the people in it', !ma.homes && !ma.score && ma.share, ma);
   await a.shot('2-menu');
   await a.click('#lockBtn'); await a.wait(600);
   check('Signing out goes back to the sign-in screen and says so', (await a.shown('#signin')) && /Signed out/.test(await a.msg()), await a.msg());
@@ -123,6 +123,31 @@ fs.mkdirSync(SHOTS, { recursive: true });
   check('...lists both sign-ups by first name, marked as signed up, with no code to hand out for them', hs.rows.length === 2 && hs.rows.every((r) => /signed up/.test(r.name) && !r.newCode) && hs.rows.some((r) => /Asha/.test(r.name)) && hs.rows.some((r) => /Carla/.test(r.name)), hs.rows);
   await late.shot('5-homes');
   await late.closeAll();
+
+  // ---- a household: Asha asks someone in, with every home taken ----
+  await g.menu(); await g.click('#menuShare'); await g.wait(600);
+  check('Her share sheet lists who is in the home and offers a link', (await g.shown('#famInvite')) && !(await g.shown('#shareCopy')) && !(await g.shown('#famLeave')) && /Asha \(you\)/.test(await g.locator('#famList').textContent()), await g.locator('#shareDlg').textContent());
+  await g.click('#famInvite'); await g.wait(700);
+  const link = ((await g.locator('#shareLink').textContent()) || '').trim();
+  check('The link is shown, with how long it works', /\/#join=[A-Z0-9]{12}$/.test(link) && /7 days/.test(await g.locator('#famSay').textContent()), link);
+  await g.shot('h1-invite');
+  const kin = await phone();
+  await kin.goto(BASE + '/#join=' + link.split('#join=')[1]); await kin.waitForSelector('#signin:not([hidden])', { timeout: 8000 }).catch(() => {}); await kin.wait(500);
+  check('The link opens on an invitation to join, and the code is gone from the address', /invited to join a household/.test(await kin.msg()) && !/join=/.test(kin.url()) && !(await kin.locator('#intro').isVisible().catch(() => false)), await kin.msg());
+  await kin.shot('h2-invited');
+  await kin.byMail('ravi@example.com');
+  check('Signing in from it opens Asha\'s home, not a new one', (await kin.inApp()) && (await sql('SELECT COUNT(*) AS n FROM homes'))[0].n === 2 && (await kin.evaluate(async () => (await (await fetch('/api/items', { credentials: 'same-origin' })).json()).me)) === 'Ravi', await kin.msg());
+  await kin.closeAll(); await kin.menu();
+  const mk = await menu(kin);
+  check('A member can share and sign out, but not delete the home', mk.share && mk.outAll && !mk.del, mk);
+  await kin.click('#menuShare'); await kin.wait(600);
+  check('...and sees who is there, with Leave and no addresses', (await kin.shown('#famLeave')) && !(await kin.shown('#famInvite')) && !/@/.test(await kin.locator('#famList').textContent()), await kin.locator('#shareDlg').textContent());
+  await kin.shot('h3-member');
+  await kin.closeAll();
+  await g.closeAll(); await g.menu(); await g.click('#menuShare'); await g.wait(700);
+  await g.click('#famList button'); await g.wait(300); await g.click('#famList button'); await g.wait(900);
+  check('Asha removes them with two taps', /can no longer open/.test(await g.locator('#famSay').textContent()) && (await kin.evaluate(async () => (await fetch('/api/items', { credentials: 'same-origin' })).status)) === 401, await g.locator('#famSay').textContent());
+  await g.closeAll();
 
   // ---- 7. delete my home ----
   const home = (await sql("SELECT home FROM accounts WHERE email = 'carla@example.com'"))[0].home;

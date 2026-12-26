@@ -243,13 +243,24 @@ Settings (Cloudflare dashboard; `keep_vars` keeps them across deploys): `GOOGLE_
 
 Checks: `evals/signup.mjs` (`npm run test:signup`, part of `npm test`), 104 checks on the real code and SQL with stand-ins for Google's keys, the mail service and the model, each with its opposite. `evals/signup-audit.cjs` (`npm run test:signup:browser`) walks sign-in, the cap, the owner's sheet, signing out and deleting a home in phone-sized browsers on `evals/e2e/server.mjs` (36 checks); Google's button is a stand-in there, because Google's script cannot load in the test browser.
 
-Not built: more than one sign-in per home, sign-in by phone number, exporting a home, writing to the waiting list when a place opens (the addresses are in `waitlist`).
+Not built: sign-in by phone number, exporting a home, writing to the waiting list when a place opens (the addresses are in `waitlist`).
 
 
 **Passwords (24 Dec, branch `tote-signin`).** `PASSWORD_SIGNIN=on` adds `POST /api/signin/password` (email and password, 8 to 128 characters; `create` makes the account). Only a salted PBKDF2-SHA-256 hash (100,000 rounds) is kept, in `accounts.pw`. Ten tries per address per ten minutes. The address is not verified, so a later Google or mailed-code sign-in on it removes the password and locks the phones it had signed in. There is no password reset. While it is on, the sign-in screen shows the password form instead of the mailed-code form.
 
 
 **First visit (24 Dec, branch `tote-onboarding`).** With email sign-up on, a phone that has never signed in gets `public/intro.js` before the sign-in screen: goal, household, allergies and diet, one example pack to try (made-up, labelled, scored by the real formula), a summary, then the account. Answers stay on the phone until a new account exists, then become its profile. Check: `evals/intro-audit.cjs`. No paywall and no step counting yet.
+
+## Household sign-ins and the five-household fixes (26 Dec 2026, branch `tote-household-1`)
+
+Five households tried Tote on 25 Dec; this is what was fixed.
+
+- **A household.** The person who made a signed-up home can make a link (`POST /api/home/invite`, `/#join=` + 12 characters, about 59 bits; only its hash is kept, in `invites`; one live link per home, 7 days, 10 a day). Signing up through it (`invite` in the sign-in request) makes an account in that home with its own name, up to 6 sign-ins. An address with a home of its own is refused (`have_home`); a dead link makes no home (`bad_invite`). Members see who is there (no addresses) and can leave; the founder sees addresses and can remove people; only the founder can delete the home or make links. Removing or leaving also drops that person's reminder subscriptions. "Sign out everywhere" is per person.
+- **Known limit.** Passwords are not tied to a checked address. If someone with a link signs up under another person's address, and that person later signs in with Google or a mailed code, they land in the inviter's home (the password is switched off, but the home is the inviter's). They can see whose it is and leave.
+- **Health rules on packs.** Low salt, Low sugar and Diabetic warn from the pack's figures per 100 g (salt over 1.5 g, sugar over 22.5 g; half for drinks). A missing figure is said.
+- **Use first** never names things that are not eaten (diapers, wipes, soap).
+- **Read by code, no model:** "ran outta", "coffee's running low", "<name> bought more X", "fed the cat 2 cans", "X has gone off", "used half the X" (half of what is kept), "took his vitamin", "used some X" (answered, nothing changed), "we are not out of X", "what do I have?", "did I finish the X?", "what did we buy this week?", "don't add X", "undo" (presses the last Undo buttons). Each only for things the home keeps. Checks: `evals/home-jobs.mjs`.
+- **Also:** an allergy of one's own in the first questions; "Forgot it? Email me a code" where mail is configured; larger text no longer squeezes the welcome card; "2 packs"; "Family with kids" when the family is not four.
 
 ## The first run (17 Nov 2026, branches `tote-welcome-1` to `tote-welcome-3`)
 

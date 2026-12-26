@@ -355,7 +355,7 @@ const SCOPE_RE = new RegExp('\\b(FROM|INTO|UPDATE|JOIN|TABLE(?:\\s+IF\\s+NOT\\s+
 const homePrefix = (id) => { if (!/^[a-z0-9]{6,16}$/.test(String(id))) throw new Error('bad home'); return 'h_' + id + '_'; };
 function scopeSql(sql, id) {
   const pre = homePrefix(id);
-  if (/\b(homes|accounts|waitlist|signin_codes|checks)\b|sqlite_|\bh_[a-z0-9]+_/i.test(sql)) throw new Error('not for a home');
+  if (/\b(homes|accounts|waitlist|signin_codes|invites|checks)\b|sqlite_|\bh_[a-z0-9]+_/i.test(sql)) throw new Error('not for a home');
   const out = sql.replace(/\b(INDEX(?:\s+IF\s+NOT\s+EXISTS)?\s+)(\w+)(?=\s+ON\b)/gi, '$1' + pre + '$2').replace(SCOPE_RE, '$1$2' + pre + '$3');
   // Fail closed: every table a home's query names must now be that home's own. A table nobody added to HOME_TABLES (a new
   // feature's table, or a shared one) is refused here instead of being read or written in the shared database.
@@ -390,8 +390,8 @@ async function homeOf(request, env) {
   if (am) {
     const age = dayGap(am[2], utcDay());
     if (!(age >= 0 && age <= SIGNED_IN_DAYS)) return null;
-    const a = await env.DB.prepare('SELECT a.id, a.epoch, a.home, h.name, h.off, h.seen FROM accounts a JOIN homes h ON h.id = a.home WHERE a.id = ?').bind(am[1]).first().catch(() => null);
-    return a && !a.off && same(pk, await acctToken(env, a, am[2])) ? { id: a.home, name: a.name, seen: a.seen, acct: a.id } : null;
+    const a = await env.DB.prepare('SELECT a.id, a.epoch, a.home, h.name, h.off, h.seen, h.acct AS founder FROM accounts a JOIN homes h ON h.id = a.home WHERE a.id = ?').bind(am[1]).first().catch(() => null);
+    return a && !a.off && same(pk, await acctToken(env, a, am[2])) ? { id: a.home, name: a.name, seen: a.seen, acct: a.id, founder: a.id === a.founder } : null;
   }
   const m = /^h\.([a-z0-9]{6,16})\.[0-9a-f]{64}$/.exec(pk);
   if (!m) return null;
@@ -459,6 +459,16 @@ async function sendCode(env, email, code) {
   });
   return r.ok;
 }
+// A household (26 Dec 2026): whoever made the home can make a link; each person who joins has a sign-in and a name of their own.
+const HOUSEHOLD_MAX = 6; // sign-ins to one home, the founder included
+const INVITE_DAYS = 7;
+const inviteKey = async (env, code) => sha('stocker:invite:v1:' + (await saltOf(env)) + ':' + cleanCode(code));
+// the home a live link opens, or null
+async function invitedHome(env, code) {
+  if (cleanCode(code).length !== 12) return null;
+  const row = await env.DB.prepare('SELECT i.home, i.expires FROM invites i JOIN homes h ON h.id = i.home WHERE i.code_hash = ? AND h.off = 0').bind(await inviteKey(env, code)).first().catch(() => null);
+  return row && row.expires > Date.now() ? row.home : null;
+}
 const nameFromEmail = (email) => { const n = cleanName(email.split('@')[0].split(/[._+\d-]/)[0]); return n ? n[0].toUpperCase() + n.slice(1) : ''; };
 // A password is never kept: only a salted, slow hash of it. 100,000 rounds is the most Cloudflare's runtime allows.
 const PW_ROUNDS = 100000;
@@ -475,10 +485,22 @@ async function pwRight(password, stored) {
 // Let an address in (who.pw set means a new password account, whose address nobody has checked): its own home if it has one, a new home if there is a place, the waiting list if there is not.
 async function enter(env, request, who, via) {
   const db = env.DB, at = new Date().toISOString();
-  let acct = await db.prepare('SELECT id, epoch, home, pw FROM accounts WHERE email = ?').bind(who.email).first();
-  let fresh = false, passwordOff = false;
+  let acct = await db.prepare('SELECT id, epoch, home, pw, name FROM accounts WHERE email = ?').bind(who.email).first();
+  let fresh = false, passwordOff = false, joined = false;
   if (acct && who.pw) return json({ error: 'have_account' }, 409);
-  if (acct) {
+  // someone with a home of their own cannot be moved into another one by a link
+  if (acct && who.invite) { const to = await invitedHome(env, who.invite); if (to && to !== acct.home) return json({ error: 'have_home' }, 409); }
+  if (!acct && who.invite) {
+    const home = await invitedHome(env, who.invite);
+    if (!home) return json({ error: 'bad_invite' }, 400); // never a new home of their own by surprise
+    const id = randomText(10, CODE_ABC).toLowerCase(), name = who.name || nameFromEmail(who.email) || 'Someone';
+    // the count and the insert in one statement, so two people joining at once cannot pass the limit
+    await db.prepare('INSERT OR IGNORE INTO accounts (id, email, sub, home, made, seen, agreed, via, pw, name) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?5, ?7, ?8, ?9 WHERE (SELECT COUNT(*) FROM accounts WHERE home = ?4) < ?10')
+      .bind(id, who.email, who.sub || null, home, at, utcDay(), via, who.pw || null, name, HOUSEHOLD_MAX).run();
+    acct = await db.prepare('SELECT id, epoch, home, name FROM accounts WHERE id = ?').bind(id).first();
+    if (!acct) return json({ error: (await db.prepare('SELECT 1 AS x FROM accounts WHERE email = ?').bind(who.email).first()) ? 'have_account' : 'household_full' }, 409);
+    joined = true;
+  } else if (acct) {
     const h = await db.prepare('SELECT off FROM homes WHERE id = ?').bind(acct.home).first();
     if (!h || h.off) return json({ error: 'home_off' }, 403);
     await db.prepare('UPDATE accounts SET seen = ?, sub = COALESCE(sub, ?) WHERE id = ?').bind(utcDay(), who.sub || null, acct.id).run().catch(() => {});
@@ -507,7 +529,7 @@ async function enter(env, request, who, via) {
     } catch (e) {
       // the same address signing up twice at once: the first one won, so open that
       await dropHome(env, home).catch(() => {});
-      acct = await db.prepare('SELECT id, epoch, home FROM accounts WHERE email = ?').bind(who.email).first();
+      acct = await db.prepare('SELECT id, epoch, home, name FROM accounts WHERE email = ?').bind(who.email).first();
       if (!acct) throw e;
       if (who.pw) return json({ error: 'have_account' }, 409); // never open someone else's new home with a password just made up
     }
@@ -515,14 +537,19 @@ async function enter(env, request, who, via) {
   const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
   const opts = '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SIGNED_IN_DAYS * 86400;
   h.append('set-cookie', 'pk=' + (await acctToken(env, acct, utcDay())) + opts);
-  h.append('set-cookie', 'who=' + encodeURIComponent(who.name || nameFromEmail(who.email)) + opts);
-  return new Response(JSON.stringify({ ok: true, fresh, passwordOff }), { status: 200, headers: h });
+  h.append('set-cookie', 'who=' + encodeURIComponent(acct.name || who.name || nameFromEmail(who.email)) + opts);
+  return new Response(JSON.stringify({ ok: true, fresh, joined, passwordOff }), { status: 200, headers: h });
 }
 // Delete a home for good: every table of its own, its account and its row in the list of homes, in one go.
 async function dropHome(env, id) {
   const db = rootDB(env), pre = homePrefix(id);
-  await db.batch(HOME_TABLES.map((t) => db.prepare('DROP TABLE IF EXISTS ' + pre + t)).concat([db.prepare('DELETE FROM accounts WHERE home = ?').bind(id), db.prepare('DELETE FROM homes WHERE id = ?').bind(id)]));
+  await db.batch(HOME_TABLES.map((t) => db.prepare('DROP TABLE IF EXISTS ' + pre + t)).concat([db.prepare('DELETE FROM accounts WHERE home = ?').bind(id), db.prepare('DELETE FROM invites WHERE home = ?').bind(id), db.prepare('DELETE FROM homes WHERE id = ?').bind(id)]));
   readyFor.delete(id);
+}
+// a phone that is no longer in the home hears nothing more about it
+async function stopReminders(env, id, acct) {
+  await migrate(forHome(env, id));
+  await env.DB.prepare('DELETE FROM ' + homePrefix(id) + 'push_subs WHERE acct = ?').bind(acct).run();
 }
 function cookie(request, name) {
   const m = (request.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + name + '=([^;]+)'));
@@ -958,6 +985,24 @@ function allergenIn(a, text) {
 // about the person or the allergen the short one had no room for.
 const WARN_MAX = 240;
 const fitWarn = (found) => found.reduce((t, f) => (!t ? f.slice(0, WARN_MAX) : t.length + f.length + 2 <= WARN_MAX ? t + ', ' + f : t), '');
+// Health rules that are about an amount, not an ingredient (26 Dec 2026): read from the pack's figures per 100 g, against the UK
+// front-of-pack line for "high" (a drink has its own, lower line). Only these three rules; a missing figure is said, never passed.
+const NUTRIENT_RULES = { 'Low salt': ['salt', 'salt', 1.5, 0.75], 'Low sugar': ['sugars', 'sugar', 22.5, 11.25], 'Diabetic': ['sugars', 'sugar', 22.5, 11.25] };
+const RULE_FOR = { 'Low salt': 'a low salt diet', 'Low sugar': 'a low sugar diet', 'Diabetic': 'diabetes' };
+function nutrientCheck(prod, who) {
+  const high = [], unread = [];
+  for (const w of who) for (const r of w.rules) {
+    const n = NUTRIENT_RULES[r];
+    if (!n) continue;
+    const [key, say, food, drink] = n, v = prod.per100 ? prod.per100[key] : undefined;
+    if (typeof v !== 'number') { const t = 'I could not find its ' + say + ' figure, so I did not check that for ' + RULE_FOR[r] + '.'; if (!unread.includes(t)) unread.push(t); continue; }
+    if (v > (prod.drink ? drink : food)) {
+      const t = 'high in ' + say + ' (' + v + ' g per 100 ' + (prod.drink ? 'ml' : 'g') + ') for ' + RULE_FOR[r] + (w.name ? ', for ' + w.name : '');
+      if (!high.includes(t)) high.push(t);
+    }
+  }
+  return { high, unread };
+}
 function labelCheck(prod, p) {
   if (!p) return null;
   const who = [{ name: '', allergies: p.allergies, rules: p.rules, avoid: p.avoid, house: p.house }].concat(p.members);
@@ -966,7 +1011,8 @@ function labelCheck(prod, p) {
   const has = (list, tags) => (tags || []).some((t) => list.includes(t));
   // a home with only house rules gets a quiet answer: no flag on the item, and no talk of allergies it does not have
   const strict = who.some((w) => w.allergies.length || w.rules.length || w.avoid.length);
-  if (!known) return { status: 'unknown', warn: strict ? 'no ingredient list on file' : '', text: 'This product has no ingredient list in the database, so I could not check it against ' + (who.some((w) => w.allergies.length) ? 'your allergies' : 'what your home keeps to') + '. Read the pack.' };
+  const fig = nutrientCheck(prod, who);
+  if (!known && !fig.high.length) return { status: 'unknown', warn: strict ? 'no ingredient list on file' : '', text: 'This product has no ingredient list in the database, so I could not check it against ' + (who.some((w) => w.allergies.length) ? 'your allergies' : 'what your home keeps to') + '. Read the pack.' };
   const found = [], seen = new Set();
   const say = (text, name) => { const k = text + '|' + name; if (!seen.has(k)) { seen.add(k); found.push(text + (name ? ', for ' + name : '')); } };
   // house rules: said after any allergy, as a note, from what the label lists (or, clearly marked, a guess)
@@ -1015,8 +1061,11 @@ function labelCheck(prod, p) {
       if (word.length > 2 && new RegExp('(^|[^\\p{L}])' + word, 'u').test(prod.ingredients)) say('has ' + a.toLowerCase(), w.name);
     }
   }
-  const more = missing.length ? ' ' + missing.join(' ') : '';
-  if (found.length) return { status: 'warn', warn: found.slice(0, 3).join(', ').slice(0, 70), whole: fitWarn(found), text: 'From the ingredient list: ' + found.join('; ') + '. Check the label before anyone eats it.' + (notes.length ? ' For your house rules: ' + notes.join('; ') + '.' : '') + more };
+  if (!known) missing.push('There is no ingredient list on file, so read the pack.');
+  const more = (missing.length ? ' ' + missing.join(' ') : '') + (fig.unread.length ? ' ' + fig.unread.join(' ') : '');
+  const from = found.length ? 'From the ingredient list: ' : 'From the nutrition figures: ';
+  found.push(...fig.high);
+  if (found.length) return { status: 'warn', warn: found.slice(0, 3).join(', ').slice(0, 70), whole: fitWarn(found), text: from + found.join('; ') + '. Check the label before anyone eats it.' + (notes.length ? ' For your house rules: ' + notes.join('; ') + '.' : '') + more };
   if (notes.length) return { status: 'note', warn: '', text: 'Good to know for your house rules: ' + notes.join('; ') + '.' + more };
   return { status: 'ok', warn: '', text: 'I checked the listed ingredients and declared allergens against everyone at home and found no match. Recipes change, so still glance at the pack.' + more };
 }
@@ -1071,7 +1120,7 @@ async function keepPack(env, prod) {
 }
 const flaggedIn = (prod) => Object.entries(WATCH).filter(([, w]) => w.level !== 'limited').filter(([e, w]) => (prod.additives || []).includes(e) || w.rx.test(String(prod.ingredients || '').replace(LEFT_OUT, ' '))).map(([, w]) => w.name);
 // the findings of one label check, as separate phrases
-const foundIn = (c) => (c && (c.status === 'warn' || c.status === 'note') ? c.text.replace(/^(From the ingredient list|Good to know for your house rules): /, '').split(/\. (?:Check the label|For your house rules: )|; /).map((x) => x.replace(/\.$/, '').trim()).filter((x) => /^(contains|may contain|not labelled|has |lists |high in|my guess)/.test(x)) : []);
+const foundIn = (c) => (c && (c.status === 'warn' || c.status === 'note') ? c.text.replace(/^(From the ingredient list|From the nutrition figures|Good to know for your house rules): /, '').split(/\. (?:Check the label|For your house rules: )|; /).map((x) => x.replace(/\.$/, '').trim()).filter((x) => /^(contains|may contain|not labelled|has |lists |high in|my guess)/.test(x)) : []);
 function judgeLine(line, list, exact, profile) {
   const usable = list.filter((p) => p.ingredients || p.allergens.length);
   if (!usable.length) return { line, status: 'unchecked', why: 'no matching product with an ingredient list' };
@@ -1985,6 +2034,8 @@ function sanitize(raw, kind) {
 // ---------- conversation ----------
 // What changed is reported from the database result, never from the model, so the reply cannot claim an update that did not happen.
 const qtyOf = (q, u) => { const n = String(Math.round(q * 100) / 100); return u === 'pcs' ? n : n + ' ' + u; };
+// "2 packs", not "2 pack"
+const packsOf = (q, u) => (q > 1 && /^(?:pack|can|bag|box|bottle|jar|carton|loaf|roll|tin|tub|tube|bar)$/.test(u) ? Math.round(q * 100) / 100 + ' ' + (u === 'loaf' ? 'loaves' : u + (u === 'box' ? 'es' : 's')) : qtyOf(q, u));
 const listOf = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
 function chatReply(result) {
   const ch = result.changes || [], none = ch.filter((c) => c.action === 'use' && c.prevQty <= 0), used = ch.filter((c) => c.action === 'use' && !none.includes(c)), added = ch.filter((c) => c.action === 'add'), low = ch.filter((c) => c.action === 'low');
@@ -1998,7 +2049,7 @@ function chatReply(result) {
   listed.splice(0, listed.length, ...listed.filter((c) => !c.kept));
   if (listed.length) parts.push('I put ' + listOf(listed.map((c) => c.name)) + ' on your shopping list' + (listed.some((c) => c.note) ? ', with a note: ' + listed.filter((c) => c.note).map((c) => c.note).join('; ') : '') + '.');
   if (none.length) parts.push('I already had ' + listOf(none.map((c) => lname(c.name))) + ' down as out, so nothing changed there.');
-  if (used.length) parts.push('I took off ' + listOf(used.map((c) => (c.qty <= 0 ? 'the last of the ' + c.name : qtyOf(c.prevQty - c.qty, c.unit) + ' of ' + c.name))) + '.');
+  if (used.length) parts.push('I took off ' + listOf(used.map((c) => (c.qty <= 0 ? 'the last of the ' + c.name : packsOf(c.prevQty - c.qty, c.unit) + ' of ' + c.name))) + '.');
   if (added.length) parts.push((used.length ? 'I also added ' : 'I added ') + listOf(added.map((c) => qtyOf(c.added, c.unit) + ' ' + c.name)) + '.');
   const learnt = ch.filter((c) => c.learnt).slice(0, 2);
   if (learnt.length) parts.push('I have noticed you buy ' + listOf(learnt.map((c) => c.name.toLowerCase() + ' about every ' + everyDays(c.learnt))) + '. I will let you know when ' + (learnt.length === 1 ? 'it is' : 'they are') + ' due.');
@@ -2518,6 +2569,7 @@ async function converse(env, text, history, rows, profile, today, learn, ai = tr
   // Code first: a plain message is read exactly and for free. Then what this home said before. Then the model, if there is one.
   let out = await quickParse(env, text, rows, profile, history, ai), via = 'code';
   if (!out && !fromHistory) { const saved = await memoGet(env, text); const acts = saved ? memoReplay(saved, rows, profile) : null; if (acts) { out = { intent: 'update', store: '', bought: '', currency: '', actions: acts }; via = 'memo'; } }
+  if (!out) { const say = plainSay(text, rows); if (say) return { out: { actions: [] }, proposal: [], blocked: false, route: way, reply: say, via: 'code' }; }
   // a dish this household taught me: what went in last time, asked before any model call
   if (!out && learn && !/\bwith\b/i.test(text)) { const known = await recallDish(env, text, rows); if (known) return { out: { actions: [] }, proposal: known.items, remembered: known.dish, blocked: false, route: way, reply: '', via: 'memo' }; }
   if (!out && !ai) return { out: { actions: [] }, proposal: [], blocked: false, route: way, reply: OFFLINE_UPDATE, via: 'none', offline: true };
@@ -2530,7 +2582,7 @@ async function converse(env, text, history, rows, profile, today, learn, ai = tr
   for (const a of out.actions) if (a.action === 'use' && !rows.some((r) => keyOf(r.name).includes(keyOf(a.name)) || keyOf(a.name).includes(keyOf(r.name))) && verbBefore(text, a.name) === 'buy') a.action = 'add';
   if (!restricted(profile)) out.actions.forEach((a) => { a.warn = ''; });
   // "we're out of chicken" with ground chicken and chicken thighs at home: ask, never pick one
-  const which = whichOne(text, out.actions, rows);
+  const which = whichOne(via === 'code' ? everydayWords(text.toLowerCase().trim(), rows, profile) : text, out.actions, rows); // "fed the cat" names the food, not the cat
   if (which) return { out: { actions: [] }, proposal: [], blocked: false, route: way, via, reply: 'I have ' + listOf(which.map((r) => lname(r.name))) + ' at home. Which one do you mean?' };
   // "200 g" of rice kept in kg is 0.2 kg, before anything is counted, changed or said
   for (const a of out.actions) if ((a.action === 'use' || a.action === 'set') && a.quantity > 0) { const r = rowMeant(a.name, rows), q = r ? inUnit(a.quantity, a.unit, r.unit) : null; if (q !== null) { a.quantity = q; a.unit = r.unit; } }
@@ -3060,7 +3112,8 @@ const capFirst = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
 const titleCase = (t) => String(t).replace(/(?<!['\u2019])\b[a-z]/g, (c) => c.toUpperCase()).replace(/\b(And|Of|N)\b/g, (w) => w.toLowerCase());
 function amountOf(r) {
   const n = Math.round(r.qty * 100) / 100;
-  return r.unit === 'pcs' ? (n === 1 ? 'one ' + lname(r.name).replace(/([a-z]+)$/, (w) => sing(w)) : n + ' ' + lname(r.name)) : n + ' ' + r.unit + ' of ' + lname(r.name);
+  const unit = n > 1 && /^(?:pack|can|bag|box|bottle|jar|carton|loaf|roll|tin|tub|tube|bar)$/.test(r.unit) ? (r.unit === 'loaf' ? 'loaves' : r.unit + (r.unit === 'box' ? 'es' : 's')) : r.unit;
+  return r.unit === 'pcs' ? (n === 1 ? 'one ' + lname(r.name).replace(/([a-z]+)$/, (w) => sing(w)) : n + ' ' + lname(r.name)) : n + ' ' + unit + ' of ' + lname(r.name);
 }
 // allergy and diet warnings for things code adds: the same rule as the answers use, never "it is safe"
 function codeWarn(name, p) {
@@ -3532,6 +3585,9 @@ async function quickParse(env, raw, rows, profile, history, ai) {
   t = t.replace(/^actually,?\s+(?=(?:we|i|there)\b.*(?:\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b))/, '');
   // "don't forget cilantro", "remember to get stamps": something to buy
   { const m3 = t.match(/^(?:and )?(?:don't|dont|do not) forget (?:to (?:buy|get|pick up|grab) )?(?:the |some |more )?(.+)$/) || t.match(/^remember to (?:buy|get|pick up|grab) (?:the |some |more )?(.+)$/); if (m3) t = 'need to buy ' + m3[1]; }
+  t = everydayWords(t, rows, profile);
+  const own = everydayAction(t, rows, profile);
+  if (own) return own;
   if (!t || /[?;:]|[^\x00-\x7f]|\d\s*\/\s*\d|[$€£₹%]|\[removed\]|\badd \d{2,} /.test(t)) return null;
   // right after a change: "and bread too" repeats what I just did; "put it on the list" names the thing just asked about
   const last = history && history.length ? String((history[history.length - 1] || {}).content || '') : '';
@@ -3649,6 +3705,59 @@ async function quickParse(env, raw, rows, profile, history, ai) {
   if (!acts.length || acts.length > 10) return null;
   return mkActions(acts, profile);
 }
+// ---- how a home really says it (26 Dec 2026) ----
+// Five households used Tote and these went to the model, though each has one plain meaning. They are read only when the thing
+// named is one the home already keeps; anything else goes the old way.
+const tracked = (name, rows) => { const r = findRow(String(name || '').replace(/^(?:the|my|our|a|an)\s+/, ''), rows); return r && r !== 'many' ? r : null; };
+function everydayWords(t, rows, profile) {
+  t = t.replace(/\boutta\b/g, 'out of').replace(/\b([a-z]+)'s (?=(?:running|getting|almost|nearly)\b)/g, '$1 is ');
+  let m;
+  // "the milk has gone off"
+  if ((m = t.match(/^(?:the |my |our )?([a-z' -]+?) (?:has |have |is |are )?(?:gone|went) (?:off|bad|sour|mou?ldy|rotten)$/)) && tracked(m[1], rows)) return 'threw out ' + m[1];
+  // "sam bought more coffee": someone in this home by name, or anyone buying "more" of a thing already kept here
+  if ((m = t.match(/^([a-z]+) (?:just )?(?:bought|got|picked up|grabbed) (more )?(?:some )?([a-z' -]+)$/))) {
+    const known = ((profile && profile.members) || []).some((x) => String(x.name || '').toLowerCase().split(' ')[0] === m[1]);
+    const stranger = /^(?:i|we|he|she|they|it|you|and|just|also|never|nobody|who|did|has|have|had|should|can|could|will|would|need|needs|not|if|maybe|someone)$/.test(m[1]);
+    if (!stranger && (known || m[2]) && tracked(m[3], rows)) return 'bought ' + m[3];
+  }
+  // "fed the cat 2 cans"
+  if ((m = t.match(/^(?:(?:i|we) )?(?:just )?fed (?:the |my |our )?(cat|dog|kitten|puppy)s? (\d{1,2}|a|one|two|three|four) (?:cans?|tins?|pouch(?:es)?)(?: of (?:(?:cat|dog) )?food)?$/))) {
+    const food = (/^(?:dog|puppy)$/.test(m[1]) ? 'dog' : 'cat') + ' food';
+    if (tracked(food, rows)) return 'used ' + (m[2] === 'a' ? 1 : m[2]) + ' ' + food;
+  }
+  return t;
+}
+function everydayAction(t, rows, profile) {
+  let m;
+  // "used half the chicken": half of what there is
+  if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:about )?half(?: of)? ([a-z' -]+)$/))) {
+    const r = tracked(m[1], rows);
+    if (r && r.qty > 0) return mkActions([{ action: 'use', name: r.name, quantity: Math.round(r.qty * 50) / 100, unit: r.unit }], profile);
+  }
+  // "dad took his vitamin": one off the only vitamin kept here. Vitamins only, never a medicine.
+  if (/^(?:[a-z]+ )?took (?:his|her|my|their|a|an|the) (?:multi)?vitamins?(?: d| c| b12)?$/.test(t)) {
+    const v = rows.filter((r) => /vitamin/i.test(r.name) && r.qty > 0);
+    if (v.length === 1) return mkActions([{ action: 'use', name: v[0].name, quantity: 1, unit: v[0].unit, area: v[0].area }], profile);
+  }
+  return null;
+}
+// Said, understood, and nothing to change: answered in words, so a vague amount is never guessed at and no model is asked.
+function plainSay(text, rows) {
+  const t = fixTypos(scrub(String(text))).toLowerCase().replace(/[‘’`]/g, "'").replace(/[.!]+$/, '').trim();
+  let m;
+  if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:some|a bit|a little)(?: of)? ([a-z' -]+)$/))) {
+    const r = tracked(m[1], rows);
+    if (r && r.qty > 0) return 'Noted. I have left ' + lname(r.name) + ' as it is: ' + amountOf(r) + '. Tell me if it is running low or finished.';
+  }
+  if ((m = t.match(/^(?:the |my |our )?([a-z' -]+?) (?:has |have |is |are )?(?:gone|went) (?:off|bad|sour|mou?ldy|rotten)$/)) && !tracked(m[1], rows) && stapleFor(m[1]) && !rows.some((x) => normKey(x.name).includes(normKey(m[1])))) return 'I have no ' + m[1] + ' down at home, so nothing changed. Say "add ' + m[1] + ' to the list" if you need more.';
+  if ((m = t.match(/^(?:we are|we're|i am|i'm) not (?:all )?out of ([a-z' -]+?)(?: yet)?$/))) {
+    const r = tracked(m[1], rows);
+    if (r && r.qty > 0) return 'Good, I have ' + amountOf(r) + ' down. Nothing changed.';
+    if (r) return 'I had you as out of ' + lname(r.name) + '. Tell me how much there is, like "we have 1 ' + lname(r.name) + '".';
+  }
+  return '';
+}
+
 // the same shape the model's actions take after sanitize(), so everything after this is unchanged
 // The everyday figure for how long a thing lasts is for about three people. Food goes faster in a bigger home and slower in a
 // smaller one, until the home's own purchases teach its pace.
@@ -3696,7 +3805,9 @@ function askedAbout(t) {
 }
 // Things to eat only: medicine near its date is never something to "use first". And nothing past its date is put forward to use, the
 // same as on Today: that is said as past its date (pastDate), for a person to look at.
-const isFood = (r) => !r.area || r.area === 'Kitchen' || r.area === 'Kids';
+// The Kids room and even the kitchen hold things nobody eats (26 Dec 2026: diapers were put forward to "use first")
+const NOT_EATEN = /\b(diapers?|napp(?:y|ies)|pull[- ]?ups|wipes?|lotion|shampoo|conditioner|soap|detergent|toothpaste|toothbrush(?:es)?|sunscreen|crayons?)\b/i;
+const isFood = (r) => (!r.area || r.area === 'Kitchen' || r.area === 'Kids') && !NOT_EATEN.test(r.name || '');
 const isPast = (r, today) => !!r.expiry && !r.frozen && r.expiry < today;
 const pastDate = (rows, today) => rows.filter((r) => r.qty > 0 && isFood(r) && isPast(r, today)).sort((a, b) => (a.expiry < b.expiry ? 1 : -1));
 function useFirst(rows, profile, today) {
@@ -3775,6 +3886,23 @@ async function quickAnswer(env, raw, rows, list, today, profile, ai) {
   { const w = bare.match(/^(?:what'?s|what is|whats|what do (?:we|i) have|what have (?:we|i) got|show me what'?s) (?:in|under) (?:the|my|our) (kitchen|pantry|bathroom|cleaning (?:cupboard|cabinet)|medicine (?:cabinet|cupboard|box))$/);
     if (w) { const area = /^bath/.test(w[1]) ? 'Bathroom' : /^clean/.test(w[1]) ? 'Cleaning' : /^medi/.test(w[1]) ? 'Health' : 'Kitchen', here = rows.filter((r) => (r.area || 'Kitchen') === area && r.qty > 0);
       return here.length ? 'In the ' + w[1] + ' you have ' + listOf(here.slice(0, 8).map(amountOf)) + (here.length > 8 ? ', and ' + (here.length - 8) + ' more' : '') + '.' : 'I have nothing on record in the ' + w[1] + '.'; } }
+  // "don't add milk": nothing to do, and it is said
+  if (/^(?:please )?(?:don'?t|do not) add (?:the |any )?[a-z ]{2,30}$/.test(t)) return 'OK. I have not added anything.';
+  // "how do I delete something?"
+  if (/^how (?:do|can) (?:i|we) (?:delete|remove|get rid of) (?:something|things?|an? item|items?)\b/.test(bare)) return 'Open At home, tap the thing and choose Remove. For the shopping list, say "take tea off the list".';
+  // "did I finish the pizza?": what is on record
+  { const f = bare.match(/^(?:did|have) (?:i|we) (?:finish(?:ed)?|use(?:d)? up|run out of|ran out of) (?:all )?(?:the |my |our )?(.+)$/), r = f ? findRow(f[1], rows) : null;
+    if (r && r !== 'many') return r.qty > 0 ? 'Not by my records: you have ' + amountOf(r) + '.' : 'Yes, I have you as out of ' + lname(r.name) + '.'; }
+  // "what did we buy this week?": what came in over the last seven days
+  if (/^what did (?:i|we) (?:buy|get) (?:this week|today)$/.test(bare)) {
+    const from = /today$/.test(bare) ? today : addDays(today, -6), got = rows.filter((r) => r.bought && r.bought >= from && r.bought <= today);
+    return got.length ? (/today$/.test(bare) ? 'Today' : 'In the last seven days') + ' you added ' + listOf(got.slice(0, 8).map((r) => lname(r.name))) + (got.length > 8 ? ', and ' + (got.length - 8) + ' more' : '') + '.' : 'I have nothing bought ' + (/today$/.test(bare) ? 'today' : 'in the last seven days') + ' on record.';
+  }
+  // "what do I have?": the things at home, a few by name
+  if (/^(?:so )?(?:what do (?:i|we) have(?: at home| in)?|what have (?:i|we) got|what'?s at home|what is at home)$/.test(bare)) {
+    const here = rows.filter((r) => r.qty > 0);
+    return here.length ? 'You have ' + listOf(here.slice(0, 8).map(amountOf)) + (here.length > 8 ? ', and ' + (here.length - 8) + ' more in At home' : '') + '.' : 'I have nothing on record at home yet. Snap a receipt or tell me what you have.';
+  }
   // what is on the list, what is low, what is out
   if (/\b(what'?s|what is|whats|show(?: me)?|read(?: me)?)\s+(?:on\s+)?(?:my|the|our)\s+(?:shopping\s+|grocery\s+)?list\b|^(?:my |the |our )?(?:shopping )?list$|\bwhat (?:are we|am i) (?:out of|low on|running low on)\b|\bwhat(?:'s| is| are)? (?:running low|low)\b|\bwhat do (?:we|i) need(?: to buy| to get)?$/.test(bare)) {
     const out = rows.filter((r) => r.qty <= 0 && !r.nolist).map((r) => r.name + ' (out)'), low = rows.filter((r) => r.qty > 0 && r.low).map((r) => r.name + ' (running low)');
@@ -4642,7 +4770,7 @@ async function mcp(request, env) {
 // ---------- storage that newer versions need ----------
 // Run once per start-up and per home: adds what is missing and never touches what is there. A new home starts with no tables
 // at all, so the first step makes every table from the same list schema.sql is written from.
-const SCHEMA = 14;
+const SCHEMA = 15;
 const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
   "CREATE UNIQUE INDEX IF NOT EXISTS items_name_key ON items(name_key)",
@@ -4653,7 +4781,7 @@ const BASE_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS spend (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT, day TEXT NOT NULL, area TEXT, amount REAL NOT NULL, currency TEXT)",
   "CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, said TEXT, reply TEXT, route TEXT, detail TEXT)",
-  "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, tz TEXT NOT NULL DEFAULT 'UTC', added TEXT NOT NULL, last_day TEXT, fails INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, tz TEXT NOT NULL DEFAULT 'UTC', added TEXT NOT NULL, last_day TEXT, fails INTEGER NOT NULL DEFAULT 0, acct TEXT)",
   "CREATE TABLE IF NOT EXISTS reminders (name_key TEXT PRIMARY KEY, sent INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, answered INTEGER NOT NULL DEFAULT 1, last_day TEXT)",
   "CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, said TEXT, route TEXT, intent TEXT, did TEXT, reply TEXT, outcome TEXT, wanted TEXT, label TEXT, ms INTEGER)",
   "CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, said TEXT NOT NULL UNIQUE, expect TEXT NOT NULL, name TEXT)",
@@ -4675,6 +4803,8 @@ const ROOT_SCHEMA = [
   'CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, sub TEXT, home TEXT NOT NULL, made TEXT NOT NULL, seen TEXT, epoch INTEGER NOT NULL DEFAULT 0, agreed TEXT, via TEXT, pw TEXT)',
   'CREATE TABLE IF NOT EXISTS signin_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS waitlist (email TEXT PRIMARY KEY, at TEXT NOT NULL, via TEXT)',
+  // a link that lets someone else into one home: only its hash, for a week. One live link to a home at a time.
+  'CREATE TABLE IF NOT EXISTS invites (home TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL)',
   // the checklist on every chat turn: Claude's first pass (guess) and the owner's answer (mark), for every home, by turn
   "CREATE TABLE IF NOT EXISTS checks (home TEXT NOT NULL DEFAULT '', turn INTEGER NOT NULL, at TEXT NOT NULL, guess TEXT, guessed TEXT, mark TEXT, marked TEXT, PRIMARY KEY (home, turn))",
   // the owner's photo trials: what each vision model read from the same photo, as text (the photo itself is never kept)
@@ -4688,16 +4818,18 @@ function migrate(env) {
     if (v && Number(v.v) >= SCHEMA) return;
     // one trip to the database for every table (Cloudflare allows a limited number of trips per request)
     await env.DB.batch(BASE_SCHEMA.map((sql) => env.DB.prepare(sql)));
+    await env.DB.prepare('ALTER TABLE push_subs ADD COLUMN acct TEXT').run().catch(() => {}); // whose phone it is, so leaving a home stops its reminders
     if (!env.HOME) {
       await env.DB.batch(ROOT_SCHEMA.map((sql) => env.DB.prepare(sql)));
       await env.DB.prepare('ALTER TABLE homes ADD COLUMN acct TEXT').run().catch(() => {}); // a database that had friends' homes before sign-up
       await env.DB.prepare('ALTER TABLE accounts ADD COLUMN pw TEXT').run().catch(() => {}); // and one from before passwords
+      await env.DB.prepare('ALTER TABLE accounts ADD COLUMN name TEXT').run().catch(() => {}); // and one from before a household had more than one sign-in
     }
     // what follows brings an older database up to date; one already at 7, or a friend's brand-new home, has it all
     if (!env.HOME && !(v && Number(v.v) >= 7)) {
       for (const col of ['qty REAL', 'unit TEXT', 'ran_out TEXT']) await env.DB.prepare('ALTER TABLE purchases ADD COLUMN ' + col).run().catch(() => {});
       for (const sql of [
-        "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, tz TEXT NOT NULL DEFAULT 'UTC', added TEXT NOT NULL, last_day TEXT, fails INTEGER NOT NULL DEFAULT 0)",
+        "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, tz TEXT NOT NULL DEFAULT 'UTC', added TEXT NOT NULL, last_day TEXT, fails INTEGER NOT NULL DEFAULT 0, acct TEXT)",
         'CREATE TABLE IF NOT EXISTS reminders (name_key TEXT PRIMARY KEY, sent INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, muted INTEGER NOT NULL DEFAULT 0, answered INTEGER NOT NULL DEFAULT 1, last_day TEXT)',
         'CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, said TEXT, route TEXT, intent TEXT, did TEXT, reply TEXT, outcome TEXT, wanted TEXT, label TEXT)',
         'CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, said TEXT NOT NULL UNIQUE, expect TEXT NOT NULL, name TEXT)',
@@ -5395,9 +5527,10 @@ async function api(request, env, url, ctx) {
   if (path === '/api/signin/google' && method === 'POST') {
     if (!env.GOOGLE_CLIENT_ID) return json({ error: 'signin_off' }, 503);
     if (!(await allow(env, 'signin', 10, 30, await fromOf(request)))) return json({ error: 'too_many' }, 429);
-    const who = await googleWho(env, ((await request.json().catch(() => null)) || {}).credential);
+    const body = (await request.json().catch(() => null)) || {};
+    const who = await googleWho(env, body.credential);
     if (!who) return json({ error: 'bad_token' }, 401);
-    return enter(env, request, who, 'google');
+    return enter(env, request, { ...who, invite: body.invite }, 'google');
   }
   if (path === '/api/signin/password' && method === 'POST') {
     if (env.PASSWORD_SIGNIN !== 'on') return json({ error: 'signin_off' }, 503);
@@ -5408,14 +5541,14 @@ async function api(request, env, url, ctx) {
     if (!(await allow(env, 'pwto', 10, 10, (await sha('to:' + email)).slice(0, 16)))) return json({ error: 'too_many' }, 429);
     if (body.create) {
       if (password.length < 8 || password.length > 128) return json({ error: 'weak_password' }, 400);
-      return enter(env, request, { email, name: '', pw: await pwStore(password) }, 'password');
+      return enter(env, request, { email, name: cleanName(body.name), pw: await pwStore(password), invite: body.invite }, 'password');
     }
     const row = await env.DB.prepare('SELECT pw FROM accounts WHERE email = ?').bind(email).first();
     if (!(await pwRight(password.slice(0, 128), row && row.pw))) {
       await new Promise((r) => setTimeout(r, 600));
       return json({ error: 'wrong_password' }, 401); // the same answer whether or not the address has a home
     }
-    return enter(env, request, { email, name: '' }, 'password');
+    return enter(env, request, { email, name: '', invite: body.invite }, 'password');
   }
   if (path === '/api/signin/email' && method === 'POST') {
     if (!env.MAIL_KEY || !env.MAIL_FROM) return json({ error: 'email_off' }, 503);
@@ -5442,7 +5575,7 @@ async function api(request, env, url, ctx) {
       return json({ error: 'wrong_code' }, 401);
     }
     await env.DB.prepare('DELETE FROM signin_codes WHERE email = ?').bind(email).run(); // a code works once
-    return enter(env, request, { email, name: '' }, 'email');
+    return enter(env, request, { email, name: cleanName(body.name), invite: body.invite }, 'email');
   }
   if (path === '/api/mcp') return mcp(request, env);
   const home = await homeOf(request, env);
@@ -5454,8 +5587,37 @@ async function api(request, env, url, ctx) {
     if (home.acct) await env.DB.prepare('UPDATE accounts SET epoch = epoch + 1 WHERE id = ?').bind(home.acct).run();
     return json({ ok: true }, 200, { 'set-cookie': 'pk=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
   }
+  if (path === '/api/home/invite' && method === 'POST') {
+    if (!home.acct) return json({ error: 'signup_only' }, 400);
+    if (!home.founder) return json({ error: 'founder_only' }, 403);
+    if (!(await allow(env, 'invite', 1440, 10, home.id))) return json({ error: 'too_many' }, 429);
+    const code = randomText(12, CODE_ABC);
+    await env.DB.prepare('INSERT INTO invites (home, code_hash, expires) VALUES (?, ?, ?) ON CONFLICT(home) DO UPDATE SET code_hash = excluded.code_hash, expires = excluded.expires')
+      .bind(home.id, await inviteKey(env, code), Date.now() + INVITE_DAYS * 86400000).run(); // the new link replaces the old one
+    return json({ ok: true, link: url.origin + '/#join=' + code, days: INVITE_DAYS }); // the link is shown this once and never kept
+  }
+  if (path === '/api/home/members' && method === 'GET') {
+    if (!home.acct) return json({ error: 'signup_only' }, 400);
+    const rows = (await env.DB.prepare('SELECT a.id, a.email, a.name, h.acct AS founder FROM accounts a JOIN homes h ON h.id = a.home WHERE a.home = ? ORDER BY a.made').bind(home.id).all()).results;
+    return json({ founder: home.founder, max: HOUSEHOLD_MAX, members: rows.map((a) => ({ id: a.id, name: a.name || nameFromEmail(a.email) || 'Someone', founder: a.id === a.founder, me: a.id === home.acct, ...(home.founder ? { email: a.email } : {}) })) });
+  }
+  if (path === '/api/home/members/remove' && method === 'POST') {
+    if (!home.founder) return json({ error: 'founder_only' }, 403);
+    const id = String(((await request.json().catch(() => null)) || {}).id || '');
+    if (id === home.acct) return json({ error: 'founder' }, 400);
+    await env.DB.batch([env.DB.prepare('DELETE FROM accounts WHERE id = ? AND home = ?').bind(id, home.id), env.DB.prepare('DELETE FROM invites WHERE home = ?').bind(home.id)]); // and the link they may still hold
+    await stopReminders(env, home.id, id);
+    return json({ ok: true });
+  }
+  if (path === '/api/home/leave' && method === 'POST') {
+    if (!home.acct || home.founder) return json({ error: 'founder' }, 400);
+    await env.DB.prepare('DELETE FROM accounts WHERE id = ? AND home = ?').bind(home.acct, home.id).run(); // only their sign-in; the home stays
+    await stopReminders(env, home.id, home.acct);
+    return json({ ok: true }, 200, { 'set-cookie': 'pk=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+  }
   if (path === '/api/home/delete' && method === 'POST') {
     if (owner) return json({ error: 'owner_home' }, 400);
+    if (home.acct && !home.founder) return json({ error: 'founder_only' }, 403);
     if (((await request.json().catch(() => null)) || {}).confirm !== 'delete') return json({ error: 'confirm' }, 400);
     await dropHome(env, home.id); // its things, what was typed, its reminders and its account: all of it, and it cannot be undone
     return json({ ok: true }, 200, { 'set-cookie': 'pk=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
@@ -5569,7 +5731,7 @@ async function api(request, env, url, ctx) {
       const homes = await homeList(env);
       if (homes.length) misses = ((await env.DB.prepare('SELECT COUNT(DISTINCT lower(said)) AS n FROM (' + everyHome(homes, 'turns', 'said, label, outcome, at', '') + ") WHERE label IS NULL AND outcome IN ('down','undo','rejected','corrected','repeated','missed') AND at >= ?1").bind(addDays(today, -27)).first().catch(() => null)) || { n: misses }).n;
     }
-    return json({ items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
+    return json({ items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, founder: !!home.founder, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
   }
   // The list was handed to a store (the person tapped a store's link). Only the store's name and the day are kept, so Today can ask
   // for the order screen when it arrives. Nothing is sent anywhere by this.
@@ -5698,8 +5860,8 @@ async function api(request, env, url, ctx) {
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs WHERE endpoint <> ?').bind(body.endpoint).first();
     if (n && n.n >= 10) return json({ error: 'full' }, 400);
     const sub = { endpoint: String(body.endpoint), p256dh: String(keys.p256dh), auth: String(keys.auth) };
-    await env.DB.prepare('INSERT INTO push_subs (endpoint, p256dh, auth, who, tz, added) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, who = excluded.who, tz = excluded.tz, fails = 0')
-      .bind(sub.endpoint, sub.p256dh, sub.auth, me || null, okZone(body.tz), new Date().toISOString()).run();
+    await env.DB.prepare('INSERT INTO push_subs (endpoint, p256dh, auth, who, tz, added, acct) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, who = excluded.who, tz = excluded.tz, acct = excluded.acct, fails = 0')
+      .bind(sub.endpoint, sub.p256dh, sub.auth, me || null, okZone(body.tz), new Date().toISOString(), home.acct || null).run();
     await env.DB.prepare("INSERT INTO settings (k, v) VALUES ('origin', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(url.origin).run();
     if (env.HOME) await rootDB(env).prepare('UPDATE homes SET phones = 1 WHERE id = ?').bind(env.HOME).run().catch(() => {});
     const hello = body.quiet ? 0 : await pushSend(env, sub, { title: 'Reminders are on', body: 'Once a day at most, when something runs low.', url: '/', ids: [], actions: [] }, url.origin).catch(() => 0);

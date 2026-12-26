@@ -393,6 +393,66 @@ await section('Pages', async () => {
   check('Google\'s script is loaded only from Google, and only when sign-in is shown', /https:\/\/accounts\.google\.com\/gsi\/client/.test(app) && !/<script[^>]+src="https:\/\/accounts\.google\.com/.test(app), null);
 });
 
+// ---- a household: one home, several sign-ins ----
+await section('Household', async () => {
+  const w = world({ PASSWORD_SIGNIN: 'on' });
+  const signin = async (p, path, body) => { const r = await p.call('POST', path, body); if (r.status === 200) p.cookie = r.res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; '); return r; };
+  const pass = (p, email, extra = {}) => signin(p, '/api/signin/password', { email, password: 'longenough1', create: true, ...extra });
+  const mum = w.person('10.20.0.1'), dad = w.person('10.20.0.2'), other = w.person('10.20.0.3'), late = w.person('10.20.0.4'), anon = w.person('10.20.0.5');
+  await pass(mum, 'mum@example.com'); await mum.add('Mum Oat Milk');
+  check('nobody signed out can make a link', (await anon.call('POST', '/api/home/invite', {})).status === 401, null);
+  const made = await mum.call('POST', '/api/home/invite', {});
+  const code = String(made.data.link || '').split('#join=')[1] || '';
+  check('the person who made the home gets a link', made.status === 200 && /^[A-Z0-9]{12}$/.test(code), made.data);
+  check('only the hash of the link is kept', !w.dump().includes(code), null);
+  const j = await pass(dad, 'dad@example.com', { invite: code, name: 'Raj' });
+  check('someone with the link joins that home', j.status === 200 && j.data.joined === true && (await dad.names()).join() === 'Mum Oat Milk' && w.count('homes') === 1, [j.data, w.count('homes')]);
+  check('  ...under their own name', (await dad.state()).me === 'Raj' && (await dad.state()).founder === false && (await mum.state()).founder === true, [(await dad.state()).me]);
+  await dad.add('Dad Coffee');
+  check('  ...and both see what either adds', (await mum.names()).join() === 'Dad Coffee,Mum Oat Milk', await mum.names());
+  const back = w.person('10.20.0.22');
+  await signin(back, '/api/signin/password', { email: 'dad@example.com', password: 'longenough1' });
+  check('signing in again keeps the same home and name', (await back.state()).me === 'Raj' && (await back.names()).length === 2, (await back.state()).me);
+  check('a member cannot make links', (await dad.call('POST', '/api/home/invite', {})).data.error === 'founder_only', null);
+  check('a member cannot delete the home', (await dad.call('POST', '/api/home/delete', { confirm: 'delete' })).data.error === 'founder_only', null);
+  const list = (await dad.call('GET', '/api/home/members')).data;
+  check('a member sees who is in the home, not their addresses', list.members.length === 2 && !JSON.stringify(list).includes('@'), list);
+  const mine = (await mum.call('GET', '/api/home/members')).data;
+  check('the founder sees the addresses', JSON.stringify(mine).includes('dad@example.com'), mine);
+  const founderId = mine.members.find((m) => m.founder).id, dadId = mine.members.find((m) => !m.founder).id;
+  check('a member cannot remove anyone', (await dad.call('POST', '/api/home/members/remove', { id: founderId })).status === 403, null);
+  check('the founder cannot leave or be removed', (await mum.call('POST', '/api/home/leave', {})).status === 400 && (await mum.call('POST', '/api/home/members/remove', { id: founderId })).status === 400, null);
+  // a second household can touch nothing of the first
+  await pass(other, 'other@example.com');
+  await other.call('POST', '/api/home/members/remove', { id: dadId });
+  check('another home\'s founder cannot remove this home\'s member', (await dad.call('GET', '/api/items')).status === 200, null);
+  const h = await pass(w.person('10.20.0.6'), 'x@example.com', { invite: 'AAAAAAAAAAAA' });
+  check('a made-up link joins nothing and makes no home', h.data.error === 'bad_invite' && w.count('homes') === 2, [h.data, w.count('homes')]);
+  const own = await signin(w.person('10.20.0.7'), '/api/signin/password', { email: 'other@example.com', password: 'longenough1', invite: code });
+  check('someone with a home of their own is not moved', own.data.error === 'have_home', own.data);
+  // removed: locked at once, the old link is dead, and their phone's reminders stop
+  const hid = w.db.prepare("SELECT home FROM accounts WHERE email = 'mum@example.com'").get().home;
+  const bell = (acct, n) => w.db.prepare('INSERT INTO h_' + hid + "_push_subs (endpoint, p256dh, auth, added, acct) VALUES (?, 'k', 'a', 'now', ?)").run('https://push.example/' + n, acct);
+  bell(dadId, 'dad'); bell(founderId, 'mum');
+  await mum.call('POST', '/api/home/members/remove', { id: dadId });
+  check('a removed person stops getting reminders, and nobody else does', w.db.prepare('SELECT endpoint FROM h_' + hid + '_push_subs').all().map((r) => r.endpoint).join() === 'https://push.example/mum', null);
+  check('a removed person is locked out at once', (await dad.call('GET', '/api/items')).status === 401, null);
+  check('  ...and cannot use the old link to return', (await pass(dad, 'dad@example.com', { invite: code })).data.error === 'bad_invite', null);
+  const second = String((await mum.call('POST', '/api/home/invite', {})).data.link).split('#join=')[1];
+  w.db.prepare('UPDATE invites SET expires = ?').run(Date.now() - 1000);
+  check('a link that has run out joins nothing', (await pass(late, 'late@example.com', { invite: second })).data.error === 'bad_invite', null);
+  const third = String((await mum.call('POST', '/api/home/invite', {})).data.link).split('#join=')[1];
+  let last;
+  for (let i = 0; i < 6; i++) last = await pass(w.person('10.21.0.' + i), 'm' + i + '@example.com', { invite: third });
+  check('a home takes six sign-ins and no more', last.data.error === 'household_full' && w.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE home = (SELECT home FROM accounts WHERE email = 'mum@example.com')").get().n === 6, last.data);
+  const leaver = w.person('10.22.0.1');
+  await signin(leaver, '/api/signin/password', { email: 'm0@example.com', password: 'longenough1' });
+  await leaver.call('POST', '/api/home/leave', {});
+  check('leaving removes only that sign-in', (await mum.names()).length === 2 && !w.dump().includes('m0@example.com') && w.count('homes') === 2, w.count('homes'));
+  await mum.call('POST', '/api/home/delete', { confirm: 'delete' });
+  check('deleting the home takes every sign-in and link with it', w.count('accounts') === 1 && w.count('invites') === 0 && w.count('homes') === 1, [w.count('accounts'), w.count('invites')]);
+});
+
 globalThis.fetch = realFetch;
 const passed = results.filter((r) => r[0]).length;
 if (process.argv.includes('--json')) console.log(JSON.stringify({ pass: passed, total: results.length }));
