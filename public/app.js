@@ -247,6 +247,7 @@
     if(!signOpts){gateMode(true);return}
     var mail=signOpts.email&&!signOpts.password;$('mailForm').hidden=!mail;$('passForm').hidden=!signOpts.password;pwMode(pwNew);$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&(mail||signOpts.password));gateMode(false);if(signOpts.google)loadGoogle();
     var had=false;try{had=localStorage.getItem('stocker.had')==='1'}catch(e){}
+    $('haveCode').hidden=!!JOIN; /* an invited person has a link, not a code */
     if(JOIN){if(!gateSaid||gateSaid===JOIN_SAY){pwMode(true);gateSay(JOIN_SAY)}return}
     if(signOpts.password&&signOpts.places&&!had&&!gateSaid&&window.ToteIntro)ToteIntro.open(function(made){pwMode(made);gateSay(made?'Save your setup: create your account.':'');if(signOpts.google){$('gBtn').textContent='';drawGoogle()}window.scrollTo(0,0)})}
   /* Google's own button, loaded from Google only when the sign-in screen is shown. It hands back a signed note of who signed in; the server checks it. */
