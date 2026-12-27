@@ -53,6 +53,27 @@ for (const [text, want] of [
   ['I did not use half the chicken', /^(?!use)/],
   ['should I have used half the chicken?', /^(?!use)/],
 ]) { const got = await say(text); check(text, want.test(got), got); }
+// ---- cups and spoons, with no model ----
+const STORE = [row('Toor Dal', { qty: 1, unit: 'kg' }), row('Basmati Rice', { qty: 2, unit: 'lb' }), row('Milk', { qty: 2, unit: 'L' }), row('Flour', { qty: 1, unit: 'pack' }), row('Olive Oil', { qty: 500, unit: 'g' }), row('Yogurt', { qty: 6 })];
+const cup = async (text) => {
+  const t = await A.converse(env, text, [], STORE.map((r) => ({ ...r })), home([]), today, false, false);
+  return t.offline ? 'MODEL' : t.reply || t.out.actions.map((a) => a.action + ' ' + a.quantity + ' ' + a.unit + ' ' + a.name).join('; ');
+};
+for (const [text, want] of [
+  ['used 2 cups of dal', /^use 0\.4 kg Toor Dal$/],
+  ['we cooked a cup of rice for dinner', /^use 0\.40\d+ lb Basmati Rice$|^use 0\.408 lb Basmati Rice$/],
+  ['used half a cup of milk', /^use 0\.119 L Milk$|^use 0\.118 L Milk$/],
+  ['used 2 tbsp of dal', /^use 0\.025 kg Toor Dal$/],
+  ['used 20 cups of dal', /^use 1 kg Toor Dal$/],
+  ['used a cup of flour', /cannot tell how much/],
+  // the opposites
+  ['ate a cup of rice', /^MODEL$/],
+  ['used a cup of olive oil', /^MODEL$/],
+  ['used 2 cups of yogurt', /^(?!I keep)/],
+  ['I did not use 2 cups of dal', /^(?!use)/],
+  ['should I use 2 cups of dal?', /^(?!use)/],
+  ['used 2 cups of quinoa', /^(?!use)/],
+]) { const got = await cup(text); check(text, want.test(got), got); }
 const have = await A.quickAnswer(env, 'What do I have?', ROWS, [], today, home([]), false);
 check('"what do I have?" is answered in code', /^You have /.test(have || ''), have);
 
@@ -65,6 +86,10 @@ for (const [text, want] of [["don't add milk", /not added anything/], ['How do I
   check(text, want.test(got || ''), got);
 }
 check('an untracked thing gone off is answered without a model', /no bread down/.test((await A.converse(env, 'the bread has gone off', [], CATS.map((r) => ({ ...r })), home([]), today, false, false)).reply), 'bread');
+
+// a page script that does not parse leaves a blank screen, and no other offline check reads it as code
+{ const fs = await import('node:fs'), vm = await import('node:vm');
+  for (const f of ['app.js', 'intro.js']) { let err = ''; try { new vm.Script(fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8')); } catch (e) { err = e.message; } check(f + ' parses', !err, err); } }
 
 const bad = results.filter((r) => !r[0]);
 console.log('home jobs: ' + (results.length - bad.length) + ' of ' + results.length + ' checks pass');

@@ -453,6 +453,35 @@ await section('Household', async () => {
   check('deleting the home takes every sign-in and link with it', w.count('accounts') === 1 && w.count('invites') === 0 && w.count('homes') === 1, [w.count('accounts'), w.count('invites')]);
 });
 
+// ---- an address proved for the first time, and a second phone ----
+await section('Proved address and second phone', async () => {
+  const w = world({ PASSWORD_SIGNIN: 'on' });
+  const signin = async (p, body) => { const r = await p.call('POST', '/api/signin/password', { password: 'longenough1', create: true, ...body }); if (r.status === 200) p.cookie = r.res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; '); return r; };
+  const mum = w.person('10.30.0.1'), other = w.person('10.30.0.2');
+  await signin(mum, { email: 'mum2@example.com' });
+  const code = String((await mum.call('POST', '/api/home/invite', {})).data.link).split('#join=')[1];
+  // someone holding the link makes a password for an address that is not theirs
+  await signin(other, { email: 'victim@example.com', invite: code });
+  const victim = w.person('10.30.0.3'), got = await victim.google({ email: 'victim@example.com' });
+  check('the real owner of that address is told whose home it is in', got.data.passwordOff === true && got.data.sharedWith === 'Mum', got.data);
+  check('  ...the password made for it stops working, on that phone too', (await other.call('GET', '/api/items')).status === 401, null);
+  check('  ...and they can leave it', (await victim.call('POST', '/api/home/leave', {})).status === 200, null);
+  const fresh = await w.person('10.30.0.4').google({ email: 'victim@example.com' });
+  check('  ...and then get a home of their own', fresh.data.fresh === true && !fresh.data.sharedWith, fresh.data);
+  const solo = w.person('10.30.0.5');
+  await signin(solo, { email: 'solo@example.com' });
+  const back = await w.person('10.30.0.6').google({ email: 'solo@example.com' });
+  check('opposite: in a home of one\'s own nothing is said', back.data.passwordOff === true && !back.data.sharedWith, back.data);
+  // the second phone
+  const stamp = async () => (await mum.call('GET', '/api/stamp')).data.stamp;
+  const a = await stamp();
+  check('the home has a mark, the same one the list carries', !!a && a === (await mum.state()).stamp && a === (await stamp()), a);
+  await mum.add('Oat Milk');
+  const b = await stamp();
+  check('a change moves it', b !== a, [a, b]);
+  check('nobody signed out can ask for it', (await w.person('10.30.0.7').call('GET', '/api/stamp')).status === 401, null);
+});
+
 globalThis.fetch = realFetch;
 const passed = results.filter((r) => r[0]).length;
 if (process.argv.includes('--json')) console.log(JSON.stringify({ pass: passed, total: results.length }));

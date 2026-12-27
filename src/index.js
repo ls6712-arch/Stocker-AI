@@ -486,7 +486,7 @@ async function pwRight(password, stored) {
 async function enter(env, request, who, via) {
   const db = env.DB, at = new Date().toISOString();
   let acct = await db.prepare('SELECT id, epoch, home, pw, name FROM accounts WHERE email = ?').bind(who.email).first();
-  let fresh = false, passwordOff = false, joined = false;
+  let fresh = false, passwordOff = false, joined = false, sharedWith = '';
   if (acct && who.pw) return json({ error: 'have_account' }, 409);
   // someone with a home of their own cannot be moved into another one by a link
   if (acct && who.invite) { const to = await invitedHome(env, who.invite); if (to && to !== acct.home) return json({ error: 'have_home' }, 409); }
@@ -509,6 +509,9 @@ async function enter(env, request, who, via) {
     if (via !== 'password' && acct.pw) {
       await db.prepare('UPDATE accounts SET pw = NULL, epoch = epoch + 1 WHERE id = ?').bind(acct.id).run();
       acct.epoch = (Number(acct.epoch) || 0) + 1; passwordOff = true;
+      // nobody had proved this address until now, and it sits in someone else's home: say so, with a way out
+      const f = await db.prepare('SELECT a.id, a.name, a.email FROM homes h JOIN accounts a ON a.id = h.acct WHERE h.id = ?').bind(acct.home).first();
+      if (f && f.id !== acct.id) sharedWith = f.name || nameFromEmail(f.email) || 'someone else';
     }
   } else {
     if (((await db.prepare('SELECT COUNT(*) AS n FROM homes').first()) || { n: 0 }).n >= homesMax(env)) {
@@ -538,7 +541,7 @@ async function enter(env, request, who, via) {
   const opts = '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SIGNED_IN_DAYS * 86400;
   h.append('set-cookie', 'pk=' + (await acctToken(env, acct, utcDay())) + opts);
   h.append('set-cookie', 'who=' + encodeURIComponent(acct.name || who.name || nameFromEmail(who.email)) + opts);
-  return new Response(JSON.stringify({ ok: true, fresh, joined, passwordOff }), { status: 200, headers: h });
+  return new Response(JSON.stringify({ ok: true, fresh, joined, passwordOff, ...(sharedWith ? { sharedWith } : {}) }), { status: 200, headers: h });
 }
 // Delete a home for good: every table of its own, its account and its row in the list of homes, in one go.
 async function dropHome(env, id) {
@@ -550,6 +553,16 @@ async function dropHome(env, id) {
 async function stopReminders(env, id, acct) {
   await migrate(forHome(env, id));
   await env.DB.prepare('DELETE FROM ' + homePrefix(id) + 'push_subs WHERE acct = ?').bind(acct).run();
+}
+// A short mark of what the home looks like, so an open phone can ask "has anything changed?" without reading it all again
+async function homeStamp(env) {
+  try {
+    const r = await env.DB.prepare("SELECT (SELECT COALESCE(MAX(id), 0) FROM log) AS a, (SELECT group_concat(name || ':' || qty || ':' || low || ':' || frozen || ':' || COALESCE(expiry, '')) FROM items) AS b, (SELECT group_concat(id || ':' || text) FROM extras) AS c, (SELECT v FROM settings WHERE k = 'profile') AS d").first();
+    const s = JSON.stringify(r || {});
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '.' + s.length;
+  } catch (e) { return ''; }
 }
 function cookie(request, name) {
   const m = (request.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + name + '=([^;]+)'));
@@ -1442,7 +1455,14 @@ function healthScore(prod) {
   const found = (prod.additives || []).map(baseOf).filter((e) => WATCH[e]);
   for (const [e, w] of Object.entries(WATCH)) if (listed && (w.rx.test(listed) || new RegExp('\\b(?:e|ins)[ -]?' + e.slice(1) + '\\b').test(listed))) found.push(e);
   const addKnown = (prod.additives || []).length > 0 || !!listed.trim();
-  return { ...scoreOf(prod.grade, found, addKnown, (prod.labels || []).some((l) => ORGANIC.test(l))), nova: prod.nova || 0 };
+  const high = highIn(prod);
+  return { ...scoreOf(prod.grade, found, addKnown, (prod.labels || []).some((l) => ORGANIC.test(l))), nova: prod.nova || 0, ...(high.length ? { high } : {}) };
+}
+// Salt or sugar over the UK "high" line, said beside the number so a good score does not hide it. The number itself is not changed:
+// Nutri-Score already counts both.
+function highIn(prod) {
+  const v = prod.per100 || {}, drink = !!prod.drink;
+  return [['salt', 'salt', 1.5, 0.75], ['sugars', 'sugar', 22.5, 11.25]].filter(([k, , food, d]) => typeof v[k] === 'number' && v[k] > (drink ? d : food)).map((x) => x[1]);
 }
 // The points behind a score: what each part gave, and out of how many, from the stored parts and what the score rests on
 function pointsOf(s) {
@@ -2703,6 +2723,7 @@ async function takeTurn(env, t) {
   else if (ask) reply = ask;
   else if ((result.missed || []).length || (result.otherUnit || []).length) reply = chatReply(result); // "I couldn't find X at home, so I left it alone."
   else { const a = await answerTurn(env, text, history, t.rows, await t.list(), today, profile, [], ai); reply = a.reply; if (via === 'code') via = a.via; }
+  if (out.estimate && result.changes.length) reply = reply.replace(/( Tap Undo on anything I got wrong\.)?$/, ' ' + out.estimate + '$1');
   const q = result.changes.length ? questionPart(text) : '';
   if (q) reply += ' ' + (await answerTurn(env, q, history, await t.reload(), await t.list(), today, profile, [], ai)).reply;
   if (turn.recallable && result.changes.length) await memoPut(env, text, out.actions);
@@ -3587,6 +3608,7 @@ async function quickParse(env, raw, rows, profile, history, ai) {
   { const m3 = t.match(/^(?:and )?(?:don't|dont|do not) forget (?:to (?:buy|get|pick up|grab) )?(?:the |some |more )?(.+)$/) || t.match(/^remember to (?:buy|get|pick up|grab) (?:the |some |more )?(.+)$/); if (m3) t = 'need to buy ' + m3[1]; }
   t = everydayWords(t, rows, profile);
   const own = everydayAction(t, rows, profile);
+  if (own && own.say) return null; // nothing to change: plainSay answers it in words
   if (own) return own;
   if (!t || /[?;:]|[^\x00-\x7f]|\d\s*\/\s*\d|[$€£₹%]|\[removed\]|\badd \d{2,} /.test(t)) return null;
   // right after a change: "and bread too" repeats what I just did; "put it on the list" names the thing just asked about
@@ -3729,8 +3751,10 @@ function everydayWords(t, rows, profile) {
 }
 function everydayAction(t, rows, profile) {
   let m;
-  // "used half the chicken": half of what there is
-  if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:about )?half(?: of)? ([a-z' -]+)$/))) {
+  const cups = measured(t, rows, profile);
+  if (cups) return cups;
+  // "used half the chicken": half of what there is ("half a cup of milk" is not half the milk)
+  if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:about )?half(?: of)? (?!(?:a|an|one) )([a-z' -]+)$/))) {
     const r = tracked(m[1], rows);
     if (r && r.qty > 0) return mkActions([{ action: 'use', name: r.name, quantity: Math.round(r.qty * 50) / 100, unit: r.unit }], profile);
   }
@@ -3741,10 +3765,37 @@ function everydayAction(t, rows, profile) {
   }
   return null;
 }
+// "used 2 cups of dal", when the home keeps dal by weight or volume: turned into that unit here, and said to be an estimate.
+// Cooking verbs only for weighed goods: a cup of rice eaten is cooked rice, several times lighter than what was in the jar.
+const CUP_RX = /^(?:(?:i|we) )?(?:just )?(used|cooked|drank) (?:up )?(?:about )?(half a|a half|half|a quarter|quarter|1\/2|1\/4|a couple of|\d+(?:\.\d+)?|a|an|one|two|three|four|five|six) (cups?|tbsps?|tablespoons?|tsps?|teaspoons?)(?: of)? (?:the |my |our )?([a-z' -]+?)(?: (?:for|in) (?:the |our )?(?:dinner|lunch|breakfast|kids|curry|soup))?$/;
+const CUPS_OF = { 'half a': 0.5, 'a half': 0.5, half: 0.5, '1/2': 0.5, 'a quarter': 0.25, quarter: 0.25, '1/4': 0.25, 'a couple of': 2, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+// grams in a cup of the dry staples, by the last word of the name. Anything not here is left to the model.
+const CUP_GRAMS = { rice: 185, dal: 200, daal: 200, lentils: 200, flour: 125, atta: 125, maida: 125, sugar: 200, oats: 90, quinoa: 170, rava: 170, sooji: 170, semolina: 170 };
+function measured(t, rows, profile) {
+  const m = t.match(CUP_RX);
+  if (!m) return null;
+  const r = tracked(m[4], rows);
+  if (!r || !(r.qty > 0)) return null;
+  const n = CUPS_OF[m[2]] ?? Number(m[2]), per = /^cup/.test(m[3]) ? 1 : /^(?:tb|tablespoon)/.test(m[3]) ? 1 / 16 : 1 / 48;
+  const said = m[2] + ' ' + m[3] + ' of ' + lname(r.name);
+  if (COUNTED(r.unit)) {
+    if (/yog|curd|pudding|noodle|ramen|sauce|jelly/i.test(r.name)) return null; // these are sold in cups
+    return { say: 'I keep ' + lname(r.name) + ' as ' + amountOf(r) + ', and I cannot tell how much of that ' + said + ' is, so I left it. Tell me if it is running low or finished.' };
+  }
+  const liquid = r.unit === 'ml' || r.unit === 'L', dry = CUP_GRAMS[lname(r.name).split(' ').pop()];
+  if (!liquid && (m[1] === 'drank' || !dry)) return null;
+  const base = Math.round(n * per * (liquid ? 237 : dry)), q = convert(base, liquid ? 'ml' : 'g', r.unit);
+  if (!(q > 0)) return null;
+  const out = mkActions([{ action: 'use', name: r.name, quantity: Math.min(q, r.qty), unit: r.unit }], profile);
+  out.estimate = 'I counted ' + said + ' as about ' + base + (liquid ? ' ml' : ' g') + ', which is an estimate.';
+  return out;
+}
 // Said, understood, and nothing to change: answered in words, so a vague amount is never guessed at and no model is asked.
 function plainSay(text, rows) {
   const t = fixTypos(scrub(String(text))).toLowerCase().replace(/[‘’`]/g, "'").replace(/[.!]+$/, '').trim();
   let m;
+  const cups = measured(t, rows, null);
+  if (cups && cups.say) return cups.say;
   if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:some|a bit|a little)(?: of)? ([a-z' -]+)$/))) {
     const r = tracked(m[1], rows);
     if (r && r.qty > 0) return 'Noted. I have left ' + lname(r.name) + ' as it is: ' + amountOf(r) + '. Tell me if it is running low or finished.';
@@ -5669,7 +5720,9 @@ async function api(request, env, url, ctx) {
   const hdr = request.headers.get('x-today');
   const today = isDate(hdr) && (env.TEST_DATES === 'on' || Math.abs(Date.parse(hdr + 'T12:00:00Z') - Date.now()) <= 36 * 3600e3) ? hdr : new Date().toISOString().slice(0, 10);
 
+  if (path === '/api/stamp' && method === 'GET') return json({ stamp: await homeStamp(env) });
   if (path === '/api/items' && method === 'GET') {
+    const stamp = await homeStamp(env); // read first: a change made while the rest is read is picked up next time
     const items = (await env.DB.prepare('SELECT * FROM items ORDER BY name').all()).results;
     const log = (await env.DB.prepare('SELECT at, source, summary, who FROM log ORDER BY id DESC LIMIT 12').all()).results;
     const extras = (await env.DB.prepare('SELECT id, text, who FROM extras ORDER BY added').all()).results;
@@ -5731,7 +5784,7 @@ async function api(request, env, url, ctx) {
       const homes = await homeList(env);
       if (homes.length) misses = ((await env.DB.prepare('SELECT COUNT(DISTINCT lower(said)) AS n FROM (' + everyHome(homes, 'turns', 'said, label, outcome, at', '') + ") WHERE label IS NULL AND outcome IN ('down','undo','rejected','corrected','repeated','missed') AND at >= ?1").bind(addDays(today, -27)).first().catch(() => null)) || { n: misses }).n;
     }
-    return json({ items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, founder: !!home.founder, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
+    return json({ stamp, items, log, extras, me, spend, basket, waste: (binned && binned.n) || 0, profile, learnt, review: owner ? misses : 0, owner, signup: !!home.acct, founder: !!home.founder, shelf, saved, shops, handoff, shop, pipe: pipelineOn(env, owner) });
   }
   // The list was handed to a store (the person tapped a store's link). Only the store's name and the day are kept, so Today can ask
   // for the order screen when it arrives. Nothing is sent anywhere by this.
