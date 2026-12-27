@@ -1063,3 +1063,18 @@ EFSA flags in the Open Food Facts list are NOT used unread: several are out of d
 E481/482, E131, E142.
 
 Ingredient watch counts only warnings and bans, as before. Test: evals/additives.mjs.
+
+## The Cook tab
+
+The loop: Tote decides dinner, one tap says it was cooked, and that tap keeps the home right. Everything below is code; a model only reads books and photos that code cannot.
+
+- **Tables** (per home): `recipes` (name, meal, ingredient lines, steps, minutes) and `cooked` (day, meal, dish). Settings: `cook:plan` (`day:slot` to dish id, `!` marks a person's choice, `left:` marks leftovers), `cook:taste`, `cook:seen` (turned down by Swap), `cook:nudge`.
+- **Reading**: typed ideas, several PDFs (`env.AI.toMarkdown`) or photos at once. Code reads "Name: a, b, c" and pages with an "Ingredients" heading; the model takes the rest in parts, four at most. Nothing is saved before Save.
+- **Planning** (`planMeals`, `dishCost`): fewest things to buy, then food going off within 3 days, then what the home likes; not again within a week or so. Food past its date by the day of the meal is not counted on. A person's choice is never moved. Tote's own dishes (`STARTERS`, written for this app) rank after the household's.
+- **Safety**: allergies are looked for in the name, every ingredient, each line as written ("nuts, such as peanuts") and the steps. The verdict on steps is kept (`recipes.seen`, `clash`) until the household or the app version changes. A dish that clashes is never planned, listed, unlocked, nudged or choosable; in a home with an allergy or diet, nor is one with no ingredients.
+- **Cooked it** (`cookedIt`, `usesOf`): takes the recipe's own amounts where units allow, otherwise one of a counted thing or a quarter of a measured one. Undo restores the food and forgets the meal.
+- **Coming back**: Tonight on Today; "Did you make it?" the next day, only for a dish someone chose; leftovers to tomorrow's lunch; one thing worth buying; a plain weekly line, never a streak.
+- **Reminders**: still at most one a day. "Spinach is best by tomorrow" now names tonight's dish when it uses the spinach (`withDinner`). On a day with nothing else to say, `dinnerNudge` asks about dinner, only in a home that cooks with Tote, only with nothing to buy, every other day at most, and it stops after three with no answer.
+- **Conversation** (`cookSaid`): "what's for dinner?" and "we made <a dish in the book>", by code.
+- **Two phones**: a cooked meal's id is its day and meal, so tapping together takes the food once.
+- **Checks**: `npm run test:cook` (with `evals/cook-deep.mjs`, the edges), `npm run test:cook:browser`, `npm run test:cook:sim` (a simulation; its assumptions are at the top of the file). Not measured live: real PDFs, photo reading, the model, a real push, whether people come back.

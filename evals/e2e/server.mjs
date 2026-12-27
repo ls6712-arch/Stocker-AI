@@ -35,6 +35,7 @@ const DB = { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(lis
 let rules = [], seen = [];
 const userText = (input) => { const m = (input.messages || []).filter((x) => x.role === 'user').pop(); const c = m ? m.content : input.prompt || ''; return typeof c === 'string' ? c : JSON.stringify(c); };
 const AI = {
+  toMarkdown: async () => ({ format: 'markdown', data: '# recipes.pdf\n## Contents\n### Page 1\nLUNCH\nCurd Rice\nPrep 15 mins\nIngredients\n2 cups cooked rice\n1 cup curd\nMethod\n1. Mash the rice.\n2. Stir in the curd and salt.\nDINNER\nPalak Paneer\nIngredients\n1 bunch spinach\n1 paneer\n1 onion\n1/4 cup cream\nMethod\n1. Blend the wilted spinach.\n2. Fry the onion, then add the paneer.\n3. Stir in the cream.\n' }),
   run: async (model, input) => {
     const said = userText(input), sys = JSON.stringify(input.messages || '');
     seen.push({ model, said, sys: sys.slice(0, 4000), schema: !!input.response_format });
