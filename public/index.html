@@ -243,10 +243,14 @@ li.hl{background:var(--surface2);border-radius:12px}
 .tabbar .tab{line-height:1.15;text-align:center;letter-spacing:-.01em;justify-content:flex-start}
 @media (max-width:420px){.tabbar .tab,.tabbar .scanb{font-size:.75rem}}
 html{scroll-padding-bottom:170px}
-.cookmeal{display:flex;flex-direction:column;gap:6px;background:var(--surface);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px}.cookmeal small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.cookmeal h3{margin:0}
-#cookBody textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--fg)}
-#cookBody select{min-height:40px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:inherit;background:var(--surface);color:var(--fg)}
-#cookBody h2{margin:18px 0 8px;font-size:1.0625rem}
+.meal .dish{border:0;background:none;padding:2px 0;margin:0;font:inherit;font-family:var(--display);font-weight:700;font-size:1.375rem;line-height:1.15;letter-spacing:-.02em;text-align:left;color:var(--fg);min-height:44px;overflow-wrap:anywhere}.meal.small .dish{font-size:1.0625rem}.meal .acts .btn{flex:1 1 0;min-width:0}.need.meal{gap:10px}.meal .kicker+.dish{display:block;min-height:0;padding:4px 0}#cookBody .need .acts select{flex:0 1 auto;width:auto}
+#cookBody{display:flex;flex-direction:column;gap:12px}.planday{gap:0}.planday .row,.planday>.rowbtn{border-top:1px solid var(--line);padding:8px 0;width:100%}.planday>:first-child{border-top:0}.weekline{text-align:center;padding:4px 0}
+#dishBody{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}#dishBody h3{margin:6px 0 0}.inglines{list-style:none;margin:0;padding:0}.inglines li{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.inglines li:first-child{border-top:0}.inglines .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:4px}.steps button{counter-increment:s;display:flex;gap:12px;width:100%;border:0;background:none;color:inherit;font:inherit;font-size:1.125rem;line-height:1.45;text-align:left;padding:8px 0;min-height:44px}.steps button::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:.875rem;font-weight:700}.steps button[aria-pressed="true"]{opacity:.5}
+#dishBody .mini[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+#cookBody textarea,#dishBody textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--fg)}
+#cookBody select,#dishBody select{min-height:40px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:inherit;background:var(--surface);color:var(--fg)}
+#cookBody h2{margin:10px 0 0;font-size:1.0625rem}
 .verdict{display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:12px;background:var(--surface2);color:var(--fg)}.verdict b{font-size:1.0625rem}
 .verdict.warn{background:var(--bad-bg);color:var(--bad)}.verdict.unknown{background:var(--warn-bg);color:var(--warn)}
 .checked .acts{flex-wrap:wrap}.need.checked .acts .btn.primary{flex-basis:100%}
@@ -656,8 +660,8 @@ dialog.sheet h2{font-size:1.5rem}
     <div class="view" id="v-cook" hidden>
       <div class="chips" id="cookTabs" role="group" aria-label="Cook"></div>
       <div id="cookBody"></div>
-      <input type="file" id="cookPdf" accept="application/pdf" hidden aria-label="Pick a recipe PDF">
-      <input type="file" id="cookPhoto" accept="image/*" hidden aria-label="Photograph a recipe">
+      <input type="file" id="cookPdf" accept="application/pdf" multiple hidden aria-label="Pick a recipe PDF">
+      <input type="file" id="cookPhoto" accept="image/*" multiple hidden aria-label="Photograph a recipe">
     </div>
   </main>
 </div>
@@ -1038,6 +1042,15 @@ dialog.sheet h2{font-size:1.5rem}
     </details>
     <button type="button" class="btn primary block" id="profSave">Save</button>
     <button type="button" class="btn block" id="profSkip">Not now</button>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="dishDlg" aria-labelledby="dishH">
+  <div class="pad">
+    <div class="grab"></div>
+    <h2 id="dishH"></h2>
+    <div id="dishBody"></div>
+    <button type="button" class="btn block" data-close>Close</button>
   </div>
 </dialog>
 

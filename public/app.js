@@ -420,7 +420,7 @@
       warn.slice(0,showW).forEach(function(it){cr.push(itemLine(it,['bad','Check label'],cap(it.warn)+'.'+(it.off&&needsUse(it)&&expiry(it).d>=0?' Best by '+fmt(it.expiry)+'.':''),btn('mini','Show',function(){showItem(it)})))});
       if(warn.length>showW){var mw=btn('link','And '+(warn.length-showW)+' more to check',openNudges);mw.style.minHeight='44px';cr.push(mw)}
       cards.push(groupCard('Check these',warn.length?'Read the label before anyone eats these':'Tell me how many','',cr,null))}
-    if(!use.length&&kit){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
+    if(!use.length&&kit&&!(cook&&cook.days[0].meals.dinner)){var dr=el('div','row'),dg=el('div','grow');dr.append(catIcon('Pantry'),dg);dg.append(el('div','sub','Ideas from what you have, using what goes off first.'));
       cards.push(groupCard('Dinner idea','What can I cook tonight?','',[dr],btn('btn primary block','See ideas',cookIdeas)))}
     cards=cards.slice(0,3);
     if(lowN){var lc=el('button','lowline');lc.type='button';lc.append(el('span','',lowN+(lowN===1?' thing':' things')+' may be running low'),el('b','','See list'));lc.onclick=function(){go('list')};cards.push(lc)}
@@ -584,7 +584,7 @@
         b.onclick=async function(){m.away=!m.away;render();try{var r=await api('/api/profile',{method:'POST',body:JSON.stringify(profile)});profile=r.profile;render();toast(m.away?m.name+' is away this week.':m.name+' is home this week.')}
           catch(e){m.away=!m.away;render();if(e.code!=='locked')toast(why(e,'Could not save that.'))}};wc.append(b)});
       wh.append(wc);v.append(wh)}
-    todayCards(use,buy).forEach(function(c){v.append(c)});
+    tonightCard(v);todayCards(use,buy).forEach(function(c){v.append(c)});
     basketCard(v);
   }
 
@@ -1065,7 +1065,7 @@
   var qtyTimer={};
   function setQty(it,q){it.qty=q;render();clearTimeout(qtyTimer[it.id]);
     qtyTimer[it.id]=setTimeout(function(){api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify({qty:q})}).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not save that change.'))})},500)}
-  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');items=d.items||[];basket=d.basket||null;log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();
+  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');items=d.items||[];basket=d.basket||null;log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();cookFresh();
     if(before>0&&items.filter(needsBuy).length+extras.length===0)say('List done. Nicely shopped.','party')}
 
   /* ---- sheets follow the finger ----
@@ -1746,58 +1746,122 @@
       acts.prepend(yes);li.append(acts);ul.append(li)});
     $('mealDlg').showModal();
   }
-  /* ---- Cook: today's meals, a plan and the household's own recipes, matched by the server with what is at home ---- */
-  var cook=null,cookTab='today',cookDays=3,found=null,foundFrom='typed',foundCut=false;
+  /* ---- Cook: what is for dinner, decided. Today's meals, a plan and the household's own recipes, matched by the server with what is at home ---- */
+  var cook=null,cookTab='today',cookDays=3,found=null,foundFrom='typed',foundCut=false,cookSig='',cookOpen=null,madeIt=null,awake=null;
   var SLOTNAME={breakfast:'Breakfast',lunch:'Lunch',snack:'Snack',dinner:'Dinner'},SLOTKEYS=['breakfast','lunch','snack','dinner'];
-  var COOKERR={bad_pdf:'I could not read that PDF. Try another file, or type the recipes.',bad_image:'I could not read that photo. Try a clearer one.',no_text:'I found no words in that. A scanned book has pictures of pages: photograph one page instead.',ai_quota:'I have no AI credits left today. Type it as "Upma: rava, onion, peas" and I can still save it.',slow_down:'That was a lot at once. Try again in a few minutes.',empty:'There was nothing to save.'};
-  async function loadCook(){drawCook();try{cook=await api('/api/cook?days='+cookDays);drawCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not open Cook.'))}}
-  function needLine(r){if(!r.ingredients.length)return el('p','sub','Ingredients not added, so I cannot check this one.');
-    if(!r.need.length)return el('p','sub','You likely have everything.');var p=el('p');p.append(el('b','','You need '),document.createTextNode(r.need.join(', ')));return p}
+  var COOKERR={bad_pdf:'I could not read that PDF. Try another file, or type the recipes.',bad_image:'I could not read that photo. Try a clearer one.',no_text:'I found no words in that. A scanned book is pictures of pages: photograph the pages instead.',ai_quota:'I have no AI credits left today. Type it as "Upma: rava, onion, peas" and I can still save it.',slow_down:'That was a lot at once. Try again in a few minutes.',empty:'There was nothing to save.'};
+  function cookFail(what){return function(e){if(e.code!=='locked')toast(COOKERR[e.code]||why(e,what))}}
+  function cookPost(path,body,method){return api('/api/cook/'+path+'?days='+cookDays,{method:method||'POST',body:JSON.stringify(body)})}
+  function showCook(d){cook=d;drawCook();if(tab==='today'&&!busy)renderToday()}
+  async function loadCook(){if(!cook)drawCook();try{showCook(await api('/api/cook?days='+cookDays))}catch(e){cookFail('Could not open Cook.')(e)}}
+  /* Today carries tonight's dinner: asked for again only when something at home changed */
+  function cookFresh(){var sig=iso(today())+items.map(function(i){return i.id+i.qty+(i.expiry||'')+(i.frozen||'')}).join()+JSON.stringify(profile||'');if(sig===cookSig)return;
+    if(items.filter(function(i){return areaOf(i)==='Kitchen'&&i.qty>0}).length<2){cook=null;cookSig=sig;return}cookSig=sig;
+    api('/api/cook?days='+cookDays).then(showCook).catch(function(){cookSig=''})}
+  function lc1(n){return /^[A-Z][a-z]/.test(n)&&!/\b[A-Z]{2,}\b/.test(n)?n.toLowerCase():n}
+  function dayWord(d){var n=daysFrom(d);return n===0?'today':n===1?'tomorrow':parse(d).toLocaleDateString(undefined,{weekday:'long'})}
+  function mealFacts(m){var w=el('div','wrapchips');
+    if(m.cooked)w.append(el('span','pill ok','Cooked'));
+    else if(!m.checked)w.append(el('span','pill plain','Ingredients not added'));
+    else if(!m.need.length)w.append(el('span','pill ok',m.leftover?'Ready to heat':'You likely have everything'));
+    else w.append(el('span','pill warn','You need '+m.need.join(', ')));
+    if(m.minutes)w.append(el('span','pill plain',m.minutes+' min'));
+    if(!m.cooked)m.uses.forEach(function(u){w.append(el('span','pill plain','Uses '+lc1(u.name)+', best by '+dayWord(u.by)))});return w}
   async function addNeed(names){var kept=0;for(var i=0;i<names.length;i++)if((await addToList(names[i],true))==='kept')kept++;await refresh();
     toast(kept===names.length?'Already on your list.':names.length-kept+' added to your list.')}
-  function mealCard(day,slot,r,full){var c=el('div','cookmeal'),a=el('div','acts');
-    c.append(el('small','',SLOTNAME[slot]+(r.starter?' \u00b7 idea':'')),el('h3','',r.title),needLine(r));
-    if(r.need.length)a.append(btn('mini','Add to list',function(){return addNeed(r.need).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not add those.'))})}));
-    a.append(btn('mini','Swap',async function(){try{cook=await api('/api/cook/swap?days='+cookDays,{method:'POST',body:JSON.stringify({day:day,slot:slot})});drawCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not swap that.'))}}));
-    if(full&&r.have.length)a.append(btn('mini','Cooked it',async function(){try{var res=await api('/api/cook/cooked',{method:'POST',body:JSON.stringify({id:r.id})});await refresh();showResult({kind:'cook',heard:'',store:''},res);loadCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not save that.'))}}));
-    c.append(a);return c}
+  function needBtn(names,cls,label){return btn(cls||'mini',label||'Add to list',function(){return addNeed(names).catch(cookFail('Could not add those.'))})}
+  function swapBtn(day,slot,label){return btn('mini',label||'Something else',function(){return cookPost('swap',{day:day,slot:slot}).then(showCook).catch(cookFail('Could not swap that.'))})}
+  function cookBtn(m,day,slot,cls,label){return btn(cls,label||'Cooked it',function(){return cookedNow(m,day,slot)})}
+  async function cookedNow(m,day,slot){
+    try{var r=await cookPost('cooked',{id:m.id,day:day,slot:slot,leftover:!!m.leftover});if($('dishDlg').open)$('dishDlg').close();
+      madeIt=m.leftover||slot!=='dinner'||day!==iso(today())?null:{id:m.id,title:m.title};cookSig='';await refresh();
+      var n=(r.changes||[]).filter(function(c){return c.action==='use'}).length;
+      toast(r.already?'That meal was already down as cooked.':m.title+' noted.'+(n?' I took '+n+(n===1?' thing':' things')+' off what you have.':''),r.already?'':'Undo',async function(){
+        try{var back=(r.changes||[]).slice().reverse();for(var i=0;i<back.length;i++)await takeBack(back[i]);await cookPost('cooked',{entry:r.entry},'DELETE');madeIt=null;cookSig='';await refresh();toast('Undone. Everything is back to how it was.')}
+        catch(e){cookFail('Could not undo that.')(e)}})}
+    catch(e){cookFail('Could not save that.')(e)}}
+  /* the one that answers "what is for dinner?": the same card on Today and at the top of Cook */
+  function nextSlot(){var h=new Date().getHours();return h<10?'breakfast':h<14?'lunch':h<16?'snack':'dinner'}
+  function bigMeal(day,slot,m,id){var c=el('div','need meal'),hd=el('div'),a=el('div','acts'),name=el('button','dish',m.title);name.type='button';
+    hd.append(el('div','kicker',slot==='dinner'?'Tonight':SLOTNAME[slot]));name.onclick=function(){openDish(m.id,day,slot)};hd.append(name);c.append(hd,mealFacts(m));if(id)c.id=id;
+    if(!m.cooked){a.append(btn('btn primary',m.leftover?'We ate it':'Recipe',function(){if(m.leftover)return cookedNow(m,day,slot);openDish(m.id,day,slot)}));if(!m.leftover)a.append(cookBtn(m,day,slot,'btn'));c.append(a);
+      var b=el('div','acts');b.append(swapBtn(day,slot));if(m.need.length)b.append(needBtn(m.need));c.append(b)}
+    return c}
+  /* last night's dinner, when someone chose it and never said how it went */
+  function askLast(){var q=cook&&cook.ask;if(!q)return null;var c=el('div','need'),a=el('div','acts'),hd=el('div');hd.append(el('div','kicker','Last night'),el('h3','','Did you make '+lc1(q.title)+'?'));c.id='askLast';
+    a.append(btn('btn primary','Yes, we did',function(){return cookedNow({id:q.id,title:q.title},q.day,'dinner')}),btn('btn','No',function(){return cookPost('choose',{day:q.day,slot:'dinner'}).then(showCook).catch(cookFail('Could not save that.'))}));c.append(hd,a);return c}
+  /* straight after dinner is cooked: tomorrow's lunch, settled in one tap */
+  function askLeft(){if(!madeIt)return null;var c=el('div','need'),a=el('div','acts'),hd=el('div');hd.append(el('div','kicker','Leftovers'),el('h3','','Any '+lc1(madeIt.title)+' left for tomorrow\u2019s lunch?'));c.id='askLeft';
+    a.append(btn('btn primary','Yes, plan it',function(){var t=madeIt;return cookPost('choose',{day:addDays(iso(today()),1),slot:'lunch',id:t.id,leftover:true}).then(function(d){madeIt=null;showCook(d);toast('Tomorrow\u2019s lunch is settled.')}).catch(cookFail('Could not save that.'))}),
+      btn('btn','All gone',function(){madeIt=null;showCook(cook)}));c.append(hd,a);return c}
+  function tonightCard(v){if(!cook||!cook.days)return;[askLeft(),askLast()].forEach(function(x){if(x)v.append(x)});var d=cook.days[0],m=d.meals.dinner;if(!m)return;var c=bigMeal(d.day,'dinner',m,'tonight');
+    if(cook.ready>1){var l=btn('link','You can make '+cook.ready+' dishes right now',function(){cookTab='today';go('cook')});l.style.alignSelf='flex-start';c.append(l)}v.append(c)}
+  function smallMeal(day,slot,m){var c=el('div','need meal small'),hd=el('div'),a=el('div','acts'),name=el('button','dish',m.title);name.type='button';name.onclick=function(){openDish(m.id,day,slot)};
+    hd.append(el('div','kicker',SLOTNAME[slot]),name);c.append(hd,mealFacts(m));
+    if(!m.cooked){if(day===iso(today()))a.append(cookBtn(m,day,slot,'mini',m.leftover?'We ate it':''));a.append(swapBtn(day,slot,'Swap'));c.append(a)}return c}
   function drawCook(){var tabs=$('cookTabs'),b=$('cookBody');tabs.textContent='';
-    [['today','Today'],['plan','Plan'],['book','My book']].forEach(function(t){var c=el('button','chip',t[1]);c.type='button';c.setAttribute('aria-pressed',String(cookTab===t[0]));c.onclick=function(){cookTab=t[0];drawCook()};tabs.append(c)});
+    [['today','Today'],['plan','Plan'],['book','My book']].forEach(function(t){var c=el('button','chip',t[1]);c.type='button';c.setAttribute('aria-pressed',String(cookTab===t[0]));c.onclick=function(){cookTab=t[0];drawCook();window.scrollTo(0,0)};tabs.append(c)});
     var draft=$('cookText'),typed=draft?draft.value:'';b.textContent='';
-    if(!cook){b.append(el('p','sub','Looking at what you have\u2026'));return}
-    if(cookTab==='today'){var d=cook.days[0];SLOTKEYS.forEach(function(k){if(d.meals[k])b.append(mealCard(d.day,k,cook.recipes[d.meals[k]],true))});
-      if(!cook.book.length)b.append(btn('btn block','+ Add your own recipes',function(){cookTab='book';drawCook()}));return}
-    if(cookTab==='plan'){var pick=el('div','chips');[3,7].forEach(function(n){var c=el('button','chip',n+' days');c.type='button';c.setAttribute('aria-pressed',String(cookDays===n));c.onclick=function(){cookDays=n;loadCook()};pick.append(c)});b.append(pick);
-      if(cook.need.length){var box=el('div','cookmeal');box.append(el('small','','To buy for this plan'),el('p','',cook.need.join(', ')),btn('btn primary block','Add all to my list',function(){return addNeed(cook.need).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not add those.'))})}));b.append(box)}
-      cook.days.forEach(function(d,i){b.append(el('h2','',i===0?'Today':parse(d.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})));SLOTKEYS.forEach(function(k){if(d.meals[k])b.append(mealCard(d.day,k,cook.recipes[d.meals[k]],false))})});return}
-    if(found){drawFound(b);return}
-    var add=el('div','cookmeal'),a=el('div','acts'),ta=el('textarea');ta.id='cookText';ta.value=typed;ta.setAttribute('aria-label','Type or paste recipes');ta.placeholder="Mom's upma: rava, onion, peas\nOr paste a whole recipe";
-    a.append(btn('mini','Upload PDF',function(){$('cookPdf').click()}),btn('mini','Photo of a page',function(){$('cookPhoto').click()}));
-    add.append(el('small','','Add recipes'),a,ta,btn('btn primary block','Read what I typed',function(){var t=ta.value.trim();if(t)return readRecipe({text:t},'typed')}));b.append(add);
-    SLOTKEYS.forEach(function(k){var list=cook.book.map(function(id){return cook.recipes[id]}).filter(function(r){return r.slot===k});if(!list.length)return;
-      b.append(el('h2','',SLOTNAME[k]+' \u00b7 '+list.length));list.forEach(function(r){var c=el('div','cookmeal'),a=el('div','acts');c.append(el('h3','',r.title));
-        c.append(r.why?el('p','sub','Left out of your meals: '+r.why+'. Check the label.'):needLine(r));
-        a.append(slotPick(r.slot,function(v){return api('/api/cook/recipe',{method:'POST',body:JSON.stringify({id:r.id,slot:v})}).then(loadCook)}),
-          btn('mini','Remove',function(){if(!confirm('Remove '+r.title+' from your book?'))return;return api('/api/cook/recipe',{method:'DELETE',body:JSON.stringify({id:r.id})}).then(loadCook).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not remove it.'))})}));
-        c.append(a);b.append(c)})})}
+    if(!cook){b.append(el('p','sub',items.filter(function(i){return i.qty>0}).length<2&&cookTab!=='book'?'Scan a receipt or add a few things, and I will tell you what you can cook.':'Looking at what you have\u2026'));if(cookTab!=='book')return}
+    if(cookTab==='today')drawCookToday(b);else if(cookTab==='plan')drawPlan(b);else if(found)drawFound(b);else drawBook(b,typed)}
+  function drawCookToday(b){var d=cook.days[0],now=nextSlot();[askLeft(),askLast()].forEach(function(x){if(x)b.append(x)});
+    if(d.meals[now]&&d.meals[now].cooked)now=SLOTKEYS.slice(SLOTKEYS.indexOf(now)+1).filter(function(k){return d.meals[k]&&!d.meals[k].cooked})[0]||now;
+    if(d.meals[now])b.append(bigMeal(d.day,now,d.meals[now]));
+    if(cook.unlock.length){var u=el('div','need');u.id='unlock';u.append(el('div','kicker','Worth buying'));cook.unlock.forEach(function(x){var r=el('div','row'),g=el('div','grow');g.append(el('b','',cap(x.name)),el('div','sub','Makes '+x.n+' more dishes possible: '+x.dishes.slice(0,3).join(', ')+(x.n>3?' and more':'')+'.'));r.append(g,needBtn([x.name],'mini','Add'));u.append(r)});b.append(u)}
+    var next=cook.days[0];if(cook.now.length>1){b.append(el('h2','','You can make now'));var w=el('div','wrapchips');cook.now.forEach(function(x){var c=el('button','chip',x.title);c.type='button';c.onclick=function(){openDish(x.id,next.day,x.slot)};w.append(c)});b.append(w)}
+    b.append(el('h2','','The rest of today'));SLOTKEYS.forEach(function(k){if(k!==now&&d.meals[k])b.append(smallMeal(d.day,k,d.meals[k]))});
+    if(cook.week.cooked)b.append(el('p','sub weekline','In the last 7 days: '+cook.week.cooked+(cook.week.cooked===1?' meal':' meals')+' cooked at home'+(cook.week.saved?', and '+cook.week.saved+(cook.week.saved===1?' thing':' things')+' used before the date':'')+'.'));
+    if(!cook.book.length)b.append(btn('btn block','Add your own recipes',function(){cookTab='book';drawCook();window.scrollTo(0,0)}))}
+  function drawPlan(b){var pick=el('div','chips');[3,7].forEach(function(n){var c=el('button','chip',n+' days');c.type='button';c.setAttribute('aria-pressed',String(cookDays===n));c.onclick=function(){cookDays=n;loadCook()};pick.append(c)});b.append(pick);
+    if(cook.need.length){var box=el('div','need');box.append(el('div','kicker','To buy for this plan'),el('p','',cook.need.join(', ')),needBtn(cook.need,'btn primary block','Add all to my list'));b.append(box)}
+    cook.days.forEach(function(d,i){b.append(el('h2','',i===0?'Today':parse(d.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})));var box=el('div','need planday');
+      SLOTKEYS.forEach(function(k){var m=d.meals[k];if(!m)return;var r=el('div','row'),g=el('button','rowbtn grow');g.type='button';g.append(el('span','kicker',SLOTNAME[k]),el('b','',m.title),el('span','sub',m.cooked?'Cooked':m.leftover?'Leftovers':!m.checked?'Ingredients not added':m.need.length?'Need '+m.need.join(', '):'You likely have everything'));g.onclick=function(){openDish(m.id,d.day,k)};
+        r.append(g);if(!m.cooked)r.append(swapBtn(d.day,k,'Swap'));box.append(r)});b.append(box)})}
+  function drawBook(b,typed){
+    var add=el('div','need'),a=el('div','acts'),ta=el('textarea');ta.id='cookText';ta.value=typed;ta.setAttribute('aria-label','Type or paste recipes');ta.placeholder="Mom's upma: rava, onion, peas\nOr paste a whole recipe";
+    var pdf=btn('btn','Recipe book (PDF)',function(){$('cookPdf').click()}),ph=btn('btn','Photos of pages',function(){$('cookPhoto').click()});pdf.style.flex=ph.style.flex='1';a.append(pdf,ph);
+    add.append(el('div','kicker','Add your recipes'),el('p','sub','Several books or pages at once is fine. Only your home sees them.'),a,ta,btn('btn primary block','Add what I typed',function(){var t=ta.value.trim();if(t)return readRecipes([{text:t}],'typed')}));b.append(add);
+    var book=(cook&&cook.book)||[];
+    if(book.length>8){var q=el('input');q.type='search';q.placeholder='Search your '+book.length+' recipes';q.setAttribute('aria-label','Search your recipes');b.append(q)}
+    var lists=el('div');b.append(lists);var fill=function(){lists.textContent='';var t=q?q.value.trim().toLowerCase():'';SLOTKEYS.forEach(function(k){var list=book.filter(function(r){return r.slot===k&&r.title.toLowerCase().indexOf(t)>=0});if(!list.length)return;
+      lists.append(el('h2','',SLOTNAME[k]+' \u00b7 '+list.length));var box=el('div','need planday');list.slice(0,60).forEach(function(r){var g=el('button','rowbtn');g.type='button';g.append(el('b','',r.title+(r.love===1?' \u2665':'')),el('span','sub',r.why?'Left out of your meals: '+r.why:r.love===-1?'You asked me not to suggest this':!r.checked?'Tap to add its ingredients':r.need.length?'Need '+r.need.join(', '):'You likely have everything'));g.onclick=function(){openDish(r.id,iso(today()),r.slot)};box.append(g)});
+      if(list.length>60)box.append(el('p','sub','And '+(list.length-60)+' more. Search to find them.'));lists.append(box)})};if(q)q.oninput=fill;fill()}
+  /* one dish: what is at home, what is not, the steps in large type, and the screen kept on while it is open */
+  function openDish(id,day,slot){cookOpen={id:id,day:day,slot:slot};$('dishH').textContent='';$('dishBody').textContent='';$('dishBody').append(el('p','sub','Opening\u2026'));var d=$('dishDlg');if(!d.open)d.showModal();d.scrollTop=0;
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){if($('dishDlg').open)awake=w;else w.release()}).catch(function(){});
+    return api('/api/cook/recipe?days='+cookDays+'&id='+encodeURIComponent(id)).then(drawDish).catch(function(e){d.close();cookFail('Could not open that recipe.')(e)})}
+  $('dishDlg').addEventListener('close',function(){if(awake){awake.release().catch(function(){});awake=null}});
+  function drawDish(r){if(!cookOpen||cookOpen.id!==r.id)return;var b=$('dishBody'),o=cookOpen,here=o.day===iso(today()),meal=cook&&cook.days.filter(function(d){return d.day===o.day})[0],on=meal&&meal.meals[o.slot]&&meal.meals[o.slot].id===r.id,m=on?meal.meals[o.slot]:null;b.textContent='';$('dishH').textContent=r.title;
+    var facts=el('div','wrapchips');if(r.minutes)facts.append(el('span','pill plain',r.minutes+' min'));if(r.times)facts.append(el('span','pill plain','Made '+(r.times===1?'once':r.times+' times')+', last '+fmt(r.last)));if(facts.firstChild)b.append(facts);
+    if(r.why)b.append(el('p','pill bad','Not for this home: '+r.why+'. Check the label.'));
+    var acts=el('div','acts');if(!r.why){if(!on&&daysFrom(o.day)>=0)acts.append(btn('btn primary','Have this '+(here?(o.slot==='dinner'?'tonight':'for '+SLOTNAME[o.slot].toLowerCase()):'on '+dayWord(o.day)),function(){return cookPost('choose',{day:o.day,slot:o.slot,id:r.id}).then(function(d){$('dishDlg').close();showCook(d);toast(r.title+' it is.')}).catch(cookFail('Could not save that.'))}));
+      if(here&&!(m&&m.cooked))acts.append(cookBtn({id:r.id,title:r.title},o.day,o.slot,on?'btn primary':'btn'));}
+    if(acts.firstChild)b.append(acts);
+    if(r.lines.length){b.append(el('h3','','Ingredients'));var ul=el('ul','inglines');r.lines.forEach(function(x){var li=el('li');li.append(el('span','grow',cap(x.text)),el('span','pill '+(x.state==='need'?'warn':x.state==='have'?'ok':'plain'),x.state==='need'?'Need':x.state==='have'?'At home':'Basics'));ul.append(li)});b.append(ul);if(r.need.length)b.append(needBtn(r.need,'btn block','Add '+(r.need.length===1?r.need[0]:'the '+r.need.length+' missing')+' to my list'))}
+    if(r.steps.length){b.append(el('h3','','Steps'));var ol=el('ol','steps');r.steps.forEach(function(x){var li=el('li'),t=el('button','',x);t.type='button';t.setAttribute('aria-pressed','false');t.onclick=function(){t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'))};li.append(t);ol.append(li)});b.append(ol)}
+    var taste=el('div','acts');[[1,'We love this'],[-1,'Do not suggest it']].forEach(function(t){var x=btn('mini',t[1],function(){var v=r.love===t[0]?0:t[0];return cookPost('taste',{id:r.id,love:v}).then(function(d){r.love=v;showCook(d);if($('dishDlg').open)drawDish(r)}).catch(cookFail('Could not save that.'))});x.setAttribute('aria-pressed',String(r.love===t[0]));taste.append(x)});b.append(taste);
+    if(r.own){var ed=el('details','fold'),sm=el('summary','',r.lines.length?'Edit this recipe':'Add its ingredients'),inn=el('div','in'),ta=el('textarea');ta.setAttribute('aria-label','Ingredients, one a line');ta.value=r.lines.map(function(x){return x.text}).join('\n');ta.placeholder='1 cup rava\n1 onion';if(!r.lines.length)ed.open=true;
+      inn.append(el('p','sub','Ingredients, one a line.'),ta,btn('btn primary block','Save ingredients',function(){return cookPost('recipe',{id:r.id,lines:ta.value.split('\n')}).then(function(){loadCook();return openDish(r.id,o.day,o.slot)}).catch(cookFail('Could not save that.'))}));
+      var mv=el('div','acts');mv.append(slotPick(r.slot,function(v){return cookPost('recipe',{id:r.id,slot:v}).then(loadCook)}),btn('mini','Remove recipe',function(){if(!confirm('Remove '+r.title+' from your book?'))return;return cookPost('recipe',{id:r.id},'DELETE').then(function(){$('dishDlg').close();return loadCook()}).catch(cookFail('Could not remove it.'))}));inn.append(mv);ed.append(sm,inn);b.append(ed)}}
   function slotPick(value,fn){var s=el('select');s.setAttribute('aria-label','Which meal');SLOTKEYS.forEach(function(k){var o=el('option','',SLOTNAME[k]);o.value=k;s.append(o)});s.value=value;
-    s.onchange=function(){var p=fn(s.value);if(p&&p.catch)p.catch(function(e){if(e.code!=='locked')toast(why(e,'Could not move it.'))})};return s}
-  function drawFound(b){b.append(el('h2','','Found '+found.length+(found.length===1?' recipe':' recipes')),el('p','sub','Check the meal for each, remove any that are wrong, then save.'+(foundCut?' This was long, so I read only the first part.':'')));
-    found.forEach(function(r,i){var c=el('div','cookmeal'),a=el('div','acts');c.append(el('h3','',r.title),el('p','sub',r.ingredients.length?r.ingredients.join(', '):'No ingredients found'));
+    s.onchange=function(){var p=fn(s.value);if(p&&p.catch)p.catch(cookFail('Could not move it.'))};return s}
+  function drawFound(b){b.append(el('h2','','Found '+found.length+(found.length===1?' recipe':' recipes')),el('p','sub','Remove any that are wrong, then save.'+(foundCut?' This was long, so I did not read all of it.':'')));
+    var save=function(){return btn('btn primary block','Save '+(found.length===1?'it':'all '+found.length)+' to my book',async function(){try{var r=await cookPost('save',{recipes:found,source:foundFrom});found=null;var t=$('cookText');if(t)t.value='';cookTab='today';await loadCook();
+        toast(r.saved+' saved. You can make '+cook.ready+(cook.ready===1?' dish':' dishes')+' right now.'+(r.full?' Your book is full, so some were left out.':''));window.scrollTo(0,0)}catch(e){cookFail('Could not save those.')(e)}})};
+    if(found.length>6)b.append(save());
+    found.forEach(function(r,i){var c=el('div','need'),a=el('div','acts');c.append(el('h3','',r.title),el('p','sub',(r.ingredients.length?r.ingredients.join(', '):'No ingredients found')+(r.steps&&r.steps.length?'. '+r.steps.length+(r.steps.length===1?' step':' steps'):'')));
       a.append(slotPick(r.slot,function(v){r.slot=v}),btn('mini','Remove',function(){found.splice(i,1);if(!found.length)found=null;drawCook()}));c.append(a);b.append(c)});
-    b.append(btn('btn primary block','Save to my book',async function(){try{var r=await api('/api/cook/save',{method:'POST',body:JSON.stringify({recipes:found,source:foundFrom})});found=null;var t=$('cookText');if(t)t.value='';
-        toast(r.saved+' saved.'+(r.full?' Your book is full, so some were left out.':''));await loadCook()}catch(e){if(e.code!=='locked')toast(COOKERR[e.code]||why(e,'Could not save those.'))}}),
-      btn('btn block','Cancel',function(){found=null;drawCook()}))}
-  async function readRecipe(body,from){setBusy('Reading your recipes');
-    try{var r=await api('/api/cook/read',{method:'POST',body:JSON.stringify(body)});setBusy(null);
-      if(!r.found.length){toast('I found no recipes in that. Try typing one as "Upma: rava, onion, peas".');return}
-      var t=$('cookText');if(t&&from==='typed')t.value='';found=r.found;foundFrom=from;foundCut=!!r.cut;cookTab='book';drawCook();window.scrollTo(0,0)}
-    catch(e){setBusy(null);if(e.code!=='locked')toast(COOKERR[e.code]||why(e,'Could not read that.'))}}
-  $('cookPdf').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
-    if(f.size>6000000){toast('That file is over 6 MB. Try one chapter at a time.');return}
-    var rd=new FileReader();rd.onload=function(){readRecipe({pdf:String(rd.result).replace(/^data:[^;]*;/,'data:application/pdf;')},'pdf')};rd.onerror=function(){toast(COOKERR.bad_pdf)};rd.readAsDataURL(f)});
-  $('cookPhoto').addEventListener('change',async function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
-    try{await readRecipe({image:await shrink(f)},'photo')}catch(e){toast(COOKERR.bad_image)}});
+    b.append(save(),btn('btn block','Cancel',function(){found=null;drawCook()}))}
+  async function readRecipes(parts,from){var all=[],names={},cut=false,err=null,bad=0;setBusy('Reading your recipes');
+    for(var i=0;i<parts.length;i++){if(parts.length>1)$('busyMsg').textContent='Reading '+(i+1)+' of '+parts.length;
+      try{var body=typeof parts[i]==='function'?await parts[i]():parts[i],r=await cookPost('read',body);cut=cut||!!r.cut;r.found.forEach(function(x){var k=x.title.toLowerCase();if(!names[k]){names[k]=1;all.push(x)}})}catch(e){err=e;bad++;if(e.code==='locked'||e.code==='slow_down'||e.code==='offline')break}}
+    setBusy(null);if(err&&err.code==='locked')return;
+    if(!all.length){if(err)cookFail('Could not read that.')(err);else toast('I found no recipes in that. Try typing one as "Upma: rava, onion, peas".');return}
+    var t=$('cookText');if(t&&from==='typed')t.value='';found=all.slice(0,200);foundFrom=from;foundCut=cut||all.length>200;cookTab='book';drawCook();window.scrollTo(0,0);if(bad)toast((COOKERR[err.code]||'Something went wrong.')+' The rest was read.')}
+  function pdfData(f){return function(){return new Promise(function(res,rej){if(f.size>6000000){rej({code:'too_big'});return}var rd=new FileReader();rd.onload=function(){res({pdf:String(rd.result).replace(/^data:[^;]*;/,'data:application/pdf;')})};rd.onerror=function(){rej({code:'bad_pdf'})};rd.readAsDataURL(f)})}}
+  COOKERR.too_big='That file is over 6 MB. Try one chapter at a time.';
+  $('cookPdf').addEventListener('change',function(){var fs=[].slice.call(this.files||[],0,10);this.value='';if(fs.length)readRecipes(fs.map(pdfData),'pdf')});
+  $('cookPhoto').addEventListener('change',function(){var fs=[].slice.call(this.files||[],0,10);this.value='';if(fs.length)readRecipes(fs.map(function(f){return async function(){return {image:await shrink(f)}}}),'photo')});
   /* after a scan: a card on Today and a message with Undo, instead of a sheet in the way */
   function doneRows(ul){
     var show=(doneInfo&&doneInfo.show)||6;

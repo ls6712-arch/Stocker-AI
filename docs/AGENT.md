@@ -1066,11 +1066,14 @@ Ingredient watch counts only warnings and bans, as before. Test: evals/additives
 
 ## The Cook tab (branch `tote-cook-1`)
 
-Today, a 3 or 7 day plan and "My book" (the household's recipes), in `src/index.js` under "Cook" and `public/app.js`.
+The loop: Tote decides dinner, one tap says it was cooked, and that tap keeps the home right. Everything below is code; a model only reads books and photos that code cannot.
 
-- A recipe is a name, a meal and ingredient names, in the `recipes` table (per home). Method text is not kept.
-- Added by typing, PDF (`env.AI.toMarkdown`) or a photo of one page. Code reads "Name: a, b, c" and pages with an "Ingredients" heading; a model only reads what code cannot. Nothing is saved before the person taps Save.
-- Matching is code (`isThe`): "coconut milk" is not milk. Spices, salt, oil and water are taken as present.
-- A dish with an allergen is never planned; in a home with an allergy or diet, nor is one with no ingredients.
-- Missing things are shown, and go on the list only when tapped. "Cooked it" takes one of a counted thing or a quarter of a measured one, with Undo.
-- Checks: `evals/cook.mjs` (`npm run test:cook`). Not measured live: real PDFs, photo reading, the model.
+- **Tables** (per home): `recipes` (name, meal, ingredient lines, steps, minutes) and `cooked` (day, meal, dish). Settings: `cook:plan` (`day:slot` to dish id, `!` marks a person's choice, `left:` marks leftovers), `cook:taste`, `cook:seen` (turned down by Swap), `cook:nudge`.
+- **Reading**: typed ideas, several PDFs (`env.AI.toMarkdown`) or photos at once. Code reads "Name: a, b, c" and pages with an "Ingredients" heading; the model takes the rest in parts, four at most. Nothing is saved before Save.
+- **Planning** (`planMeals`, `dishCost`): fewest things to buy, then food going off within 3 days, then what the home likes; not again within a week or so. Food past its date by the day of the meal is not counted on. A person's choice is never moved. Tote's own dishes (`STARTERS`, written for this app) rank after the household's.
+- **Safety**: a dish that clashes with an allergy is never planned, listed, unlocked, nudged or choosable; in a home with an allergy or diet, nor is one with no ingredients.
+- **Cooked it** (`cookedIt`, `usesOf`): takes the recipe's own amounts where units allow, otherwise one of a counted thing or a quarter of a measured one. Undo restores the food and forgets the meal.
+- **Coming back**: Tonight on Today; "Did you make it?" the next day, only for a dish someone chose; leftovers to tomorrow's lunch; one thing worth buying; a plain weekly line, never a streak.
+- **Reminders**: still at most one a day. "Spinach is best by tomorrow" now names tonight's dish when it uses the spinach (`withDinner`). On a day with nothing else to say, `dinnerNudge` asks about dinner, only in a home that cooks with Tote, only with nothing to buy, every other day at most, and it stops after three with no answer.
+- **Conversation** (`cookSaid`): "what's for dinner?" and "we made <a dish in the book>", by code.
+- **Checks**: `npm run test:cook`, `npm run test:cook:browser`, `npm run test:cook:sim` (a simulation; its assumptions are at the top of the file). Not measured live: real PDFs, photo reading, the model, a real push, whether people come back.

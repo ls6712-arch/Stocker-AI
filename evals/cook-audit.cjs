@@ -1,0 +1,60 @@
+// The Cook loop on a phone-sized screen, on the stand-in server:
+//   node --no-warnings evals/e2e/server.mjs 8826 &  node evals/cook-audit.cjs [folder for screenshots]
+const { chromium } = require('playwright');
+const base = process.env.E2E_URL || 'http://127.0.0.1:8826', shots = process.argv[2];
+const results = [], check = (n, ok, d) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  ->  ' + JSON.stringify(d ?? '').slice(0, 300))); };
+(async () => {
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'America/New_York' }), p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-28T17:10:00-05:00') });
+  const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('dialog', (d) => d.accept());
+  const wait = async (ms) => { await p.clock.runFor(ms); await p.waitForTimeout(Math.min(ms, 700)); };
+  const shot = (n) => (shots ? p.screenshot({ path: shots + '/' + n + '.png' }) : null);
+  const btnIn = (sel, name) => p.locator(sel).getByRole('button', { name, exact: true });
+  await p.goto(base);
+  await p.evaluate(async () => {
+    const post = (u, body) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', 'x-today': '2026-12-28' }, body: JSON.stringify(body) });
+    await post('/api/login', { pin: 'test1234', name: 'Sush' });
+    await post('/api/profile', { personas: ['mom'], adults: 2, kids: 0 });
+    const s = '2026-12-30';
+    await post('/api/apply', { source: 'hand', bought: '2026-12-28', actions: [['Baby Spinach', s, 'Produce'], ['Paneer', s, 'Dairy'], ['Onion', '', 'Produce'], ['Tomatoes', '2027-01-03', 'Produce'], ['Rice', '', 'Pantry'], ['Yogurt', '2027-01-02', 'Dairy'], ['Banana', '2026-12-31', 'Produce'], ['Eggs', '', 'Dairy'], ['Bread', '', 'Bakery'], ['Tortillas', '', 'Bakery'], ['Garlic', '', 'Produce'], ['Pasta', '', 'Pantry']].map(([name, expiry, category]) => ({ action: 'add', name, quantity: 2, unit: 'pcs', area: 'Kitchen', category, expiry, warn: '', shelfLifeDays: 0, finishDays: 10 })) });
+  });
+  await p.reload(); await wait(1500); await wait(700);
+  while (await p.locator('dialog[open] [data-close]').first().isVisible().catch(() => false)) { await p.locator('dialog[open] [data-close]').first().click(); await wait(500); }
+  await p.waitForSelector('#tonight', { timeout: 8000 }).catch(() => {});
+  check('Today opens with dinner decided', /Tonight/i.test(await p.innerText('#tonight').catch(() => '')), await p.innerText('#v-today'));
+  await p.click('.tab[data-tab="cook"]'); await wait(700);
+  await p.locator('#cookTabs').getByText('My book').click(); await wait(200);
+  await p.setInputFiles('#cookPdf', [{ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1') }, { name: 'b.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-2') }]); await wait(1200);
+  check('two books are read together, each recipe once', /Found 2 recipes/.test(await p.innerText('#cookBody')), await p.innerText('#cookBody'));
+  await shot('found'); await p.getByRole('button', { name: /^Save all 2/ }).last().click(); await wait(900);
+  check('after saving, it says how many dishes can be made now', /2 saved\. You can make \d+ dishes/.test(await p.innerText('#toastMsg')), await p.innerText('#toastMsg'));
+  const today = await p.innerText('#cookBody');
+  check('the household\'s own dinner is tonight\'s', /TONIGHT\s+Palak Paneer/i.test(today) && /You need cream/.test(today) && /Uses baby spinach/.test(today), today);
+  check('it names what is worth buying', /WORTH BUYING/i.test(today), today);
+  await wait(6000); await shot('cook'); 
+  await p.locator('.tab[data-tab="today"]').click(); await wait(500); await p.locator('#tonight').scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollTo(0, document.getElementById('tonight').getBoundingClientRect().top + scrollY - 90)); await shot('today');
+  await btnIn('#tonight', 'Recipe').click(); await wait(900);
+  const dish = await p.innerText('#dishDlg');
+  check('the recipe shows what is at home, what is not, and the steps', /Need/.test(dish) && /At home/.test(dish) && /Stir in the cream/.test(dish), dish);
+  await shot('recipe');
+  await p.locator('.steps button').first().click(); check('a step can be ticked off', (await p.locator('.steps button').first().getAttribute('aria-pressed')) === 'true');
+  await btnIn('#dishDlg', 'Cooked it').click(); await wait(1000);
+  check('cooked: the recipe closes and it says what it took', !(await p.locator('#dishDlg[open]').count()) && /Palak Paneer noted\. I took 3 things/.test(await p.innerText('#toastMsg')), await p.innerText('#toastMsg'));
+  await p.evaluate(() => window.scrollTo(0, document.getElementById('askLeft').getBoundingClientRect().top + scrollY - 90)); await wait(200); await shot('leftovers');
+  await btnIn('#askLeft', 'Yes, plan it').click(); await wait(800);
+  const lunch = await p.evaluate(async () => (await (await fetch('/api/cook', { headers: { 'x-today': '2026-12-28' } })).json()).days[1].meals.lunch);
+  check('leftovers are tomorrow\'s lunch', lunch.leftover === true && lunch.need.length === 0, lunch);
+  await p.click('.tab[data-tab="cook"]'); await wait(600); await p.locator('#cookTabs').getByText('Plan').click(); await wait(6000); await shot('plan');
+  check('the plan shows it, and the week line counts the dinner', /Leftover palak paneer/i.test(await p.innerText('#cookBody')));
+  await p.locator('#cookTabs').getByText('Today').click(); await wait(300); check('the week is counted without a streak or a scolding', /In the last 7 days: 1 meal cooked at home/.test(await p.innerText('#cookBody')) && !/streak/i.test(await p.innerText('#cookBody')), await p.innerText('#cookBody'));
+  const swapWas = await p.locator('#cookBody .meal.small .dish').first().innerText(); await p.locator('#cookBody .meal.small').first().getByRole('button', { name: 'Swap' }).click(); await wait(700);
+  check('Swap changes the meal', (await p.locator('#cookBody .meal.small .dish').first().innerText()) !== swapWas, swapWas);
+  await p.locator('#cookBody .meal.small').first().getByRole('button', { name: 'Cooked it' }).click(); await wait(900);
+  const q = () => p.evaluate(async () => JSON.stringify((await (await fetch('/api/items', { headers: { 'x-today': '2026-12-28' } })).json()).items.map((i) => [i.name, i.qty])));
+  const after = await q(); await p.click('#toastBtn'); await wait(1200);
+  check('Undo puts the food back and forgets the meal', (await q()) !== after && /Undone/.test(await p.innerText('#toastMsg')) && /: 1 meal cooked/.test(await p.innerText('#cookBody')), await p.innerText('#toastMsg'));
+  check('nothing runs off the side of a phone', (await p.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+  await p.emulateMedia({ colorScheme: 'dark' }); await wait(300); await shot('dark');
+  check('no errors on the page', !errors.length, errors);
+  await b.close(); console.log(results.filter(Boolean).length + ' of ' + results.length + ' cook screen checks pass'); process.exit(results.every(Boolean) ? 0 : 1);
+})().catch((e) => { console.error('Error: ' + e.message); process.exit(1); });
