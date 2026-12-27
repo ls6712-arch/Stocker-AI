@@ -4628,7 +4628,7 @@ const oneWord = (w) => {
   const s = w.length > 3 && /ies$/.test(w) && !/(cookies|pies)$/.test(w) ? w.slice(0, -3) + 'y' : /(toes|ches|shes|sses)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
   return SAME_WORD[s] || s;
 };
-const splitFood = (name) => String(name).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/bell pepper/g, 'bellpepper').replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lbs?|ct|pk)?\b/g, ' ').split(/[^a-z]+/).filter(Boolean).map(oneWord).filter((w) => !PLAIN.has(w));
+const splitFood = (name) => String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\begg (?:whites?|yolks?)\b/g, 'egg').replace(/bell pepper/g, 'bellpepper').replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lbs?|ct|pk)?\b/g, ' ').split(/[^a-z]+/).filter(Boolean).map(oneWord).filter((w) => !PLAIN.has(w));
 // the same few hundred names come round for every recipe in a book, so their words are worked out once
 const wordCache = new Map();
 function foodWords(name) {
@@ -4644,12 +4644,12 @@ function isThe(item, ingredient) {
 }
 // "2 cups of chopped onions, divided" is onions
 function ingredientName(line) {
-  let t = String(line || '').replace(/\([^)]*\)/g, ' ').replace(/^\s*(?:[-*\u2022\u00b7\u25aa\u25e6]+|\d+[.)]\s)\s*/, '').split(/[,;:]| - | \u2013 /)[0];
+  let t = String(line || '').replace(/^\s*[-*\u2022]?\s*(?:garnish|toppings?|optional|to serve|for [^:,]{2,30})\s*:\s*(?=\S)/i, '').replace(/\([^)]*\)/g, ' ').replace(/^\s*(?:[-*\u2022\u00b7\u25aa\u25e6]+|\d+[.)]\s)\s*/, '').split(/[,;:]| - | \u2013 /)[0];
   t = t.replace(/^\s*(?:about |approx\.? )?(?:[\d\u00bc-\u00be\u2150-\u215e][\d\u00bc-\u00be\u2150-\u215e/.\s-]*|(?:a|an|one|two|three|four|half|some|few)\s+)/i, '');
-  t = t.replace(/^\s*(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|grams?|g|kgs?|ml|l|litres?|liters?|oz|ounces?|lbs?|pounds?|pinch(?:es)?|handfuls?|cans?|tins?|packs?|packets?|cloves?|heads?|fillets?|bunch(?:es)?|slices?|pieces?|sticks?|inch(?:es)?)\b\.?\s*(?:of\s+)?/i, '');
+  t = t.replace(/^(?:\s*(?:(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|grams?|g|kgs?|ml|l|litres?|liters?|oz|ounces?|lbs?|pounds?|pinch(?:es)?|handfuls?|cans?|tins?|packs?|packets?|cloves?|heads?|fillets?|bunch(?:es)?|slices?|pieces?|sticks?|inch(?:es)?)\b\.?\s*(?:of\s+)?(?=.*\p{L}))){1,2}/iu, '');
   t = t.replace(/^\s*(?:(?:cooked|chopped|finely|roughly|sliced|diced|minced|grated|fresh|large|small|medium|ripe)\s+)+(?=\S)/i, '');
-  t = t.replace(/\s+(?:to taste|as needed|for (?:garnish|serving|frying|greasing)|optional)\b.*$/i, '').replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
-  return t.length >= 2 && t.length <= 40 && t.split(' ').length <= 5 && /\p{L}/u.test(t) ? t : '';
+  t = t.replace(/\s+(?:to taste|as needed|for (?:garnish|serving|frying|greasing)|optional)\b.*$/i, '').replace(/[^\p{L}\p{M}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase().split(' ').slice(0, 5).join(' ').slice(0, 40).trim();
+  return t.length >= 2 && /\p{L}/u.test(t) ? t : '';
 }
 const cleanTitle = (t) => { const s = String(t || '').replace(/^[#>*\s]+|[*_\s:]+$/g, '').replace(/^\d+[.)]\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 60); return /\p{L}{2}/u.test(s) ? (s === s.toUpperCase() ? capFirst(s.toLowerCase()) : capFirst(s)) : ''; };
 function slotOf(title, under) {
@@ -4667,7 +4667,10 @@ function cleanRecipe(r) {
   const ingredients = [], lines = [];
   for (const x of Array.isArray(r.lines) && r.lines.length ? r.lines.slice(0, 60) : Array.isArray(r.ingredients) ? r.ingredients.slice(0, 60) : []) {
     const n = typeof x === 'string' && !ORDER_LINE.test(x) ? ingredientName(x) : '';
-    if (n && !ingredients.includes(n) && ingredients.length < 30) { ingredients.push(n); lines.push(tidy(x, 90)); }
+    const at = ingredients.indexOf(n);
+    if (n && at >= 0) lines[at] = (lines[at] + ', ' + tidy(x, 200)).slice(0, 2000);
+    else if (n && ingredients.length < 30) { ingredients.push(n); lines.push(tidy(x, 200)); }
+    else if (n && ingredients.length >= 30) lines[29] = (lines[29] + ', ' + tidy(x, 200)).slice(0, 2000); // past thirty, the words are still kept for the allergy check
   }
   const steps = (Array.isArray(r.steps) ? r.steps : []).filter((x) => typeof x === 'string' && !ORDER_LINE.test(x)).map((x) => tidy(x.replace(/^\s*(?:step\s*)?\d+[.):]\s*/i, ''), 500)).filter(Boolean).slice(0, 25);
   return { title, slot: SLOTS.includes(r.slot) ? r.slot : slotOf(title, ''), ingredients, lines, steps, minutes: clamp(Math.round(num(r.minutes, 0)), 0, 600) };
@@ -4676,6 +4679,13 @@ function cleanRecipe(r) {
 const SLOT_HEAD = /^(breakfasts?|lunch(?:es)?|snacks?|dinners?)(?: (?:recipes|ideas))?$/i;
 const ING_HEAD = /^(?:ingredients?|you(?:'ll)? (?:will )?need)\b[^,]{0,30}$/i;
 const METHOD_HEAD = /^(?:method|instructions?|directions?|steps?|preparation|to (?:make|cook|serve)|how to)\b/i;
+const ABOUT = /^(?:serves|servings?|makes|prep|cook(?:ing)? time|cook:|total|yields?|time|difficulty|cuisine|course|calories|by|recipe by|author)\b|^\d+\s*(?:-\s*\d+\s*)?(?:servings?|people|min|hour|hr|k?cal)/i;
+// "Prep 10 mins, cook 20 mins" is 30; a total, when one is given, is what counts
+function minutesIn(lines) {
+  const all = lines.filter((l) => ABOUT.test(l)).join(' , ').toLowerCase(), read = (t) => (t.match(/\d+\s*(?:hours?|hrs?|minutes?|mins?)\b/g) || []).reduce((n, x) => n + parseInt(x, 10) * (/h/.test(x) ? 60 : 1), 0);
+  const total = all.match(/total[^,]*/);
+  return (total && read(total[0])) || read(all);
+}
 function readRecipes(text) {
   const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/^#{1,6}\s*/, '').replace(/\*\*/g, '').trim()).filter((l) => l && !/^(?:page \d+|\d{1,4}|contents|metadata)$/i.test(l));
   const out = [];
@@ -4683,7 +4693,8 @@ function readRecipes(text) {
   const slotHead = (l) => { const m = l.match(SLOT_HEAD); return m ? m[1].toLowerCase().replace(/es$|s$/, '') : ''; };
   if (!lines.some((l) => ING_HEAD.test(l.replace(/:$/, '')))) {
     // a list of ideas, one a line. Anything that reads like prose is left for the model.
-    if (lines.length > 25 || lines.some((l) => l.length > 160)) return [];
+    const pairs = lines.filter((l) => /^[^:]{2,60}:\s*\S/.test(l)).length;
+    if (lines.some((l) => l.length > 300) || (lines.length > 25 && pairs < lines.length * 0.7) || (pairs < lines.length && lines.some((l) => l.length > 160))) return [];
     for (const l of lines) {
       const h = slotHead(l.replace(/:$/, ''));
       if (h) { under = h; continue; }
@@ -4699,7 +4710,7 @@ function readRecipes(text) {
   const titleAt = heads.map((i, n) => {
     const floor = n ? heads[n - 1] + 1 : 0;
     for (let j = i - 1; j >= floor && j >= i - 6; j--) {
-      if (!slotHead(lines[j]) && !/^(serves|makes|prep|cook|total|yield)\b|^\d+ (servings|minutes)/i.test(lines[j]) && lines[j].length <= 60 && !/[.!?]$/.test(lines[j])) return j;
+      if (!slotHead(lines[j]) && !ABOUT.test(lines[j]) && lines[j].length <= 60 && !/[.!?]$/.test(lines[j])) return j;
     }
     return -1;
   });
@@ -4716,9 +4727,7 @@ function readRecipes(text) {
       if (into === steps && steps.length && /^[a-z]/.test(lines[j])) steps[steps.length - 1] += ' ' + lines[j]; // a step broken over two lines
       else if (!/:$/.test(lines[j])) into.push(lines[j]);
     }
-    let minutes = 0;
-    for (const l of lines.slice(titleAt[n], start)) { const t = l.match(/(?:(\d+)\s*(?:hours?|hrs?|h)\b)?\s*(?:(\d+)\s*(?:minutes?|mins?|m)\b)?/i); const v = t ? Number(t[1] || 0) * 60 + Number(t[2] || 0) : 0; const w = l.match(/(\d+)\s*(hours?|hrs?|minutes?|mins?)\b/gi); if (w) minutes = Math.max(minutes, w.reduce((x, y) => x + parseInt(y, 10) * (/h/i.test(y) ? 60 : 1), 0), v); }
-    const r = cleanRecipe({ title: lines[titleAt[n]], ingredients: list, steps, minutes, slot: under });
+    const r = cleanRecipe({ title: lines[titleAt[n]], ingredients: list, steps, minutes: minutesIn(lines.slice(titleAt[n] + 1, start)), slot: under });
     if (r && r.ingredients.length) out.push(r);
   });
   return out;
@@ -4732,7 +4741,7 @@ async function modelRecipes(env, text) {
   const raw = looseParse(r && r.response);
   return (raw && Array.isArray(raw.recipes) ? raw.recipes : []).slice(0, FOUND_MAX).map(cleanRecipe).filter(Boolean);
 }
-const fromDataUrl = (url, types) => { const m = String(url || '').match(/^data:([a-z/+.-]+);base64,([A-Za-z0-9+/=]+)$/i); return m && types.test(m[1]) ? Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) : null; };
+const fromDataUrl = (url, types) => { const m = String(url || '').match(/^data:([a-z/+.-]+);base64,([A-Za-z0-9+/=]+)$/i); if (!m || !types.test(m[1])) return null; try { const t = atob(m[2]), out = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i); return out; } catch (e) { return null; } };
 const PAGE_ASK = 'This is a photo of a recipe: a page of a book, a card or handwriting. Copy the recipe title, then a line saying Ingredients, then each ingredient on its own line, then a line saying Method, then each step on its own line. Copy only what is written.';
 const CUT = 12000;
 // what is read is only shown back to the person; nothing is kept until they tap Save
@@ -4749,10 +4758,13 @@ async function readUpload(env, body) {
     if (!fromDataUrl(body.image, /^image\/(jpeg|png|webp)$/)) return { error: 'bad_image' };
     if (!(await aiBudget(env))) return { error: 'ai_quota' };
     text = await seeWith(env, env.PHOTO_MODEL || READ_MODEL, body.image, PAGE_ASK);
-  } else text = String(body.text || '').slice(0, 60000);
+  } else {
+    text = String(body.text || '').slice(0, 60000);
+    if (/^\s*(?:https?:\/\/|www\.)\S+\s*$/i.test(text)) return { error: 'is_link' };
+  }
   text = scrub(text);
   if (!text.trim()) return { error: 'no_text' };
-  let found = readRecipes(text), cut = false;
+  let found = readRecipes(text), cut = String(body.text || '').length > 60000;
   if (!found.length) {
     // a long book goes to the model in parts, four at most
     const names = new Set();
@@ -4769,13 +4781,21 @@ async function readUpload(env, body) {
 
 // ---- the planner: pure code, so it can be tested on its own ----
 const LEFT = 'left:'; // a plan entry for the leftovers of a dish
-const dishUnfit = (r, says) => { const u = [r.title, ...r.ingredients].map(says).find((x) => x.startsWith('NOT')); return u ? u.replace(/^NOT SUITABLE[^,]*, |\. Never suggest.*$/g, '') : ''; };
+// Judged by the name, every ingredient, every line as it was written ("nuts, such as peanuts") and, for an allergy, the steps.
+const allergyIn = (t, profile) => { const c = clashOf(t, profile, 'Kitchen'); return c && c.kind === 'allergy' ? 'allergy at home: ' + c.what : ''; };
+function dishUnfit(r, says, profile) {
+  const parts = [r.title, ...r.ingredients, ...(r.lines || [])], u = parts.map(says).find((x) => x.startsWith('NOT'));
+  if (u) return { why: u.replace(/^NOT SUITABLE[^,]*, |\. Never suggest.*$/g, ''), but: '' };
+  const a = r.stepsWhy !== undefined ? r.stepsWhy : restricted(profile) && r.steps && r.steps.length ? allergyIn(r.steps.join(' '), profile) : '';
+  if (a) return { why: a, but: '' };
+  return { why: '', but: (parts.map(says).find(Boolean) || '').replace(/^not/, 'Not') };
+}
 // For each dish: what is at home for each ingredient. A thing past its date by the day of the meal does not count.
 function matchDishes(recipes, stock, profile) {
   const found = new Map(), said = new Map();
   const says = (x) => { if (!said.has(x)) said.set(x, unfit(x, profile)); return said.get(x); };
   const rowsFor = (ing) => { if (!found.has(ing)) found.set(ing, stock.filter((r) => isThe(r.name, ing))); return found.get(ing); };
-  return recipes.map((r) => ({ ...r, why: dishUnfit(r, says), wants: r.ingredients.map((ing, i) => ({ ing, line: (r.lines && r.lines[i]) || ing, basic: BASICS.test(ing), rows: BASICS.test(ing) ? [] : rowsFor(ing) })) }));
+  return recipes.map((r) => ({ ...r, ...dishUnfit(r, says, profile), wants: r.ingredients.map((ing, i) => ({ ing, line: (r.lines && r.lines[i]) || ing, basic: BASICS.test(ing), rows: BASICS.test(ing) ? [] : rowsFor(ing) })) }));
 }
 function onDay(d, day) {
   const have = [], need = [];
@@ -4797,6 +4817,7 @@ function dishCost(d, day, ctx) {
   c += (ctx.used.get(d.id) || 0) * 6;
   c -= ctx.taste[d.id] === 1 ? 1.5 : 0;
   c -= Math.min(1, (ctx.times.get(d.id) || 0) * 0.25);
+  if (d.but) c += 3; // it does not suit someone here
   if (d.starter) c += 2; // the household's own recipes come before Tote's ideas
   return c;
 }
@@ -4840,10 +4861,11 @@ function usesOf(line, row) {
   const cap = (q) => Math.round(Math.min(row.qty, Math.max(q, 0.01)) * 100) / 100;
   if (m) {
     const part = m[2].includes('/') ? Number(m[2].split('/')[0]) / (Number(m[2].split('/')[1]) || 1) : VULGAR[m[2].slice(-1)] ? Number(m[2].slice(0, -1) || 0) + VULGAR[m[2].slice(-1)] : Number(m[2]);
-    const n = Number(m[1] || 0) + part, u = String(m[3] || '').replace(/s$/, ''), at = row.unit.toLowerCase();
+    // "1 1/2 cups" is one and a half; "1 14-oz can" is one can
+    const mixed = /[\/\u00bc-\u00be\u2153\u2154]/.test(m[2]), packs = m[1] && !mixed, n = packs ? Number(m[1]) : Number(m[1] || 0) + part, u = packs ? '' : String(m[3] || '').replace(/s$/, ''), at = row.unit.toLowerCase();
     if (TO_G[u] && TO_G[at]) return cap((n * TO_G[u]) / TO_G[at]);
     if (TO_ML[u] && TO_ML[at]) return cap((n * TO_ML[u]) / TO_ML[at]);
-    if (row.unit === 'pcs' && !TO_G[u] && !TO_ML[u] && !/^(?:clove|slice|can|tin|pinche?|handful|stick|bunch|head|pack)$/.test(u)) return cap(Math.min(Math.max(1, Math.round(n)), 12));
+    if (row.unit === 'pcs' && !TO_G[u] && !TO_ML[u] && !/^(?:clove|slice|can|tin|pinche?|handful|stick|bunch|head|pack)$/.test(u)) return cap(n > 0 && n < 1 ? n : Math.min(Math.max(1, Math.round(n)), 12));
   }
   return cap(row.unit === 'pcs' ? 1 : row.unit === 'pack' ? 0.25 : row.qty * 0.25);
 }
@@ -4851,10 +4873,12 @@ async function setting(env, k) { const r = await env.DB.prepare('SELECT v FROM s
 const keepSetting = (env, k, v) => env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run();
 
 async function cookState(env, today, days) {
-  const profile = await getProfile(env);
+  const profile = await getProfile(env), careful = restricted(profile);
+  // reading every recipe's steps for allergies is slow, so each is read once and the verdict kept until the household, or this app, changes
+  const mark = careful ? (await sha(JSON.stringify([profile, (env.CF_VERSION && env.CF_VERSION.id) || '', SCHEMA]))).slice(0, 16) : '';
   const [kit, own, ck, sv, st] = (await env.DB.batch([
     env.DB.prepare("SELECT name, name_key, qty, unit, expiry, frozen, warn, area, bought FROM items WHERE qty > 0 AND (area IS NULL OR area = 'Kitchen') ORDER BY CASE WHEN expiry IS NULL THEN 1 ELSE 0 END, expiry LIMIT 300"),
-    env.DB.prepare('SELECT id, title, slot, ing, steps, minutes, source FROM recipes ORDER BY title'),
+    env.DB.prepare("SELECT id, title, slot, ing, minutes, seen, clash, CASE WHEN ? = '' OR seen = ? THEN '[]' ELSE steps END AS steps FROM recipes ORDER BY title").bind(mark, mark),
     env.DB.prepare('SELECT id, day, slot, recipe, title FROM cooked WHERE day >= ? ORDER BY day DESC LIMIT 400').bind(addDays(today, -90)),
     env.DB.prepare('SELECT COUNT(DISTINCT name_key) AS n FROM saves WHERE day >= ?').bind(addDays(today, -6)),
     env.DB.prepare("SELECT k, v FROM settings WHERE k IN ('cook:plan', 'cook:taste')"),
@@ -4863,7 +4887,10 @@ async function cookState(env, today, days) {
   const taste = saved['cook:taste'] || {}, before = saved['cook:plan'] || {};
   await markCleared(env, kit, profile);
   const stock = kit.filter((r) => !keepOff(r, profile) && !isPast(r, today));
-  const mine = own.map((r) => { const g = JSON.parse(r.ing); return { id: r.id, title: r.title, slot: r.slot, ingredients: g.map((x) => x.n), lines: g.map((x) => x.t), steps: JSON.parse(r.steps || '[]'), minutes: r.minutes || 0 }; });
+  const fresh = careful ? own.filter((r) => r.seen !== mark) : [];
+  for (const r of fresh) r.clash = allergyIn(JSON.parse(r.steps || '[]').join(' '), profile);
+  if (fresh.length) await env.DB.batch(fresh.map((r) => env.DB.prepare('UPDATE recipes SET seen = ?, clash = ? WHERE id = ?').bind(mark, r.clash, r.id)));
+  const mine = own.map((r) => { const g = JSON.parse(r.ing); return { id: r.id, title: r.title, slot: r.slot, ingredients: g.map((x) => x.n), lines: g.map((x) => x.t), steps: [], stepsWhy: careful ? r.clash || '' : '', minutes: r.minutes || 0 }; });
   const titles = new Set(mine.map((r) => keyOf(r.title)));
   const dishes = matchDishes([...mine, ...STARTERS.filter((r) => !titles.has(keyOf(r.title)))], stock, profile);
   // a home with an allergy or a diet is never offered a dish nobody can check
@@ -4876,12 +4903,13 @@ async function cookState(env, today, days) {
 }
 const dishIn = (s, k) => { const v = s.plan[k]; if (!v) return null; const raw = v.replace(/^!/, ''); const d = s.byId.get(raw.replace(LEFT, '')); return d ? { d, leftover: raw.startsWith(LEFT), chosen: v[0] === '!' } : null; };
 function mealOf(s, day, slot) {
-  const x = dishIn(s, day + ':' + slot);
+  const x = dishIn(s, day + ':' + slot), ate = s.cooked.find((c) => c.day === day && c.slot === slot);
+  if (ate) return { id: s.byId.has(ate.recipe) ? ate.recipe : '', title: ate.title, minutes: 0, starter: false, leftover: false, chosen: true, need: [], checked: true, uses: [], but: '', cooked: ate.id };
   if (!x) return null;
-  const { have, need } = x.leftover ? { have: [], need: [] } : onDay(x.d, day), eaten = s.cooked.find((c) => c.day === day && c.slot === slot);
+  const { have, need } = x.leftover ? { have: [], need: [] } : onDay(x.d, day);
   const going = have.filter((h) => h.row.expiry && !h.row.frozen && dayGap(day, h.row.expiry) <= 3).slice(0, 2);
   return { id: x.d.id, title: x.leftover ? 'Leftover ' + lname(x.d.title) : x.d.title, minutes: x.leftover ? 5 : x.d.minutes || 0, starter: !!x.d.starter, leftover: x.leftover, chosen: x.chosen, need, checked: x.leftover || x.d.ingredients.length > 0,
-    uses: going.map((h) => ({ name: h.row.name, by: h.row.expiry })), cooked: eaten ? eaten.id : '' };
+    uses: going.map((h) => ({ name: h.row.name, by: h.row.expiry })), but: x.d.but, cooked: '' };
 }
 function cookView(s) {
   const days = [];
@@ -4898,24 +4926,27 @@ function cookView(s) {
   const yk = addDays(s.today, -1), last = dishIn(s, yk + ':dinner');
   const ask = last && last.chosen && !last.leftover && !s.cooked.some((c) => c.day === yk && c.slot === 'dinner') ? { day: yk, id: last.d.id, title: last.d.title } : null;
   const week = s.cooked.filter((c) => c.day > addDays(s.today, -7));
-  return { days, need, unlock, ask, ready: ready.length, now: ready.slice(0, 8).map((x) => ({ id: x.d.id, title: x.d.title, minutes: x.d.minutes || 0, slot: x.d.slot })), week: { cooked: week.length, saved: s.saves },
-    book: s.dishes.filter((d) => !d.starter).map((d) => ({ id: d.id, title: d.title, slot: d.slot, need: onDay(d, s.today).need, checked: d.ingredients.length > 0, why: d.why, love: s.taste[d.id] || 0 })) };
+  return { careful: restricted(s.profile), days, need, unlock, ask, ready: ready.length, now: ready.slice(0, 8).map((x) => ({ id: x.d.id, title: x.d.title, minutes: x.d.minutes || 0, slot: x.d.slot })), week: { cooked: week.length, saved: s.saves },
+    book: s.dishes.filter((d) => !d.starter).map((d) => ({ id: d.id, title: d.title, slot: d.slot, need: onDay(d, s.today).need, checked: d.ingredients.length > 0, why: d.why, but: d.but, love: s.taste[d.id] || 0 })) };
 }
 function recipeView(s, d) {
   const past = s.cooked.filter((c) => c.recipe === d.id), { need } = onDay(d, s.today);
-  return { id: d.id, title: d.title, slot: d.slot, minutes: d.minutes || 0, own: !d.starter, steps: d.steps || [], why: d.why, love: s.taste[d.id] || 0, times: past.length, last: past.length ? past[0].day : '', need,
-    lines: d.wants.map((w) => ({ text: w.line, name: w.ing, state: w.basic ? 'basic' : need.includes(w.ing) ? 'need' : 'have' })) };
+  return { id: d.id, title: d.title, slot: d.slot, minutes: d.minutes || 0, own: !d.starter, steps: d.steps || [], why: d.why, but: d.but, careful: restricted(s.profile), love: s.taste[d.id] || 0, times: past.length, last: past.length ? past[0].day : '', need,
+    lines: d.wants.map((w) => ({ text: w.line.slice(0, 200), name: w.ing, state: w.basic ? 'basic' : need.includes(w.ing) ? 'need' : 'have' })) };
 }
 // "Cooked it": takes what the recipe uses from what is at home, and remembers the day
+// "Cooked it": takes what the recipe uses from what is at home, and remembers the day. The meal is written down first, by its day
+// and slot, so two phones tapping together take the food once.
+const noteMeal = (env, id, day, slot, d, title) => env.DB.prepare('INSERT INTO cooked (id, day, slot, recipe, title) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id').bind(id, day, slot, d.id, title).first();
 async function cookedIt(env, s, d, day, slot, who) {
-  const had = s.cooked.find((c) => c.day === day && c.slot === slot);
-  if (had) return { changes: [], entry: had.id, already: true };
+  const id = day + ':' + slot;
+  if (!(await noteMeal(env, id, day, slot, d, d.title))) return { changes: [], entry: id, already: true };
   const seen = new Set(), actions = [];
   for (const h of onDay(d, s.today).have) if (!seen.has(h.row.name) && actions.length < 10) { seen.add(h.row.name); actions.push({ action: 'use', name: h.row.name, unit: h.row.unit, quantity: usesOf(h.line, h.row) }); }
-  const r = actions.length ? await apply(env, { actions }, s.today, 'cook', who) : { changes: [] };
-  const id = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO cooked (id, day, slot, recipe, title) VALUES (?, ?, ?, ?, ?)').bind(id, day, slot, d.id, d.title).run();
-  await keepSetting(env, 'cook:plan', { ...s.plan, [day + ':' + slot]: '!' + d.id });
+  let r = { changes: [] };
+  try { if (actions.length) r = await apply(env, { actions }, s.today, 'cook', who); }
+  catch (e) { await env.DB.prepare('DELETE FROM cooked WHERE id = ?').bind(id).run(); throw e; }
+  await keepSetting(env, 'cook:plan', { ...s.plan, [id]: '!' + d.id });
   await env.DB.prepare("DELETE FROM settings WHERE k = 'cook:nudge'").run();
   return { changes: r.changes || [], entry: id };
 }
@@ -4945,7 +4976,7 @@ async function dinnerNudge(env, today) {
     const { s, m } = await dinnerNow(env, today);
     if (!m || m.leftover || m.need.length || !m.checked || !(m.uses.length || m.chosen) || !(s.cooked.length || s.mine.length)) return null;
     if (n.day !== today) await keepSetting(env, 'cook:nudge', { day: today, count: n.count + 1 });
-    return { title: m.title + ' tonight?', body: m.uses.length ? 'You have everything, and it uses the ' + lname(m.uses[0].name) + '.' : 'You likely have everything.', url: '/', ids: [], actions: [] };
+    return { title: m.title + ' tonight?', body: (m.uses.length ? 'You have everything, and it uses the ' + lname(m.uses[0].name) + '.' : 'You likely have everything.') + (restricted(s.profile) ? ' Check the labels.' : ''), url: '/', ids: [], actions: [] };
   } catch (e) { console.error('dinner nudge failed', String((e && e.message) || e)); return null; }
 }
 const FOR_MEAL = /^(?:(?:hey|hi|ok|okay) )?(?:tote )?what(?:'?s| is| are we having)(?: for)? (breakfast|lunch|dinner|supper|tonight)(?: (?:tonight|today))?$/;
@@ -4979,6 +5010,7 @@ async function cookApi(request, env, path, method, today, who) {
   if (path === '/api/cook' && method === 'GET') return view();
   if (path === '/api/cook/recipe' && method === 'GET') {
     const s = await cookState(env, today, days), d = s.byId.get(url.searchParams.get('id') || '');
+    if (d && !d.starter) { const row = await env.DB.prepare('SELECT steps FROM recipes WHERE id = ?').bind(d.id).first(); d.steps = JSON.parse((row && row.steps) || '[]'); }
     return d ? json(recipeView(s, d)) : json({ error: 'not_found' }, 404);
   }
   if (path === '/api/cook/read' && method === 'POST') {
@@ -5000,7 +5032,7 @@ async function cookApi(request, env, path, method, today, who) {
       if (!have.has(key) && have.size >= COOK_MAX) { full = true; continue; }
       have.add(key);
       // the same name again brings the new version, but never wipes ingredients or steps with nothing
-      put.push(env.DB.prepare("INSERT INTO recipes (id, title, title_key, slot, ing, steps, minutes, source, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(title_key) DO UPDATE SET slot = excluded.slot, ing = CASE WHEN excluded.ing = '[]' THEN ing ELSE excluded.ing END, steps = CASE WHEN excluded.steps = '[]' THEN steps ELSE excluded.steps END, minutes = CASE WHEN excluded.minutes = 0 THEN minutes ELSE excluded.minutes END")
+      put.push(env.DB.prepare("INSERT INTO recipes (id, title, title_key, slot, ing, steps, minutes, source, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(title_key) DO UPDATE SET slot = excluded.slot, ing = CASE WHEN excluded.ing = '[]' THEN ing ELSE excluded.ing END, steps = CASE WHEN excluded.steps = '[]' THEN steps ELSE excluded.steps END, minutes = CASE WHEN excluded.minutes = 0 THEN minutes ELSE excluded.minutes END, seen = NULL")
         .bind(crypto.randomUUID(), r.title, key, r.slot, JSON.stringify(r.ingredients.map((n, i) => ({ n, t: r.lines[i] }))), JSON.stringify(r.steps), r.minutes, source, today));
     }
     if (put.length) await env.DB.batch(put);
@@ -5049,7 +5081,7 @@ async function cookApi(request, env, path, method, today, who) {
     const was = (await setting(env, 'cook:seen')) || {}, cur = now ? now.d.id : '';
     let seen = [...new Set((was.k === k ? was.ids : []).concat(cur))], next = ids.find((id) => !seen.includes(id));
     if (!next) { seen = [cur]; next = ids.find((id) => id !== cur); }
-    if (next) { await keepSetting(env, 'cook:seen', { k, ids: seen }); await keepSetting(env, 'cook:plan', { ...s.plan, [k]: '!' + next }); }
+    if (next) { await keepSetting(env, 'cook:seen', { k, ids: seen }); await keepSetting(env, 'cook:plan', { ...s.plan, [k]: '!' + next }); await env.DB.prepare("DELETE FROM settings WHERE k = 'cook:nudge'").run(); }
     return view();
   }
   if (path === '/api/cook/cooked' && method === 'POST') {
@@ -5057,15 +5089,17 @@ async function cookApi(request, env, path, method, today, who) {
     const day = isDay(body.day, addDays(today, -1), today) ? body.day : today, slot = SLOTS.includes(body.slot) ? body.slot : d && d.slot;
     if (!d) return json({ error: 'not_found' }, 404);
     if (body.leftover) { // eating leftovers takes nothing more from the kitchen
-      const id = crypto.randomUUID();
-      if (!s.cooked.some((c) => c.day === day && c.slot === slot)) await env.DB.prepare('INSERT INTO cooked (id, day, slot, recipe, title) VALUES (?, ?, ?, ?, ?)').bind(id, day, slot, d.id, 'Leftover ' + lname(d.title)).run();
-      return json({ changes: [], entry: id });
+      const id = day + ':' + slot, first = await noteMeal(env, id, day, slot, d, 'Leftover ' + lname(d.title));
+      return json({ changes: [], entry: id, ...(first ? {} : { already: true }) });
     }
     return json(await cookedIt(env, s, d, day, slot, who));
   }
   // Undo: the app puts the food back itself, change by change; this forgets that it was cooked
   if (path === '/api/cook/cooked' && method === 'DELETE') {
-    await env.DB.prepare('DELETE FROM cooked WHERE id = ?').bind(String(body.entry || '')).run();
+    const id = String(body.entry || '');
+    await env.DB.prepare('DELETE FROM cooked WHERE id = ?').bind(id).run();
+    const plan = (await setting(env, 'cook:plan')) || {};
+    if (plan[id] && !plan[id].startsWith('!' + LEFT)) await keepSetting(env, 'cook:plan', { ...plan, [id]: plan[id].replace(/^!/, '') }); // a suggestion again, so nobody is asked about it tomorrow
     return json({ ok: true });
   }
   return json({ error: 'not_found' }, 404);
@@ -5148,7 +5182,7 @@ async function mcp(request, env) {
 const SCHEMA = 17;
 const BASE_SCHEMA = [
   // the household's own recipes, for the Cook tab: a name, a meal and ingredient names
-  "CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, title_key TEXT NOT NULL UNIQUE, slot TEXT NOT NULL, ing TEXT NOT NULL, steps TEXT, minutes INTEGER, source TEXT, added TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, title_key TEXT NOT NULL UNIQUE, slot TEXT NOT NULL, ing TEXT NOT NULL, steps TEXT, minutes INTEGER, source TEXT, added TEXT NOT NULL, seen TEXT, clash TEXT)",
   // what was cooked and when, so the plan does not repeat itself
   'CREATE TABLE IF NOT EXISTS cooked (id TEXT PRIMARY KEY, day TEXT NOT NULL, slot TEXT NOT NULL, recipe TEXT NOT NULL, title TEXT NOT NULL)',
   "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, qty REAL NOT NULL DEFAULT 1, unit TEXT NOT NULL DEFAULT 'pcs', category TEXT, bought TEXT, added TEXT NOT NULL, store TEXT, expiry TEXT, expiry_est INTEGER NOT NULL DEFAULT 0, finish_days INTEGER NOT NULL DEFAULT 14, learned INTEGER NOT NULL DEFAULT 0, source TEXT, area TEXT, essential INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0, warn TEXT, note TEXT, owner TEXT, frozen INTEGER NOT NULL DEFAULT 0, unsure INTEGER NOT NULL DEFAULT 0, nolist INTEGER NOT NULL DEFAULT 0)",
@@ -6493,11 +6527,11 @@ async function api(request, env, url, ctx) {
       const profile = await getProfile(env);
       const history = (Array.isArray(body.history) ? body.history : []).slice(-4).map((h) => ({ role: h && h.role === 'assistant' ? 'assistant' : 'user', content: String((h && h.text) || '').slice(0, 400) })).filter((h) => h.content);
       const listNow = async () => (await env.DB.prepare('SELECT text FROM extras ORDER BY added LIMIT 60').all()).results.map((x) => x.text);
-      { // "what's for dinner?" and "we made palak paneer" are answered from the Cook plan, by code
+      if (!body.fast) { // "what's for dinner?" and "we made palak paneer" are answered from the Cook plan, by code
         const c = await cookSaid(env, text, today, me).catch((e) => { console.error('cook chat failed', String((e && e.message) || e)); return null; });
         if (c) {
-          if (!body.fast) { await noteTurn(env, { said: text, route: c.changes.length ? 'update' : 'question', intent: c.changes.length ? 'update' : 'question', reply: c.reply, changes: c.changes, proposal: [], missed: [], t0 }); await bump(env, 'turn_free'); }
-          return json(body.fast ? { heard: '', fast: true, reply: '', changes: [], missed: [], proposal: [], rest: text, spent: { gone: 0, uses: 0 }, offline: !ai } : { heard, reply: c.reply, changes: c.changes, missed: [], proposal: [], route: c.changes.length ? 'update' : 'question', offline: !ai, via: 'code' });
+          await noteTurn(env, { said: text, route: c.changes.length ? 'update' : 'question', intent: c.changes.length ? 'update' : 'question', reply: c.reply, changes: c.changes, proposal: [], missed: [], t0 }); await bump(env, 'turn_free');
+          return json({ heard, reply: c.reply, changes: c.changes, missed: [], proposal: [], route: c.changes.length ? 'update' : 'question', offline: !ai, via: 'code' });
         }
       }
       const applyNow = (out) => apply(env, { store: out.store, bought: out.bought, currency: out.currency, actions: out.actions }, today, heard ? 'voice' : 'text', me);

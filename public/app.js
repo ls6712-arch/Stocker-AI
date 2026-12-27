@@ -1749,14 +1749,14 @@
   /* ---- Cook: what is for dinner, decided. Today's meals, a plan and the household's own recipes, matched by the server with what is at home ---- */
   var cook=null,cookTab='today',cookDays=3,found=null,foundFrom='typed',foundCut=false,cookSig='',cookOpen=null,madeIt=null,awake=null;
   var SLOTNAME={breakfast:'Breakfast',lunch:'Lunch',snack:'Snack',dinner:'Dinner'},SLOTKEYS=['breakfast','lunch','snack','dinner'];
-  var COOKERR={bad_pdf:'I could not read that PDF. Try another file, or type the recipes.',bad_image:'I could not read that photo. Try a clearer one.',no_text:'I found no words in that. A scanned book is pictures of pages: photograph the pages instead.',ai_quota:'I have no AI credits left today. Type it as "Upma: rava, onion, peas" and I can still save it.',slow_down:'That was a lot at once. Try again in a few minutes.',empty:'There was nothing to save.'};
+  var COOKERR={bad_pdf:'I could not read that PDF. Try another file, or type the recipes.',bad_image:'I could not read that photo. Try a clearer one.',no_text:'I found no words in that. A scanned book is pictures of pages: photograph the pages instead.',ai_quota:'I have no AI credits left today. Type it as "Upma: rava, onion, peas" and I can still save it.',slow_down:'That was a lot at once. Try again in a few minutes.',empty:'There was nothing to save.',is_link:'I cannot open links yet. Paste the recipe\u2019s words instead.'};
   function cookFail(what){return function(e){if(e.code!=='locked')toast(COOKERR[e.code]||why(e,what))}}
   function cookPost(path,body,method){return api('/api/cook/'+path+'?days='+cookDays,{method:method||'POST',body:JSON.stringify(body)})}
   function showCook(d){cook=d;drawCook();if(tab==='today'&&!busy)renderToday()}
   async function loadCook(){if(!cook)drawCook();try{showCook(await api('/api/cook?days='+cookDays))}catch(e){cookFail('Could not open Cook.')(e)}}
   /* Today carries tonight's dinner: asked for again only when something at home changed */
   function cookFresh(){var sig=iso(today())+items.map(function(i){return i.id+i.qty+(i.expiry||'')+(i.frozen||'')}).join()+JSON.stringify(profile||'');if(sig===cookSig)return;
-    if(items.filter(function(i){return areaOf(i)==='Kitchen'&&i.qty>0}).length<2){cook=null;cookSig=sig;return}cookSig=sig;
+    cookSig=sig;
     api('/api/cook?days='+cookDays).then(showCook).catch(function(){cookSig=''})}
   function lc1(n){return /^[A-Z][a-z]/.test(n)&&!/\b[A-Z]{2,}\b/.test(n)?n.toLowerCase():n}
   function dayWord(d){var n=daysFrom(d);return n===0?'today':n===1?'tomorrow':parse(d).toLocaleDateString(undefined,{weekday:'long'})}
@@ -1765,6 +1765,7 @@
     else if(!m.checked)w.append(el('span','pill plain','Ingredients not added'));
     else if(!m.need.length)w.append(el('span','pill ok',m.leftover?'Ready to heat':'You likely have everything'));
     else w.append(el('span','pill warn','You need '+m.need.join(', ')));
+    if(m.but&&!m.cooked)w.append(el('span','pill bad',m.but));
     if(m.minutes)w.append(el('span','pill plain',m.minutes+' min'));
     if(!m.cooked)m.uses.forEach(function(u){w.append(el('span','pill plain','Uses '+lc1(u.name)+', best by '+dayWord(u.by)))});return w}
   async function addNeed(names){var kept=0;for(var i=0;i<names.length;i++)if((await addToList(names[i],true))==='kept')kept++;await refresh();
@@ -1783,7 +1784,7 @@
   /* the one that answers "what is for dinner?": the same card on Today and at the top of Cook */
   function nextSlot(){var h=new Date().getHours();return h<10?'breakfast':h<14?'lunch':h<16?'snack':'dinner'}
   function bigMeal(day,slot,m,id){var c=el('div','need meal'),hd=el('div'),a=el('div','acts'),name=el('button','dish',m.title);name.type='button';
-    hd.append(el('div','kicker',slot==='dinner'?'Tonight':SLOTNAME[slot]));name.onclick=function(){openDish(m.id,day,slot)};hd.append(name);c.append(hd,mealFacts(m));if(id)c.id=id;
+    hd.append(el('div','kicker',slot==='dinner'?'Tonight':SLOTNAME[slot]));name.disabled=!m.id;name.onclick=function(){openDish(m.id,day,slot)};hd.append(name);c.append(hd,mealFacts(m));if(id)c.id=id;if(cook.careful&&!m.cooked)c.append(el('p','sub','Check the labels before anyone eats it.'));
     if(!m.cooked){a.append(btn('btn primary',m.leftover?'We ate it':'Recipe',function(){if(m.leftover)return cookedNow(m,day,slot);openDish(m.id,day,slot)}));if(!m.leftover)a.append(cookBtn(m,day,slot,'btn'));c.append(a);
       var b=el('div','acts');b.append(swapBtn(day,slot));if(m.need.length)b.append(needBtn(m.need));c.append(b)}
     return c}
@@ -1794,9 +1795,9 @@
   function askLeft(){if(!madeIt)return null;var c=el('div','need'),a=el('div','acts'),hd=el('div');hd.append(el('div','kicker','Leftovers'),el('h3','','Any '+lc1(madeIt.title)+' left for tomorrow\u2019s lunch?'));c.id='askLeft';
     a.append(btn('btn primary','Yes, plan it',function(){var t=madeIt;return cookPost('choose',{day:addDays(iso(today()),1),slot:'lunch',id:t.id,leftover:true}).then(function(d){madeIt=null;showCook(d);toast('Tomorrow\u2019s lunch is settled.')}).catch(cookFail('Could not save that.'))}),
       btn('btn','All gone',function(){madeIt=null;showCook(cook)}));c.append(hd,a);return c}
-  function tonightCard(v){if(!cook||!cook.days)return;[askLeft(),askLast()].forEach(function(x){if(x)v.append(x)});var d=cook.days[0],m=d.meals.dinner;if(!m)return;var c=bigMeal(d.day,'dinner',m,'tonight');
+  function tonightCard(v){if(!cook||!cook.days||items.filter(function(i){return areaOf(i)==='Kitchen'&&i.qty>0}).length<2)return;[askLeft(),askLast()].forEach(function(x){if(x)v.append(x)});var d=cook.days[0],m=d.meals.dinner;if(!m)return;var c=bigMeal(d.day,'dinner',m,'tonight');
     if(cook.ready>1){var l=btn('link','You can make '+cook.ready+' dishes right now',function(){cookTab='today';go('cook')});l.style.alignSelf='flex-start';c.append(l)}v.append(c)}
-  function smallMeal(day,slot,m){var c=el('div','need meal small'),hd=el('div'),a=el('div','acts'),name=el('button','dish',m.title);name.type='button';name.onclick=function(){openDish(m.id,day,slot)};
+  function smallMeal(day,slot,m){var c=el('div','need meal small'),hd=el('div'),a=el('div','acts'),name=el('button','dish',m.title);name.type='button';name.disabled=!m.id;name.onclick=function(){openDish(m.id,day,slot)};
     hd.append(el('div','kicker',SLOTNAME[slot]),name);c.append(hd,mealFacts(m));
     if(!m.cooked){if(day===iso(today()))a.append(cookBtn(m,day,slot,'mini',m.leftover?'We ate it':''));a.append(swapBtn(day,slot,'Swap'));c.append(a)}return c}
   function drawCook(){var tabs=$('cookTabs'),b=$('cookBody');tabs.textContent='';
@@ -1815,7 +1816,7 @@
   function drawPlan(b){var pick=el('div','chips');[3,7].forEach(function(n){var c=el('button','chip',n+' days');c.type='button';c.setAttribute('aria-pressed',String(cookDays===n));c.onclick=function(){cookDays=n;loadCook()};pick.append(c)});b.append(pick);
     if(cook.need.length){var box=el('div','need');box.append(el('div','kicker','To buy for this plan'),el('p','',cook.need.join(', ')),needBtn(cook.need,'btn primary block','Add all to my list'));b.append(box)}
     cook.days.forEach(function(d,i){b.append(el('h2','',i===0?'Today':parse(d.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})));var box=el('div','need planday');
-      SLOTKEYS.forEach(function(k){var m=d.meals[k];if(!m)return;var r=el('div','row'),g=el('button','rowbtn grow');g.type='button';g.append(el('span','kicker',SLOTNAME[k]),el('b','',m.title),el('span','sub',m.cooked?'Cooked':m.leftover?'Leftovers':!m.checked?'Ingredients not added':m.need.length?'Need '+m.need.join(', '):'You likely have everything'));g.onclick=function(){openDish(m.id,d.day,k)};
+      SLOTKEYS.forEach(function(k){var m=d.meals[k];if(!m)return;var r=el('div','row'),g=el('button','rowbtn grow');g.type='button';g.append(el('span','kicker',SLOTNAME[k]),el('b','',m.title),el('span','sub',m.cooked?'Cooked':m.leftover?'Leftovers':!m.checked?'Ingredients not added':m.need.length?'Need '+m.need.join(', '):'You likely have everything'));g.disabled=!m.id;g.onclick=function(){openDish(m.id,d.day,k)};
         r.append(g);if(!m.cooked)r.append(swapBtn(d.day,k,'Swap'));box.append(r)});b.append(box)})}
   function drawBook(b,typed){
     var add=el('div','need'),a=el('div','acts'),ta=el('textarea');ta.id='cookText';ta.value=typed;ta.setAttribute('aria-label','Type or paste recipes');ta.placeholder="Mom's upma: rava, onion, peas\nOr paste a whole recipe";
@@ -1834,6 +1835,8 @@
   function drawDish(r){if(!cookOpen||cookOpen.id!==r.id)return;var b=$('dishBody'),o=cookOpen,here=o.day===iso(today()),meal=cook&&cook.days.filter(function(d){return d.day===o.day})[0],on=meal&&meal.meals[o.slot]&&meal.meals[o.slot].id===r.id,m=on?meal.meals[o.slot]:null;b.textContent='';$('dishH').textContent=r.title;
     var facts=el('div','wrapchips');if(r.minutes)facts.append(el('span','pill plain',r.minutes+' min'));if(r.times)facts.append(el('span','pill plain','Made '+(r.times===1?'once':r.times+' times')+', last '+fmt(r.last)));if(facts.firstChild)b.append(facts);
     if(r.why)b.append(el('p','pill bad','Not for this home: '+r.why+'. Check the label.'));
+    else if(r.but)b.append(el('p','pill bad',r.but+'.'));
+    if(r.careful&&!r.why)b.append(el('p','sub','I go by names, so check the labels before anyone eats it.'));
     var acts=el('div','acts');if(!r.why){if(!on&&daysFrom(o.day)>=0)acts.append(btn('btn primary','Have this '+(here?(o.slot==='dinner'?'tonight':'for '+SLOTNAME[o.slot].toLowerCase()):'on '+dayWord(o.day)),function(){return cookPost('choose',{day:o.day,slot:o.slot,id:r.id}).then(function(d){$('dishDlg').close();showCook(d);toast(r.title+' it is.')}).catch(cookFail('Could not save that.'))}));
       if(here&&!(m&&m.cooked))acts.append(cookBtn({id:r.id,title:r.title},o.day,o.slot,on?'btn primary':'btn'));}
     if(acts.firstChild)b.append(acts);
@@ -1847,7 +1850,7 @@
     s.onchange=function(){var p=fn(s.value);if(p&&p.catch)p.catch(cookFail('Could not move it.'))};return s}
   function drawFound(b){b.append(el('h2','','Found '+found.length+(found.length===1?' recipe':' recipes')),el('p','sub','Remove any that are wrong, then save.'+(foundCut?' This was long, so I did not read all of it.':'')));
     var save=function(){return btn('btn primary block','Save '+(found.length===1?'it':'all '+found.length)+' to my book',async function(){try{var r=await cookPost('save',{recipes:found,source:foundFrom});found=null;var t=$('cookText');if(t)t.value='';cookTab='today';await loadCook();
-        toast(r.saved+' saved. You can make '+cook.ready+(cook.ready===1?' dish':' dishes')+' right now.'+(r.full?' Your book is full, so some were left out.':''));window.scrollTo(0,0)}catch(e){cookFail('Could not save those.')(e)}})};
+        toast(r.saved+' saved.'+(cook&&cook.ready?' You can make '+cook.ready+(cook.ready===1?' dish':' dishes')+' right now.':'')+(r.full?' Your book is full, so some were left out.':''));window.scrollTo(0,0)}catch(e){cookFail('Could not save those.')(e)}})};
     if(found.length>6)b.append(save());
     found.forEach(function(r,i){var c=el('div','need'),a=el('div','acts');c.append(el('h3','',r.title),el('p','sub',(r.ingredients.length?r.ingredients.join(', '):'No ingredients found')+(r.steps&&r.steps.length?'. '+r.steps.length+(r.steps.length===1?' step':' steps'):'')));
       a.append(slotPick(r.slot,function(v){r.slot=v}),btn('mini','Remove',function(){found.splice(i,1);if(!found.length)found=null;drawCook()}));c.append(a);b.append(c)});

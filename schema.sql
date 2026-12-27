@@ -271,5 +271,5 @@ CREATE TABLE IF NOT EXISTS checks (
 );
 
 -- the household's own recipes, for the Cook tab
-CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, title_key TEXT NOT NULL UNIQUE, slot TEXT NOT NULL, ing TEXT NOT NULL, steps TEXT, minutes INTEGER, source TEXT, added TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, title_key TEXT NOT NULL UNIQUE, slot TEXT NOT NULL, ing TEXT NOT NULL, steps TEXT, minutes INTEGER, source TEXT, added TEXT NOT NULL, seen TEXT, clash TEXT);
 CREATE TABLE IF NOT EXISTS cooked (id TEXT PRIMARY KEY, day TEXT NOT NULL, slot TEXT NOT NULL, recipe TEXT NOT NULL, title TEXT NOT NULL);
