@@ -39,13 +39,11 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   check('the List tab still offers them', /diapers/i.test(await p.innerText('#v-list')));
 
   await p.click('[data-tab=today]'); await wait(300);
-  await p.getByRole('button', { name: 'See ideas' }).click(); await wait(1200);
-  check('See ideas opens ideas when the model returns none', (await p.locator('#mealDlg[open] #mealList li.card').count()) > 0);
-  await p.keyboard.press('Escape'); await wait(500);
-  await sql("DELETE FROM items WHERE name IN ('Taco Shells', 'Dumplings')"); await put('Milk', 1, 1, 7, 'Dairy'); await load();
-  await p.getByRole('button', { name: 'See ideas' }).click(); await wait(1200);
-  const sheet = (await p.locator('#mealDlg[open]').count()) ? await p.innerText('#mealDlg') : '';
-  check('with nothing to cook, a sheet says so instead of nothing happening', /could not find a dinner/i.test(sheet), sheet);
+  // Today used to offer a "See ideas" button; it now says what dinner is, worked out with no model
+  await wait(900); check('Today names a dinner with no model', (await p.locator('#tonight .dish').count()) === 1 && (await p.innerText('#tonight .dish')).length > 3, await p.innerText('#v-today'));
+  await sql("DELETE FROM items WHERE name IN ('Taco Shells', 'Dumplings')"); await put('Milk', 1, 1, 7, 'Dairy'); await load(); await wait(900);
+  const sheet = await p.innerText('#tonight').catch(() => '');
+  check('with nothing to cook, it still names one and says what to buy', /You need /.test(sheet), sheet);
 
   // old guesses, the check-in, counts and the order of the List tab
   await sql('DELETE FROM items'); await put('Diapers', 1, 35, 10); await put('Coffee', 1, 60, 30); await put('Eggs', 6, 9, 10); await put('Cilantro', 0, 38, 6, 'Produce');

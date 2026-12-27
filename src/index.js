@@ -4628,7 +4628,14 @@ const oneWord = (w) => {
   const s = w.length > 3 && /ies$/.test(w) && !/(cookies|pies)$/.test(w) ? w.slice(0, -3) + 'y' : /(toes|ches|shes|sses)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
   return SAME_WORD[s] || s;
 };
-const foodWords = (name) => String(name).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/bell pepper/g, 'bellpepper').replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lbs?|ct|pk)?\b/g, ' ').split(/[^a-z]+/).filter(Boolean).map(oneWord).filter((w) => !PLAIN.has(w));
+const splitFood = (name) => String(name).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/bell pepper/g, 'bellpepper').replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|oz|lbs?|ct|pk)?\b/g, ' ').split(/[^a-z]+/).filter(Boolean).map(oneWord).filter((w) => !PLAIN.has(w));
+// the same few hundred names come round for every recipe in a book, so their words are worked out once
+const wordCache = new Map();
+function foodWords(name) {
+  let w = wordCache.get(name);
+  if (!w) { if (wordCache.size > 5000) wordCache.clear(); wordCache.set(name, (w = splitFood(name))); }
+  return w;
+}
 function isThe(item, ingredient) {
   const have = foodWords(item), want = foodWords(ingredient), head = want[want.length - 1];
   if (!have.length || !want.length || have[have.length - 1] !== head) return false;
@@ -4762,12 +4769,13 @@ async function readUpload(env, body) {
 
 // ---- the planner: pure code, so it can be tested on its own ----
 const LEFT = 'left:'; // a plan entry for the leftovers of a dish
-const dishUnfit = (r, profile) => { const u = [r.title, ...r.ingredients].map((x) => unfit(x, profile)).find((x) => x.startsWith('NOT')); return u ? u.replace(/^NOT SUITABLE[^,]*, |\. Never suggest.*$/g, '') : ''; };
+const dishUnfit = (r, says) => { const u = [r.title, ...r.ingredients].map(says).find((x) => x.startsWith('NOT')); return u ? u.replace(/^NOT SUITABLE[^,]*, |\. Never suggest.*$/g, '') : ''; };
 // For each dish: what is at home for each ingredient. A thing past its date by the day of the meal does not count.
 function matchDishes(recipes, stock, profile) {
-  const found = new Map();
+  const found = new Map(), said = new Map();
+  const says = (x) => { if (!said.has(x)) said.set(x, unfit(x, profile)); return said.get(x); };
   const rowsFor = (ing) => { if (!found.has(ing)) found.set(ing, stock.filter((r) => isThe(r.name, ing))); return found.get(ing); };
-  return recipes.map((r) => ({ ...r, why: dishUnfit(r, profile), wants: r.ingredients.map((ing, i) => ({ ing, line: (r.lines && r.lines[i]) || ing, basic: BASICS.test(ing), rows: BASICS.test(ing) ? [] : rowsFor(ing) })) }));
+  return recipes.map((r) => ({ ...r, why: dishUnfit(r, says), wants: r.ingredients.map((ing, i) => ({ ing, line: (r.lines && r.lines[i]) || ing, basic: BASICS.test(ing), rows: BASICS.test(ing) ? [] : rowsFor(ing) })) }));
 }
 function onDay(d, day) {
   const have = [], need = [];
