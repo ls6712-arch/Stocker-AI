@@ -75,7 +75,7 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   await sql("INSERT INTO extras (id, text, who, added) VALUES ('x1', 'Candles', 'Sush', '2026-12-01')"); await load();
   check('Today shows the next shop when the list is not empty', /1 thing to buy[\s\S]*Candles/.test(await p.innerText('#nextShop')), await today());
   check('Scan is named and on the bar', /Scan/.test(await p.innerText('#tellSnap')));
-  check('the bar has Today, At home, Scan and List', (await p.locator('#tabbar .tab, #tabbar .scanb').count()) === 4 && !(await p.locator('[data-tab=log]').count()));
+  check('the bar has Today, At home, Scan, List and Cook', (await p.locator('#tabbar .tab, #tabbar .scanb').count()) === 5 && !(await p.locator('[data-tab=log]').count()));
   await p.click('#menuBtn'); await wait(400); await p.click('#menuEdit'); await wait(500);
   const order = await p.evaluate(() => ['secPeople', 'secAll', 'secType'].map((i) => document.getElementById(i).offsetTop));
   check('setup asks who is home, then allergies, then the kinds of home', order[0] < order[1] && order[1] < order[2], order);
