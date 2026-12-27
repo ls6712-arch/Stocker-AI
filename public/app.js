@@ -1036,19 +1036,19 @@
     sk.append(grid);v.append(sk);
   }
 
-  var TITLES={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores'};
+  var TITLES={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores',cook:'Cook'};
   function render(){renderToday();renderPantry();renderList();renderLog();if($('itemDlg').open)drawItem();
     $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=TITLES[tab];
     $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy();
     /* the helper's own name everywhere it is mentioned */
     $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';
     if($('nudgeDlg').open)drawNudges()}
-  var TABS=['today','pantry','list','log'],TITLE={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores'},scrollAt={},skipPop=0,byPop=false;
+  var TABS=['today','pantry','list','log','cook'],TITLE={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores',cook:'Cook'},scrollAt={},skipPop=0,byPop=false;
   function go(t,how){if(TABS.indexOf(t)<0)t='today';var same=t===tab;if(t==='pantry'&&how!=='pop'&&sect){sect='';renderPantry()}if(!same)scrollAt[tab]=window.scrollY;tab=t;TABS.forEach(function(k){$('v-'+k).hidden=k!==t});
     document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
     document.title=TITLE[t]+' \u00b7 Tote';
     try{if(how==='start'||same)history.replaceState({tab:t},'','#'+t);else if(how!=='pop')history.pushState({tab:t},'','#'+t)}catch(e){}
-    render();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
+    render();if(t==='cook')loadCook();window.scrollTo(0,how==='pop'||how==='start'||(t==='pantry'&&!same)?(scrollAt[t]||0):0)}
   /* the back button closes a sheet first, then steps back through tabs, and only then leaves */
   document.querySelectorAll('dialog').forEach(function(d){var open=d.showModal.bind(d);
     d.addEventListener('close',function(){if(d.contains($('toast')))document.body.append($('toast'))});
@@ -1746,6 +1746,58 @@
       acts.prepend(yes);li.append(acts);ul.append(li)});
     $('mealDlg').showModal();
   }
+  /* ---- Cook: today's meals, a plan and the household's own recipes, matched by the server with what is at home ---- */
+  var cook=null,cookTab='today',cookDays=3,found=null,foundFrom='typed',foundCut=false;
+  var SLOTNAME={breakfast:'Breakfast',lunch:'Lunch',snack:'Snack',dinner:'Dinner'},SLOTKEYS=['breakfast','lunch','snack','dinner'];
+  var COOKERR={bad_pdf:'I could not read that PDF. Try another file, or type the recipes.',bad_image:'I could not read that photo. Try a clearer one.',no_text:'I found no words in that. A scanned book has pictures of pages: photograph one page instead.',ai_quota:'I have no AI credits left today. Type it as "Upma: rava, onion, peas" and I can still save it.',slow_down:'That was a lot at once. Try again in a few minutes.',empty:'There was nothing to save.'};
+  async function loadCook(){drawCook();try{cook=await api('/api/cook?days='+cookDays);drawCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not open Cook.'))}}
+  function needLine(r){if(!r.ingredients.length)return el('p','sub','Ingredients not added, so I cannot check this one.');
+    if(!r.need.length)return el('p','sub','You likely have everything.');var p=el('p');p.append(el('b','','You need '),document.createTextNode(r.need.join(', ')));return p}
+  async function addNeed(names){var kept=0;for(var i=0;i<names.length;i++)if((await addToList(names[i],true))==='kept')kept++;await refresh();
+    toast(kept===names.length?'Already on your list.':names.length-kept+' added to your list.')}
+  function mealCard(day,slot,r,full){var c=el('div','cookmeal'),a=el('div','acts');
+    c.append(el('small','',SLOTNAME[slot]+(r.starter?' \u00b7 idea':'')),el('h3','',r.title),needLine(r));
+    if(r.need.length)a.append(btn('mini','Add to list',function(){return addNeed(r.need).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not add those.'))})}));
+    a.append(btn('mini','Swap',async function(){try{cook=await api('/api/cook/swap?days='+cookDays,{method:'POST',body:JSON.stringify({day:day,slot:slot})});drawCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not swap that.'))}}));
+    if(full&&r.have.length)a.append(btn('mini','Cooked it',async function(){try{var res=await api('/api/cook/cooked',{method:'POST',body:JSON.stringify({id:r.id})});await refresh();showResult({kind:'cook',heard:'',store:''},res);loadCook()}catch(e){if(e.code!=='locked')toast(why(e,'Could not save that.'))}}));
+    c.append(a);return c}
+  function drawCook(){var tabs=$('cookTabs'),b=$('cookBody');tabs.textContent='';
+    [['today','Today'],['plan','Plan'],['book','My book']].forEach(function(t){var c=el('button','chip',t[1]);c.type='button';c.setAttribute('aria-pressed',String(cookTab===t[0]));c.onclick=function(){cookTab=t[0];drawCook()};tabs.append(c)});
+    var draft=$('cookText'),typed=draft?draft.value:'';b.textContent='';
+    if(!cook){b.append(el('p','sub','Looking at what you have\u2026'));return}
+    if(cookTab==='today'){var d=cook.days[0];SLOTKEYS.forEach(function(k){if(d.meals[k])b.append(mealCard(d.day,k,cook.recipes[d.meals[k]],true))});
+      if(!cook.book.length)b.append(btn('btn block','+ Add your own recipes',function(){cookTab='book';drawCook()}));return}
+    if(cookTab==='plan'){var pick=el('div','chips');[3,7].forEach(function(n){var c=el('button','chip',n+' days');c.type='button';c.setAttribute('aria-pressed',String(cookDays===n));c.onclick=function(){cookDays=n;loadCook()};pick.append(c)});b.append(pick);
+      if(cook.need.length){var box=el('div','cookmeal');box.append(el('small','','To buy for this plan'),el('p','',cook.need.join(', ')),btn('btn primary block','Add all to my list',function(){return addNeed(cook.need).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not add those.'))})}));b.append(box)}
+      cook.days.forEach(function(d,i){b.append(el('h2','',i===0?'Today':parse(d.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})));SLOTKEYS.forEach(function(k){if(d.meals[k])b.append(mealCard(d.day,k,cook.recipes[d.meals[k]],false))})});return}
+    if(found){drawFound(b);return}
+    var add=el('div','cookmeal'),a=el('div','acts'),ta=el('textarea');ta.id='cookText';ta.value=typed;ta.setAttribute('aria-label','Type or paste recipes');ta.placeholder="Mom's upma: rava, onion, peas\nOr paste a whole recipe";
+    a.append(btn('mini','Upload PDF',function(){$('cookPdf').click()}),btn('mini','Photo of a page',function(){$('cookPhoto').click()}));
+    add.append(el('small','','Add recipes'),a,ta,btn('btn primary block','Read what I typed',function(){var t=ta.value.trim();if(t)return readRecipe({text:t},'typed')}));b.append(add);
+    SLOTKEYS.forEach(function(k){var list=cook.book.map(function(id){return cook.recipes[id]}).filter(function(r){return r.slot===k});if(!list.length)return;
+      b.append(el('h2','',SLOTNAME[k]+' \u00b7 '+list.length));list.forEach(function(r){var c=el('div','cookmeal'),a=el('div','acts');c.append(el('h3','',r.title));
+        c.append(r.why?el('p','sub','Left out of your meals: '+r.why+'. Check the label.'):needLine(r));
+        a.append(slotPick(r.slot,function(v){return api('/api/cook/recipe',{method:'POST',body:JSON.stringify({id:r.id,slot:v})}).then(loadCook)}),
+          btn('mini','Remove',function(){if(!confirm('Remove '+r.title+' from your book?'))return;return api('/api/cook/recipe',{method:'DELETE',body:JSON.stringify({id:r.id})}).then(loadCook).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not remove it.'))})}));
+        c.append(a);b.append(c)})})}
+  function slotPick(value,fn){var s=el('select');s.setAttribute('aria-label','Which meal');SLOTKEYS.forEach(function(k){var o=el('option','',SLOTNAME[k]);o.value=k;s.append(o)});s.value=value;
+    s.onchange=function(){var p=fn(s.value);if(p&&p.catch)p.catch(function(e){if(e.code!=='locked')toast(why(e,'Could not move it.'))})};return s}
+  function drawFound(b){b.append(el('h2','','Found '+found.length+(found.length===1?' recipe':' recipes')),el('p','sub','Check the meal for each, remove any that are wrong, then save.'+(foundCut?' This was long, so I read only the first part.':'')));
+    found.forEach(function(r,i){var c=el('div','cookmeal'),a=el('div','acts');c.append(el('h3','',r.title),el('p','sub',r.ingredients.length?r.ingredients.join(', '):'No ingredients found'));
+      a.append(slotPick(r.slot,function(v){r.slot=v}),btn('mini','Remove',function(){found.splice(i,1);if(!found.length)found=null;drawCook()}));c.append(a);b.append(c)});
+    b.append(btn('btn primary block','Save to my book',async function(){try{var r=await api('/api/cook/save',{method:'POST',body:JSON.stringify({recipes:found,source:foundFrom})});found=null;var t=$('cookText');if(t)t.value='';
+        toast(r.saved+' saved.'+(r.full?' Your book is full, so some were left out.':''));await loadCook()}catch(e){if(e.code!=='locked')toast(COOKERR[e.code]||why(e,'Could not save those.'))}}),
+      btn('btn block','Cancel',function(){found=null;drawCook()}))}
+  async function readRecipe(body,from){setBusy('Reading your recipes');
+    try{var r=await api('/api/cook/read',{method:'POST',body:JSON.stringify(body)});setBusy(null);
+      if(!r.found.length){toast('I found no recipes in that. Try typing one as "Upma: rava, onion, peas".');return}
+      var t=$('cookText');if(t&&from==='typed')t.value='';found=r.found;foundFrom=from;foundCut=!!r.cut;cookTab='book';drawCook();window.scrollTo(0,0)}
+    catch(e){setBusy(null);if(e.code!=='locked')toast(COOKERR[e.code]||why(e,'Could not read that.'))}}
+  $('cookPdf').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
+    if(f.size>6000000){toast('That file is over 6 MB. Try one chapter at a time.');return}
+    var rd=new FileReader();rd.onload=function(){readRecipe({pdf:String(rd.result).replace(/^data:[^;]*;/,'data:application/pdf;')},'pdf')};rd.onerror=function(){toast(COOKERR.bad_pdf)};rd.readAsDataURL(f)});
+  $('cookPhoto').addEventListener('change',async function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
+    try{await readRecipe({image:await shrink(f)},'photo')}catch(e){toast(COOKERR.bad_image)}});
   /* after a scan: a card on Today and a message with Undo, instead of a sheet in the way */
   function doneRows(ul){
     var show=(doneInfo&&doneInfo.show)||6;

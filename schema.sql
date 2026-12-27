@@ -269,3 +269,6 @@ CREATE TABLE IF NOT EXISTS checks (
   marked TEXT,
   PRIMARY KEY (home, turn)
 );
+
+-- the household's own recipes, for the Cook tab
+CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, title_key TEXT NOT NULL UNIQUE, slot TEXT NOT NULL, ing TEXT NOT NULL, source TEXT, added TEXT NOT NULL);

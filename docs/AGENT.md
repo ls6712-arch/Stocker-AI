@@ -1063,3 +1063,14 @@ EFSA flags in the Open Food Facts list are NOT used unread: several are out of d
 E481/482, E131, E142.
 
 Ingredient watch counts only warnings and bans, as before. Test: evals/additives.mjs.
+
+## The Cook tab (branch `tote-cook-1`)
+
+Today, a 3 or 7 day plan and "My book" (the household's recipes), in `src/index.js` under "Cook" and `public/app.js`.
+
+- A recipe is a name, a meal and ingredient names, in the `recipes` table (per home). Method text is not kept.
+- Added by typing, PDF (`env.AI.toMarkdown`) or a photo of one page. Code reads "Name: a, b, c" and pages with an "Ingredients" heading; a model only reads what code cannot. Nothing is saved before the person taps Save.
+- Matching is code (`isThe`): "coconut milk" is not milk. Spices, salt, oil and water are taken as present.
+- A dish with an allergen is never planned; in a home with an allergy or diet, nor is one with no ingredients.
+- Missing things are shown, and go on the list only when tapped. "Cooked it" takes one of a counted thing or a quarter of a measured one, with Undo.
+- Checks: `evals/cook.mjs` (`npm run test:cook`). Not measured live: real PDFs, photo reading, the model.
