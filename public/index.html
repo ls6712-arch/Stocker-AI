@@ -91,7 +91,8 @@ input[type=text],input[type=email],input[type=password],input[type=number],input
 .name{font-weight:600;overflow-wrap:anywhere}
 .ico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:hsl(var(--h) var(--ts) var(--tl));color:hsl(var(--h) var(--fs) var(--fl))}
 .ico.pic{width:56px;height:56px;border-radius:16px;position:relative;overflow:hidden}
-.ico.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;transform:scale(1.45)}
+.ico.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s;transform:scale(1.1)}
+.ico.pic:has(img.on){background:#fff}
 .ico.pic img.on{opacity:1}
 .qty{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 .qty button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-weight:700;font-size:1.125rem;line-height:1}
@@ -569,7 +570,7 @@ dialog.sheet h2{font-size:1.5rem}
 .shelf .ihead .ico.pic{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
 .shelf .ihead .ico.pic:has(img.on),#itemBody .ico.hero:has(img.on){background:#fff}
 .shelf .ihead .ico.pic img{object-fit:contain;transform:scale(1.15);mix-blend-mode:multiply}
-.shelf .ihead .ico.pic.own img,.ico.pic.own img{object-fit:contain;transform:none}
+.shelf .ihead .ico.pic.own img,.ico.pic.own img,.ico.pic.photo img{object-fit:contain;transform:none;mix-blend-mode:normal}
 .shelf .ihead .ico svg{width:34px;height:34px}
 .shelf .ihead .name{font-size:.875rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .shelf .ihead .stline{font-size:.8125rem;color:var(--muted)}

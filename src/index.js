@@ -833,7 +833,7 @@ async function hearAudio(env, base64) {
 }
 
 // what Tote asks the product database for: the label, the nutrition figures, and what the health score rests on
-const OFF_FIELDS = 'code,product_name,generic_name,generic_name_en,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags';
+const OFF_FIELDS = 'code,product_name,generic_name,generic_name_en,brands,quantity,allergens_tags,traces_tags,ingredients_text_en,ingredients_text,labels_tags,nutriments,categories_tags,categories_hierarchy,compared_to_category,nutriscore_grade,nova_group,additives_tags,image_front_url';
 // A barcode number as the shop's database knows it (20 Nov 2026; the app's public/barcode.js has the same rules). Retail barcodes
 // (EAN-8, UPC-A, EAN-13, GTIN-14) end in a check digit, so a number that does not add up is a slip, never a product. UPC-E (8
 // digits, only ever issued with a leading 0) is written out as its UPC-A. Other lengths go through as before.
@@ -901,6 +901,8 @@ async function linkLine(env, line, code, profile) {
   const r = await checkReceipt(env, [text], profile, '');
   return { item: r.items[0] || null };
 }
+// A pack's front photo is only ever taken from the product database's own picture host.
+const PACK_IMG = /^https:\/\/images\.openfoodfacts\.org\/images\/products\/[\w/.-]+\.jpg$/;
 // What the product database says, as Tote keeps it. Nutrition is per 100 g and only what the database really has: a missing or
 // impossible figure is left out, never read as zero.
 function productFrom(d) {
@@ -929,6 +931,7 @@ function productFrom(d) {
     nova: [1, 2, 3, 4].includes(Number(p.nova_group)) && String(p.nova_group).trim() !== '' ? Number(p.nova_group) : 0,
     additives: tags(p.additives_tags).map((t) => t.replace(/^[a-z]{2}:/, '')).filter((t) => /^e(?:\d{3,4}[a-z]?|14xx)$/.test(t)).slice(0, 40),
     cats: tags(p.categories_tags).slice(0, 40),
+    img: PACK_IMG.test(String(p.image_front_url || '')) ? String(p.image_front_url) : '',
     // what the front of the pack says, as far as the database has it: its name, its common name and its claim labels
     says: [p.product_name, p.generic_name_en || p.generic_name].filter(Boolean).join(' . ').toLowerCase().replace(/\s+/g, ' ').slice(0, 300),
     shelf: /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(String(p.compared_to_category || '')) ? String(p.compared_to_category) : (tags(p.categories_hierarchy).filter((t) => /^[a-z]{2}:[a-z0-9-]{2,80}$/.test(t)).pop() || ''),
@@ -1106,7 +1109,7 @@ function receiptLines(text) {
 }
 const matchWords = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORTS[w] || w).join(' ').split(' ').filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 const sameProduct = (words, prod) => { const have = new Set(matchWords(prod.brand + ' ' + prod.name)); return words.every((w) => have.has(w)); };
-const slimProduct = (p) => ({ name: p.name, brand: p.brand, code: p.code, ingredients: String(p.ingredients || '').slice(0, 1500), allergens: p.allergens, traces: p.traces, labels: p.labels, per100: p.per100, drink: p.drink, additives: p.additives, grade: p.grade, nova: p.nova, never: (p.cats || []).some((c) => NOT_SCORED.test(c)) });
+const slimProduct = (p) => ({ name: p.name, brand: p.brand, code: p.code, ingredients: String(p.ingredients || '').slice(0, 1500), allergens: p.allergens, traces: p.traces, labels: p.labels, per100: p.per100, drink: p.drink, additives: p.additives, grade: p.grade, nova: p.nova, never: (p.cats || []).some((c) => NOT_SCORED.test(c)), img: p.img || '' });
 async function searchProducts(env, q, cc) {
   const root = rootDB(env), key = 'ofs2:' + (cc || '') + ':' + q;
   const hit = await root.prepare('SELECT v FROM settings WHERE k = ?').bind(key).first();
@@ -1124,6 +1127,29 @@ async function searchProducts(env, q, cc) {
   await root.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(key, JSON.stringify({ at: Date.now(), list })).run();
   if (Math.random() < 0.05) await root.prepare("DELETE FROM settings WHERE k LIKE 'ofs:%' OR k IN (SELECT k FROM settings WHERE k LIKE 'ofs2:%' ORDER BY k LIMIT max(0, (SELECT COUNT(*) FROM settings WHERE k LIKE 'ofs2:%') - 500))").run();
   return list;
+}
+// An item gets a pack photo only when exactly one pack this home scanned is that item: every word of the pack's own name is in
+// the item's name, and the item's name has nothing the pack does not. "Milk" never gets the photo of a milk chocolate bar.
+async function packPhotos(env, items) {
+  const rows = (await env.DB.prepare("SELECT v FROM settings WHERE k LIKE 'pack:%'").all()).results;
+  const packs = rows.map((r) => { try { return JSON.parse(r.v); } catch (e) { return null; } }).filter((p) => p && p.img && p.code);
+  if (!packs.length) return;
+  for (const it of items) {
+    const words = matchWords(it.name), have = new Set(words);
+    const fit = packs.filter((p) => words.length && sameProduct(words, p) && matchWords(p.name).every((w) => have.has(w)));
+    if (fit.length === 1) it.photo = fit[0].code;
+  }
+}
+// The photo is passed through the Worker, so the phone never calls the other site, and only for a pack this home scanned.
+async function packPhoto(env, code) {
+  const row = /^\d{6,14}$/.test(code) && (await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind('pack:' + code).first());
+  let img = '';
+  try { img = row ? String(JSON.parse(row.v).img || '') : ''; } catch (e) { return null; }
+  if (!PACK_IMG.test(img)) return null;
+  const r = await fetch(img, { headers: { 'user-agent': 'StockerAI/1.0 (household inventory tracker)' }, signal: AbortSignal.timeout(8000), redirect: 'error' });
+  if (!r.ok || r.headers.get('content-type') !== 'image/jpeg') return null;
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  return bytes.length && bytes.length < 2_000_000 ? bytes : null;
 }
 // a pack scanned by barcode is remembered for this home, so the same thing on a later receipt is checked against that exact label
 async function keepPack(env, prod) {
@@ -1776,17 +1802,18 @@ function packCheck(prod) {
 async function picture(env, name) {
   const key = keyOf(name).slice(0, 60);
   if (!key) return null;
-  const hit = await env.DB.prepare('SELECT data FROM pics WHERE name_key = ?').bind(key).first();
+  const kept = 'r1:' + key; // r1: the photographic style; pictures drawn in the old clay style are not used again
+  const hit = await env.DB.prepare('SELECT data FROM pics WHERE name_key = ?').bind(kept).first();
   if (hit) return hit.data && hit.data.byteLength > 100 ? new Uint8Array(hit.data) : null; // an empty row means "tried, no picture": do not try again
   // Only draw things that are actually in the inventory, so the endpoint cannot be used as a free image generator.
   const item = await env.DB.prepare('SELECT name, category FROM items WHERE name_key = ?').bind(key).first();
   if (!item || (await quotaOut(env))) return null;
   // a signed-up home gets a share of new pictures a day, and pictures count towards the ceiling for all homes
   if (env.HOME && (!(await allow(env, 'pics', 1440, 40)) || !(await underCeiling(env)))) return null;
-  const style = ', household product, close-up filling most of the frame, soft matte 3D clay render, centered, three-quarter view, plain pure white background, soft studio lighting, gentle shadow, pastel colours, no text, no labels, no people, no hands';
+  const style = ', photorealistic studio product photograph, one item only, whole item in frame and centred, plain pure white background, soft even lighting, soft contact shadow, true natural colours, sharp focus, no text, no labels, no logos, no brand names, no people, no hands';
   const subject = item.name.replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   // the image filter sometimes objects to ordinary grocery words (chicken breast, thighs, rump); the second try names only the kind of thing
-  const tries = ['A single ' + subject + style, 'A single grocery item from the ' + String(item.category || 'pantry').toLowerCase() + ' aisle in its packaging' + style];
+  const tries = ['A single ' + subject + style, 'A single grocery item from the ' + String(item.category || 'pantry').toLowerCase() + ' aisle in plain unprinted packaging' + style];
   let r = null;
   for (const prompt of tries) {
     try { r = await env.AI.run(env.IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 4 }); if (r && r.image) break; }
@@ -1797,9 +1824,9 @@ async function picture(env, name) {
       r = null;
     }
   }
-  if (!r || !r.image) { await env.DB.prepare('INSERT OR REPLACE INTO pics (name_key, data, made) VALUES (?, ?, ?)').bind(key, new Uint8Array(1).buffer, new Date().toISOString()).run(); return null; } // one byte, not none: an empty blob can be stored as NULL, which the table refuses, and the picture would be tried again on every view
+  if (!r || !r.image) { await env.DB.prepare('INSERT OR REPLACE INTO pics (name_key, data, made) VALUES (?, ?, ?)').bind(kept, new Uint8Array(1).buffer, new Date().toISOString()).run(); return null; } // one byte, not none: an empty blob can be stored as NULL, which the table refuses, and the picture would be tried again on every view
   const bytes = Uint8Array.from(atob(r.image), (c) => c.charCodeAt(0));
-  if (bytes.length < 2_000_000) await env.DB.prepare('INSERT OR REPLACE INTO pics (name_key, data, made) VALUES (?, ?, ?)').bind(key, bytes.buffer, new Date().toISOString()).run();
+  if (bytes.length < 2_000_000) await env.DB.prepare('INSERT OR REPLACE INTO pics (name_key, data, made) VALUES (?, ?, ?)').bind(kept, bytes.buffer, new Date().toISOString()).run();
   return bytes;
 }
 
@@ -6273,6 +6300,7 @@ async function api(request, env, url, ctx) {
   if (path === '/api/items' && method === 'GET') {
     const stamp = await homeStamp(env); // read first: a change made while the rest is read is picked up next time
     const items = (await env.DB.prepare('SELECT * FROM items ORDER BY name').all()).results;
+    await packPhotos(env, items).catch((e) => console.error('pack photos', String((e && e.message) || e)));
     const log = (await env.DB.prepare('SELECT at, source, summary, who FROM log ORDER BY id DESC LIMIT 12').all()).results;
     const extras = (await env.DB.prepare('SELECT id, text, who FROM extras ORDER BY added').all()).results;
     // each line on the list carries its kind, so a typed "dish soap" sits with the dishes, not under "Other"
@@ -6692,7 +6720,8 @@ async function api(request, env, url, ctx) {
 
   if (path === '/api/pic' && method === 'GET') {
     try {
-      const bytes = await picture(env, url.searchParams.get('name') || '');
+      const code = url.searchParams.get('code');
+      const bytes = code ? await packPhoto(env, code) : await picture(env, url.searchParams.get('name') || '');
       if (!bytes) return json({ error: 'no_picture' }, 404);
       return new Response(bytes, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=2592000' } });
     } catch (e) {

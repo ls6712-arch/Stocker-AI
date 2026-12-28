@@ -1111,3 +1111,7 @@ Sushmitha: too many notifications is a bad thing, and not everything is bought e
 A wait that was folded away never moves you: the answer is put on Today and a message offers Show.
 
 Checks: `evals/waiting-audit.cjs` (26).
+
+## Item pictures (28 Dec 2026)
+
+An item's picture is, in order: the front photo of the pack this home scanned by barcode (Open Food Facts, CC BY-SA, credited on the item's page), a generated photographic picture, the drawing in `public/pics`, the icon. A pack photo is used only when exactly one scanned pack matches the item's name (`packPhotos`). It is fetched by the Worker and only from `images.openfoodfacts.org`. Generated pictures are kept under `r1:` keys, so the earlier clay pictures are made again. Packs scanned before this change have no photo until scanned again. Checks: `node evals/pictures.mjs`.

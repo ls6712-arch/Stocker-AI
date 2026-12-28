@@ -1,0 +1,38 @@
+// Item pictures: which scanned pack's photo an item gets, what is fetched for it, and the generated photo's prompt. No network.
+//   node --no-warnings evals/pictures.mjs
+import { DatabaseSync } from 'node:sqlite';
+import { loadAgent } from './load.mjs';
+let pass = 0, n = 0;
+const ok = (name, c, got) => { n++; if (c) pass++; else console.log('  FAIL ' + name + '  ' + JSON.stringify(got ?? '').slice(0, 300)); };
+const db = new DatabaseSync(':memory:');
+db.exec("CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE pics (name_key TEXT PRIMARY KEY, data BLOB NOT NULL, made TEXT NOT NULL); CREATE TABLE items (name TEXT, name_key TEXT, category TEXT)");
+const stmt = (sql, a = []) => ({ bind: (...x) => stmt(sql, x), run: async () => (db.prepare(sql).run(...a.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v))), { success: true }), first: async () => db.prepare(sql).get(...a) ?? null, all: async () => ({ results: db.prepare(sql).all(...a) }) });
+const DB = { prepare: (s) => stmt(s) };
+const A = await loadAgent(['packPhotos', 'packPhoto', 'picture', 'productFrom', 'keyOf']);
+const IMG = 'https://images.openfoodfacts.org/images/products/001/600/027/5287/front_en.4.400.jpg';
+const raw = (img) => A.productFrom({ status: 1, product: { code: '0016000275287', product_name: 'Cheerios', brands: 'General Mills', image_front_url: img } });
+ok('the photo address is kept', raw(IMG).img === IMG, raw(IMG));
+ok('an address on another host is dropped', raw('https://example.com/a.jpg').img === '');
+const put = (code, name, brand, img = IMG) => db.prepare('INSERT OR REPLACE INTO settings VALUES (?, ?)').run('pack:' + code, JSON.stringify({ code, name, brand, img }));
+put('0016000275287', 'Cheerios', 'General Mills'); put('7622210000000', 'Milk Chocolate', 'Brandco');
+let items = [{ name: 'Cheerios' }, { name: 'General Mills Cheerios' }, { name: 'Milk' }, { name: 'Honey Nut Cheerios' }];
+await A.packPhotos({ DB }, items);
+ok('the scanned pack is matched, with or without its brand', items[0].photo === '0016000275287' && items[1].photo === '0016000275287', items);
+ok('milk does not get a milk chocolate photo', !items[2].photo, items[2]);
+ok('a different kind does not get the plain photo', !items[3].photo, items[3]);
+put('0016000000000', 'Cheerios', 'Other'); items = [{ name: 'Cheerios' }];
+await A.packPhotos({ DB }, items);
+ok('two packs that both fit: no photo is picked', !items[0].photo, items);
+let asked = [];
+globalThis.fetch = async (u) => { asked.push(String(u)); return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } }); };
+ok('a scanned pack\u2019s photo is passed through', (await A.packPhoto({ DB }, '0016000275287'))?.length === 3 && asked[0] === IMG, asked);
+ok('a pack this home never scanned is not fetched', (await A.packPhoto({ DB }, '9999999999999')) === null && asked.length === 1, asked);
+put('1111111111116', 'X', 'Y', 'https://example.com/a.jpg');
+ok('a stored address on another host is not fetched', (await A.packPhoto({ DB }, '1111111111116')) === null && asked.length === 1, asked);
+let prompt = '';
+db.prepare('INSERT INTO items VALUES (?, ?, ?)').run('Apple', A.keyOf('Apple'), 'Fruit');
+db.prepare('INSERT INTO pics VALUES (?, ?, ?)').run(A.keyOf('Apple'), new Uint8Array(200), 'x');
+await A.picture({ DB, AI: { run: async (m, o) => { prompt = o.prompt; return { image: Buffer.alloc(200, 1).toString('base64') }; } } }, 'Apple');
+ok('an old clay picture is replaced by a photographic one', /photorealistic/.test(prompt) && !/clay/.test(prompt), prompt);
+console.log('pictures: ' + pass + '/' + n);
+if (pass < n) process.exit(1);

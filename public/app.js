@@ -16,15 +16,22 @@
   var OWN=[['milk',/\bmilk$/,/coconut|condensed|evaporated|chocolate|magnesia/],['spinach',/\bspinach$/],['yogurt',/\byogh?urt$/],['pasta',/\b(spaghetti|pasta)$/],['bread',/\bbread$/,/short|ginger|banana/],
     ['bananas',/\bbananas?$/],['soap',/\bhand ?(soap|wash)$/],['diapers',/\b(diapers|nappies)$/],['eggs',/\beggs?$/,/chocolate|easter|scotch/],['tomatoes',/\btomato(es)?$/,/canned|tinned|sun.?dried/]];
   function ownPic(name){var n=String(name||'').toLowerCase().trim();for(var i=0;i<OWN.length;i++)if(OWN[i][1].test(n)&&!(OWN[i][2]&&OWN[i][2].test(n)))return '/pics/'+OWN[i][0]+'.png';return ''}
-  function picFor(span,name){
-    var own=ownPic(name);if(own){var o=new Image();o.alt='';o.src=own;o.className='on';span.classList.add('own');span.append(o);return}
-    if(!name||picBad[name])return;var img=new Image();img.alt='';img.decoding='async';
-    function fin(){picBusy--;picNext()}
-    img.onload=function(){img.className='on';fin()};img.onerror=function(){picBad[name]=1;img.remove();fin()};
-    span.append(img);picQ.push({img:img,url:'/api/pic?name='+encodeURIComponent(name)});setTimeout(picNext,0);
+  /* In order: the photo of the pack this home scanned, a generated photo, the drawing that ships with the app, the icon underneath. */
+  function picFor(span,name,photo){
+    if(!name)return;var tries=[];
+    if(photo)tries.push({url:'/api/pic?code='+encodeURIComponent(photo),cls:'photo'});
+    tries.push({url:'/api/pic?name='+encodeURIComponent(name)+'&v=2'});
+    var own=ownPic(name);if(own)tries.push({url:own,cls:'own'});
+    var img=new Image();img.alt='';img.decoding='async';
+    function next(){var t=tries.shift();while(t&&picBad[t.url])t=tries.shift();if(!t){img.remove();return}
+      if(!img.parentNode)span.append(img);
+      img.onload=function(){img.className='on';if(t.cls)span.classList.add(t.cls);picBusy--;picNext()};
+      img.onerror=function(){picBad[t.url]=1;picBusy--;next();picNext()};
+      picQ.push({img:img,url:t.url});setTimeout(picNext,0)}
+    next();
   }
   function iconFor(o){var a=areaOf(o),c=a==='Kitchen'?(CAT[o.category]||CAT.Pantry):AREA[a],b=el('span','ico');b.style.setProperty('--h',c[0]);b.append(icon(c[1]));
-    if(o.name){b.className='ico pic';picFor(b,o.name)}return b}
+    if(o.name){b.className='ico pic';picFor(b,o.name,o.photo)}return b}
   /* household profiles: a persona sets sensible defaults, then people, diet and allergies refine it */
   var PERSONA={mom:['Busy mom','Kids, school runs, no spare time',2,3,[],'home'],dadbusy:['Busy dad','Kids, school runs, no spare time',2,3,[],'home'],dad:['Single dad','One adult running the whole house',1,2,[],'home'],momsolo:['Single mom','One adult running the whole house',1,2,[],'home'],
     family4:['Family of four','Two adults, two kids',2,2,[],'home'],big:['Big family','Five or more at the table',2,4,[],'home'],
@@ -690,7 +697,7 @@
   function drawItem(){var d=$('itemDlg'),it=items.filter(function(i){return i.id===openId})[0];
     if(!it){if(d.open)d.close();return}
     var e=expiry(it),det=details[it.id],body=$('itemBody'),had=document.activeElement,label=had&&body.contains(had)?had.getAttribute('aria-label')||had.textContent:'';
-    var hero=iconFor(it);hero.classList.add('hero');$('itemH').textContent=fullName(it);
+    var hero=iconFor(it);hero.classList.add('hero');var credit=it.photo?el('p','sub','Pack photo: Open Food Facts contributors, CC BY-SA.'):null;$('itemH').textContent=fullName(it);
     var sub=el('div','wrapchips'),line=cardLine(it);sub.append(el('span',line[0]?'pill '+line[0]:'pill plain',line[1]));
     if(it.expiry_est&&it.expiry&&it.qty>0&&!it.low&&!(daysFrom(it.expiry)>=150&&areaOf(it)!=='Health'))sub.append(el('span','pill plain','My estimate'));
     if(it.frozen&&line[1]!=='Frozen')sub.append(el('span','pill plain','Frozen'));
@@ -729,7 +736,7 @@
     var rm=el('button','danger','Remove');rm.type='button';rm.setAttribute('aria-label','Remove '+it.name);
     rm.onclick=async function(){var copy=Object.assign({},it);try{await api('/api/items/'+it.id,{method:'DELETE'});items=items.filter(function(i){return i!==it});$('itemDlg').close();render();toast('Removed '+it.name+'.','Undo',restoreItem(copy,false))}catch(er){if(er.code!=='locked')toast(why(er,'Could not remove it.'))}};
     m.append(rm);panel.append(m);
-    var sc=scoreSection(it),parts=[hero,sub,panel.firstChild,acts,boughtBlock(it,det),ingredientBlock(it,det)];if(sc)parts.push(sc);parts.push(panel);
+    var sc=scoreSection(it),parts=[hero].concat(credit||[],[sub,panel.firstChild,acts,boughtBlock(it,det),ingredientBlock(it,det)]);if(sc)parts.push(sc);parts.push(panel);
     body.replaceChildren.apply(body,parts);
     /* redrawn after a change: the keyboard stays on the same control */
     if(label){var again=[].slice.call(body.querySelectorAll('button,select,input')).filter(function(x){return (x.getAttribute('aria-label')||x.textContent)===label})[0];if(again)again.focus({preventScroll:true})}
