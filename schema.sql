@@ -79,7 +79,8 @@ CREATE TABLE IF NOT EXISTS push_subs (
   tz TEXT NOT NULL DEFAULT 'UTC',
   added TEXT NOT NULL,
   last_day TEXT,
-  fails INTEGER NOT NULL DEFAULT 0
+  fails INTEGER NOT NULL DEFAULT 0,
+  acct TEXT
 );
 CREATE TABLE IF NOT EXISTS reminders (
   name_key TEXT PRIMARY KEY,
@@ -231,8 +232,11 @@ CREATE TABLE IF NOT EXISTS accounts (
   epoch INTEGER NOT NULL DEFAULT 0,
   agreed TEXT,
   via TEXT,
-  pw TEXT
+  pw TEXT,
+  name TEXT
 );
+-- A link into one home: only its hash, for a week. One live link to a home at a time.
+CREATE TABLE IF NOT EXISTS invites (home TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL);
 -- A code on its way by email: only its hash, for ten minutes, five tries.
 CREATE TABLE IF NOT EXISTS signin_codes (
   email TEXT PRIMARY KEY,

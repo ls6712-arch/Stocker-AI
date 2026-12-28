@@ -82,7 +82,7 @@ const LABEL = /check the label/i;
   r = await h.say('what do we have for snacks?');
   check('asked about snacks, a list of what is at home is kept, with the reason to skip the sandwich', /^You have 3 pack of Peanut Butter Pretzel Sandwich and 1 lb of Bartlett Pears\./.test(r.reply) && WHY.test(r.reply) && LABEL.test(r.reply), r.reply);
   r = await h.say('how many pretzel sandwiches are left in the cupboard?');
-  check('opposite: asked only how many are left, the count is given with nothing added', /3 pack of peanut butter pretzel sandwich/i.test(r.reply) && !/marked no|left out/.test(r.reply), r.reply);
+  check('opposite: asked only how many are left, the count is given with nothing added', /3 packs of peanut butter pretzel sandwich/i.test(r.reply) && !/marked no|left out/.test(r.reply), r.reply);
   // the opposite: nothing clashes, so the model's answer goes through word for word
   const fine = 'You could pack Bartlett Pears and Beef Hot Dogs. Both are close to their best before date.';
   h = await home(LEO, fine);

@@ -17,6 +17,10 @@
   function read(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
   function go(n){at=n;draw();box.scrollTop=0;window.scrollTo(0,0);var h=box.querySelector('h1');if(h)h.focus()}
   function chips(names,list){var w=el('div','wrapchips');names.forEach(function(n){var b=button('chip',n,function(){var i=list.indexOf(n);if(i<0)list.push(n);else list.splice(i,1);b.setAttribute('aria-pressed',i<0?'true':'false');save()});b.setAttribute('aria-pressed',list.indexOf(n)>=0?'true':'false');w.append(b)});return w}
+  /* an allergy that is not one of the chips: typed, and kept with the rest */
+  function own(list){var f=el('form','addrow'),i=el('input'),b=el('button','btn','Add');i.type='text';i.maxLength=24;i.style.flex='2';i.style.minWidth='0';i.placeholder='Another allergy, like kiwi';i.setAttribute('aria-label','Add another allergy');i.id='introOwn';b.type='submit';
+    f.append(i,b);f.onsubmit=function(ev){ev.preventDefault();var v=i.value.replace(/\s+/g,' ').trim();if(!v)return;v=v.charAt(0).toUpperCase()+v.slice(1);
+      if(!list.some(function(x){return x.toLowerCase()===v.toLowerCase()})){var known=ALL.filter(function(x){return x.toLowerCase()===v.toLowerCase()})[0];list.push(known||v)}save();draw();var n=document.getElementById('introOwn');if(n)n.focus()};return f}
   function head(title,sub){var h=el('h1','',title);h.tabIndex=-1;box.append(h);if(sub)box.append(el('p','sub',sub))}
   function next(label,fn){var f=el('div','intro-foot');f.append(button('btn primary block',label,fn));box.append(f);return f}
   function steps(){var top=el('div','intro-top'),back=button('linkbtn','Back',function(){pick=null;go(at-1)}),bar=el('div','intro-bar'),i=el('i');
@@ -41,7 +45,7 @@
     if(at===1){head('What do you want most?');GOALS.forEach(function(g){var b=button('intro-opt',null,function(){a.goal=g[0];save();go(2)}),t=el('span');b.setAttribute('aria-pressed',a.goal===g[0]?'true':'false');
         t.append(el('b','',g[2]),el('small','',g[3]));b.append(el('span','e',g[1]),t);box.append(b)});return}
     if(at===2){head('Who eats at home?');box.append(count('Adults','adults',1),count('Children','kids',0));next('Continue',function(){go(3)});return}
-    if(at===3){head('Anything off the table?','Tap all that apply. I check every pack against these.');box.append(el('h3','','Allergies'),chips(ALL,a.allergies),el('h3','','How you eat'),chips(DIET,a.diet));next('Continue',function(){go(4)});return}
+    if(at===3){head('Anything off the table?','Tap all that apply. I check every pack against these.');box.append(el('h3','','Allergies'),chips(ALL.concat(a.allergies.filter(function(x){return ALL.indexOf(x)<0})),a.allergies),own(a.allergies),el('h3','','How you eat'),chips(DIET,a.diet));next('Continue',function(){go(4)});return}
     if(at===4){head('Try it','Pick a pack to check.');var list=el('div','intro-packs');PACKS.forEach(function(p){var b=button('intro-opt',null,function(){pick=p;draw()});b.setAttribute('aria-pressed',pick===p?'true':'false');b.append(el('span','e',p.e),el('b','',p.n));list.append(b)});box.append(list);
       if(pick){box.append(result(pick));next('Continue',function(){go(5)})}return}
     var goal=GOALS.filter(function(g){return g[0]===a.goal})[0]||GOALS[1],n=a.adults+a.kids;

@@ -84,7 +84,7 @@
     (profile.pets||[]).forEach(function(p){if(p==='Dog')extra.push('Dog food','Poop bags');else if(p==='Cat')extra.push('Cat food','Cat litter');else extra.push(p+' food')});
     if((profile.members||[]).some(function(m){return m.kind==='baby'}))extra.push('Diapers','Baby wipes');
     if(extra.length)lists=lists.map(function(l){return l.filter(function(n){return n!=='Pet food'})});lists.unshift(extra);for(var i=0;i<14;i++)lists.forEach(function(l){if(l[i]&&out.indexOf(l[i])<0)out.push(l[i])});return out}
-  function profileLine(){if(!profile)return 'Make it yours';var n=profile.adults+profile.kids,a=everyone('allergies'),r=everyone('rules'),lab=pers().map(function(k){return PERSONA[k][0]}),
+  function profileLine(){if(!profile)return 'Make it yours';var n=profile.adults+profile.kids,a=everyone('allergies'),r=everyone('rules'),lab=pers().map(function(k){return k==='family4'&&n!==4?'Family with kids':PERSONA[k][0]}),
       eat=profile.diet.length===1?profile.diet[0]:profile.diet.length?profile.diet.length+' diets':'',
       care=a.length===1?'no '+a[0].toLowerCase():a.length?a.length+' allergies':r.length===1?r[0].toLowerCase():r.length?r.length+' health rules':'';
     var who=profile.kids?profile.adults+(profile.adults===1?' adult':' adults')+' and '+profile.kids+(profile.kids===1?' child':' children'):n+(n===1?' person':' people');
@@ -106,7 +106,7 @@
   function amount(q,u){var n=qtyText(q);return u==='pcs'?n:u==='pack'?n+(q<=1?' pack':' packs'):n+' '+u}
   function amt(it){return it.qty<=0?'Out':amount(it.qty,it.unit)}
 
-  var items=[],basket=null,log=[],extras=[],waste=0,shelf=null,saved=null,shops=[],handoff=null,shop=null,moreLow=false,spend=null,profile=null,me='',owner=true,signup=false,pipe=false,tab='today',cat='All',query='',open={},turned=null,busy=false,pending=null,toastTimer=null;
+  var items=[],basket=null,log=[],extras=[],waste=0,shelf=null,saved=null,shops=[],handoff=null,shop=null,moreLow=false,spend=null,profile=null,me='',owner=true,signup=false,founder=false,pipe=false,tab='today',cat='All',query='',open={},turned=null,busy=false,pending=null,toastTimer=null;
 
   /* why something failed, said truthfully: offline only when the phone really is offline */
   function why(e,what){var c=e&&e.code;return c==='offline'?what+' You seem to be offline, so nothing was changed.':c&&c!=='server'&&COPY[c]?COPY[c]:what+' Something went wrong on my side, and nothing was changed. Try again.'}
@@ -237,7 +237,7 @@
   }
   /* Signing in. The screen asks the server what is on: Google, a code by email, or only the code the owner and friends type. */
   var signOpts=null,gAsked=false,gateSaid='';
-  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Tote.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',wrong_password:'That email and password do not match.',weak_password:'Use at least 8 characters for your password.',have_account:'There is already an account for that email. Sign in instead.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
+  var SIGNMSG={full:'Every home is taken for now. Your place on the waiting list is saved.',bad_token:'Google did not confirm that sign-in. Try again.',too_many:'Too many tries. Wait a while, then try again.',home_off:'This home is turned off. Ask the person who runs Tote.',wrong_code:"That code isn't right, or it has run out. Check it, or ask for a new one.",signin_off:'That way of signing in is not on yet.',email_off:'That way of signing in is not on yet.',bad_email:'That does not look like an email address.',bad_invite:'That invite link has run out or was replaced. Ask for a new one.',have_home:'This email already has a home of its own. Use a different email to join, or sign in without the link.',household_full:'That household already has as many sign-ins as it can.',wrong_password:'That email and password do not match.',weak_password:'Use at least 8 characters for your password.',have_account:'There is already an account for that email. Sign in instead.',mail_failed:'I could not send the code. Try again in a minute.',offline:'You seem to be offline. Check your connection and try again.'};
   function gateSay(t){gateSaid=t||'';gateMode(!$('gateForm').hidden&&!$('backSign').hidden)}
   function gateMode(code){var has=!!(signOpts&&(signOpts.google||signOpts.email||signOpts.password));
     $('signin').hidden=!has||code;$('gateForm').hidden=has&&!code;$('backSign').hidden=!(has&&code);
@@ -247,6 +247,8 @@
     if(!signOpts){gateMode(true);return}
     var mail=signOpts.email&&!signOpts.password;$('mailForm').hidden=!mail;$('passForm').hidden=!signOpts.password;pwMode(pwNew);$('gBtn').hidden=!signOpts.google;$('signOr').hidden=!(signOpts.google&&(mail||signOpts.password));gateMode(false);if(signOpts.google)loadGoogle();
     var had=false;try{had=localStorage.getItem('stocker.had')==='1'}catch(e){}
+    $('haveCode').hidden=!!JOIN; /* an invited person has a link, not a code */
+    if(JOIN){if(!gateSaid||gateSaid===JOIN_SAY){pwMode(true);gateSay(JOIN_SAY)}return}
     if(signOpts.password&&signOpts.places&&!had&&!gateSaid&&window.ToteIntro)ToteIntro.open(function(made){pwMode(made);gateSay(made?'Save your setup: create your account.':'');if(signOpts.google){$('gBtn').textContent='';drawGoogle()}window.scrollTo(0,0)})}
   /* Google's own button, loaded from Google only when the sign-in screen is shown. It hands back a signed note of who signed in; the server checks it. */
   function loadGoogle(){if(window.google&&google.accounts){drawGoogle();return}if(gAsked)return;gAsked=true;
@@ -256,14 +258,22 @@
     try{google.accounts.id.initialize({client_id:signOpts.google,callback:function(resp){signIn('/api/signin/google',{credential:resp&&resp.credential})},auto_select:false,ux_mode:'popup'});
       $('gBtn').textContent='';google.accounts.id.renderButton($('gBtn'),{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',width:Math.max(200,Math.min(332,($('gate').clientWidth||380)-48))})}
     catch(e){$('gBtn').textContent='Could not show the Google button. Reload and try again.'}}
+  /* a household invite: #join=CODE in the address. Kept for this tab only, and taken out of the address at once */
+  var JOIN='';
+  (function(){var m=/^#join=([A-Za-z0-9]{12})$/.exec(location.hash);try{if(m){sessionStorage.setItem('tote.join',m[1]);history.replaceState(null,'',location.pathname+location.search)}JOIN=sessionStorage.getItem('tote.join')||''}catch(e){JOIN=m?m[1]:''}})();
+  function joinDone(){JOIN='';try{sessionStorage.removeItem('tote.join')}catch(e){}}
+  var JOIN_SAY='You are invited to join a household. Create your sign-in to open it.';
   async function signIn(path,body){
-    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();try{localStorage.setItem('stocker.had','1')}catch(e){}if(d.fresh)await keepIntro();if(window.ToteIntro)ToteIntro.clear();await start();if(d.passwordOff)toast('Your password is switched off. Sign in with Google from now on.');return true}
-    catch(e){gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));if(e.code==='wrong_password')wrongIn($('passWord'));return false}}
+    if(JOIN)body.invite=JOIN;
+    try{var d=await api(path,{method:'POST',body:JSON.stringify(body)});if(d.fresh){try{localStorage.removeItem('stocker.profSkip');localStorage.removeItem('stocker.sorted')}catch(e){}}gateSaid='';mailReset();try{localStorage.setItem('stocker.had','1')}catch(e){}if(d.fresh)await keepIntro();if(d.joined){try{localStorage.setItem('stocker.profSkip','1');localStorage.setItem('tote.first','1');localStorage.setItem('stocker.tour','1')}catch(e){}}joinDone();if(window.ToteIntro)ToteIntro.clear();await start();if(d.joined)toast('You are in. You now share this home.');if(d.passwordOff)toast('Your password is switched off. Sign in with Google from now on.');try{if(d.sharedWith)localStorage.setItem('tote.shared',d.sharedWith);else localStorage.removeItem('tote.shared')}catch(e){}if(d.sharedWith)renderToday();return true}
+    catch(e){if(e.code==='bad_invite'||e.code==='have_home')joinDone();gateSay(SIGNMSG[e.code]||'Could not reach Tote. Check your connection.');if(e.code==='wrong_code'&&!$('mailCodeRow').hidden)wrongIn($('mailCode'));if(e.code==='wrong_password')wrongIn($('passWord'));return false}}
   /* a wrong code: red, and a shake (CSS leaves the shake out under reduce motion). A second wrong try shakes again */
   /* email and password: one form, for a new account or one you have. A new phone starts on "create". */
   var pwNew=(function(){try{return !localStorage.getItem('stocker.had')}catch(e){return true}})();
   function pwMode(isNew){pwNew=isNew;$('passGo').textContent=isNew?'Create account':'Sign in';$('passWord').autocomplete=isNew?'new-password':'current-password';
-    $('passHint').hidden=!isNew;$('passForgot').hidden=isNew||!(signOpts&&signOpts.google);$('passSwap').textContent=isNew?'I already have an account':'New here? Create an account'}
+    $('passHint').hidden=!isNew;var mailed=signOpts&&signOpts.email&&signOpts.password;$('passForgot').textContent=(signOpts&&signOpts.google?'Forgot it? Use Google with the same email. ':'Forgot it? ')+(mailed?'':'If someone invited you, they can remove you (menu, Share with your household) and send a new link.');$('passForgot').textContent=$('passForgot').textContent.trim();$('passForgot').hidden=isNew||(!(signOpts&&signOpts.google)&&!!mailed);$('passMail').hidden=isNew||!(signOpts&&signOpts.email&&signOpts.password);$('passSwap').textContent=isNew?'I already have an account':'New here? Create an account'}
+  /* forgot the password, where Tote can send mail: a code by email opens the home, and the old password stops working */
+  $('passMail').onclick=function(){$('passForm').hidden=true;$('mailForm').hidden=false;$('mailTo').value=$('passTo').value;gateSay('');$('mailTo').focus()};
   $('passSwap').onclick=function(){pwMode(!pwNew);gateSay('')};
   $('passForm').addEventListener('submit',async function(ev){ev.preventDefault();var b=$('passGo');b.disabled=true;
     if(await signIn('/api/signin/password',{email:$('passTo').value.trim(),password:$('passWord').value,create:pwNew}))$('passWord').value='';
@@ -332,7 +342,8 @@
     return {cls:'',text:'',d:d};
   }
   /* medicine is never something to use up before its date; once past it, it is said like anything else */
-  function needsUse(it){var e=expiry(it);return !!e&&e.d<=(areaOf(it)==='Health'?-1:3)}
+  var NOT_EATEN=/\b(diapers?|napp(?:y|ies)|pull[- ]?ups|wipes?|lotion|shampoo|conditioner|soap|detergent|toothpaste|toothbrush(?:es)?|sunscreen|crayons?)\b/i;
+  function needsUse(it){var e=expiry(it);return !!e&&e.d<=(areaOf(it)==='Health'?-1:3)&&!(e.d>=0&&NOT_EATEN.test(it.name))}
   function needsBuy(it){return !it.nolist&&(it.qty<=0||!!it.low||(!!it.essential&&guess(it)))}
   function fresh(it){var s=parse(it.bought||it.added),e=parse(it.expiry);if(!s||!e||e<=s||it.qty<=0)return null;return Math.max(0,Math.min(1,(today()-s)/(e-s)))}
 
@@ -506,6 +517,7 @@
     if(!(h&&typeof h.score==='number')){box.append(el('p','sub',(h&&h.line)||'No health score for this.'));return box}
     var top=el('div','scoretop'),num=el('div','scorenum'),g=el('div');num.append(el('b','',String(h.score)),el('small','','of 100'));num.setAttribute('role','img');num.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
     g.append(el('div','name','Health score: '+h.band),el('div','sub',h.from?'From the '+h.from+' you scanned':'From its label data'));top.append(num,g);box.append(top);
+    if(h.high)box.append(highMark(h.high));
     var ul=el('ul','parts'),row=function(k,t,v){var li=el('li');li.append(el('span','k',k),el('span','v',t));if(v)li.append(el('span','w',v));ul.append(li)};
     /* every row says what it gave, so the number can be added up from the card itself */
     var pt=h.parts||{},has=function(k){return !h.basis||h.basis.indexOf(k)>=0},pts=function(k,max){return has(k)?' \u00b7 '+(Number(pt[k])||0)+'\u00a0of\u00a0'+max:' \u00b7 not\u00a0counted'};
@@ -550,6 +562,7 @@
     skip.onclick=end;next.onclick=function(){if(tourAt<2){tourAt++;renderToday()}else end()};
     acts.append(dots,skip,next);c.append(acts);v.append(c)}
   function scoresOn(){return !profile||profile.scores!==false}
+  function highMark(list){var m=el('span','pill warn','High in '+list.join(' and '));m.style.alignSelf='flex-start';return m}
   function basketCard(v){if(!(scoresOn()&&basket&&basket.show))return;
     var c=el('div','card');c.append(el('h3','','Your last 7 days of food'));
     c.append(el('p','sub',basket.scored+(basket.scored===1?' scanned food had':' scanned foods had')+' an average health score of '+basket.avg+' of 100.'+(basket.fresh?' Plus '+basket.fresh+' fresh fruit and vegetables.':'')+(basket.unscored?' '+basket.unscored+' more had no score.':'')));
@@ -559,8 +572,16 @@
   var BARS='M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M14 9v6M17 9v6';
   function checkButton(){var b=el('button','checkit'),ic=el('span','scanc'),g=el('span');b.type='button';ic.append(icon(BARS));
     g.append(el('b','','Check ingredients'),el('span','','Scan a barcode before you eat or buy it'));b.append(ic,g);b.onclick=function(){if(!busy)$('capCode').click()};return b}
+  /* someone proved this address for the first time and it was already in another person's home: say so, with the way out */
+  function sharedCard(v){var who='';try{who=localStorage.getItem('tote.shared')||''}catch(e){}if(!who||!signup||founder)return;
+    var c=el('div','card'),arm=0,done=function(){try{localStorage.removeItem('tote.shared')}catch(e){}};
+    c.append(el('h3','','You are in '+who+'\u2019s home'),el('p','sub','This email address was already part of it. If you were not expecting that, leave, then sign in again to start your own home.'));
+    var acts=el('div','acts'),stay=btn('btn primary','This is my home',function(){done();renderToday()}),leave=btn('btn','Leave',async function(){
+      if(Date.now()-arm>6000){arm=Date.now();leave.textContent='Tap again to leave';return}
+      try{await api('/api/home/leave',{method:'POST'});done();showGate('You have left that home. Sign in again to start your own.')}catch(e){if(e.code!=='locked')toast(why(e,'Could not leave.'))}});
+    acts.append(stay,leave);c.append(acts);v.append(c)}
   function renderToday(){
-    var v=$('v-today');v.textContent='';
+    var v=$('v-today');v.textContent='';sharedCard(v);
     var use=items.filter(needsUse).sort(function(a,b){return expiry(a).d-expiry(b).d}),buy=items.filter(needsBuy).sort(function(a,b){return plan(a).days-plan(b).days});
     var n=needCount(),hero=el('div','hero'),top=el('div');
     var part=profile?(profile.members||[]).filter(function(m){return m.when}):[];
@@ -1058,6 +1079,12 @@
     var top=[].slice.call(document.querySelectorAll('dialog[open]')).pop();if(top){byPop=true;top.close();byPop=false;if(document.querySelector('dialog[open]'))return}
     var st=ev.state||{};if(!$('app').hidden)go(st.tab||(location.hash||'').slice(1)||'today','pop')});
   /* coming back to the app refreshes it, so another person's changes and an expired sign-in both show up */
+  /* two phones, one home: while the app is in front, ask every 20 seconds whether anything changed, and only then read it again.
+     Never under an open sheet or while someone is typing. */
+  var lastStamp='';
+  setInterval(async function(){var a=document.activeElement;
+    if(document.hidden||$('app').hidden||busy||chatBusy||document.querySelector('dialog[open]')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value))return;
+    try{var r=await api('/api/stamp');if(r.stamp&&lastStamp&&r.stamp!==lastStamp){lastFresh=Date.now();await refresh()}}catch(e){}},20000);
   var lastFresh=Date.now();document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('app').hidden&&!busy&&Date.now()-lastFresh>20000){lastFresh=Date.now();refresh().catch(function(){})}});
   window.addEventListener('focus',function(){if(!$('app').hidden&&!busy&&Date.now()-lastFresh>20000){lastFresh=Date.now();refresh().catch(function(){})}});
   document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){go(b.dataset.tab)}});
@@ -1065,7 +1092,7 @@
   var qtyTimer={};
   function setQty(it,q){it.qty=q;render();clearTimeout(qtyTimer[it.id]);
     qtyTimer[it.id]=setTimeout(function(){api('/api/items/'+it.id,{method:'PATCH',body:JSON.stringify({qty:q})}).catch(function(e){if(e.code!=='locked')toast(why(e,'Could not save that change.'))})},500)}
-  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');items=d.items||[];basket=d.basket||null;log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();cookFresh();
+  async function refresh(){var before=items.filter(needsBuy).length+extras.length;var d=await api('/api/items');lastStamp=d.stamp||'';items=d.items||[];basket=d.basket||null;log=d.log||[];extras=d.extras||[];waste=d.waste||0;shelf=d.shelf||null;saved=d.saved||null;shops=d.shops||[];handoff=d.handoff||null;shop=d.shop||null;spend=d.spend||null;profile=d.profile||null;me=d.me||'';owner=d.owner!==false;signup=!!d.signup;founder=!!d.founder;pipe=!!d.pipe;learnt=d.learnt||learnt;reviewN=d.review||0;render();cookFresh();
     if(before>0&&items.filter(needsBuy).length+extras.length===0)say('List done. Nicely shopped.','party')}
 
   /* ---- sheets follow the finger ----
@@ -1325,7 +1352,7 @@
   $('bigText').onclick=function(){var on=!document.documentElement.classList.contains('big');setBig(on);try{localStorage.setItem('stocker.big',on?'1':'0')}catch(e){}};
   function initial(){return (me||'?').trim().charAt(0).toUpperCase()||'?'}
   $('menuBtn').onclick=function(){$('menuMe').textContent=initial();$('menuH').textContent=me?me+'’s home':'Your home';$('menuSub').textContent=profileLine();
-    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuOwner').hidden=!owner;$('menuOwnerS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, friends testing, test scores':'Friends testing, '+buddy()+'\u2019s answers, test scores';$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner;var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=signup;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Tote';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
+    $('menuRemSub').textContent=pushOn?'Reminders are on':'Reminders are off';$('menuOwner').hidden=!owner;$('menuOwnerS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, friends testing, test scores':'Friends testing, '+buddy()+'\u2019s answers, test scores';$('menuScoreS').textContent=reviewN?reviewN+(reviewN===1?' miss':' misses')+' to review, and test scores':'Test scores, week by week';$('menuDelete').hidden=owner||(signup&&!founder);var sl=sortLine();$('menuSortSub').textContent=sl.n===sl.of?'Everything is sorted':sl.text;$('menuOutAll').hidden=!signup;$('menuShare').hidden=false;$('lockBtn').querySelector('b').textContent=signup?'Sign out':'Lock Tote';$('lockSub').textContent=signup?'On this phone':'Ask for your code again';$('menuDlg').showModal()};
   $('menuEdit').onclick=openProfile;
   $('menuRemind').onclick=function(){afterClose($('menuDlg'),function(){renderLearn();$('learnDlg').showModal()})};
   $('menuOwner').onclick=function(){afterClose($('menuDlg'),function(){$('ownerDlg').showModal()})};
@@ -1353,7 +1380,24 @@
     try{showInvite(await api('/api/homes',{method:'POST',body:JSON.stringify({name:$('homesName').value})}));$('homesName').value='';await loadHomes()}
     catch(er){if(er.code!=='locked'){$('homesNew').style.display='none';homesSay(er.code==='full'?'That is as many friends as I can keep apart for now.':why(er,'Could not make a code.'))}}b.disabled=false});
   $('homesCopy').onclick=function(){var t=$('homesInvite').textContent,b=$('homesCopy'),done=function(m){b.textContent=m;setTimeout(function(){b.textContent='Copy the invitation'},2500)};try{navigator.clipboard.writeText(t).then(function(){done('Copied')},function(){done('Select the text above and copy it')})}catch(e){done('Select the text above and copy it')}};
-  $('menuShare').onclick=function(){$('menuDlg').close();$('shareLink').textContent=location.origin;$('shareHow').textContent='Send this link to anyone at home, and tell them '+(owner?'the passcode':'your code')+'. Each person types their own name, so the activity shows who did what. Everyone sees the same list.';$('shareMe').textContent=me?'You are signed in as '+me+'.':'';$('shareDlg').showModal()};
+  $('menuShare').onclick=function(){$('menuDlg').close();
+    $('famBox').hidden=!signup;['shareHow','shareLink','shareCopy'].forEach(function(id){$(id).hidden=signup});
+    if(signup){$('shareMe').textContent='';$('famSay').textContent='';$('famInvite').hidden=!founder;$('famLeave').hidden=founder;$('famLeave').textContent='Leave this home';famArm=0;$('shareDlg').showModal();loadFamily();return}$('shareLink').textContent=location.origin;$('shareHow').textContent='Send this link to anyone at home, and tell them '+(owner?'the passcode':'your code')+'. Each person types their own name, so the activity shows who did what. Everyone sees the same list.';$('shareMe').textContent=me?'You are signed in as '+me+'.':'';$('shareDlg').showModal()};
+  /* a signed-up household: who is in it, a link to add someone, remove or leave. Each takes a second tap where it cannot be undone */
+  var famArm=0,famLink='';
+  async function loadFamily(){var box=$('famList');box.textContent='';
+    try{var d=await api('/api/home/members');d.members.forEach(function(m){var r=el('div','row'),g=el('div','grow');g.append(el('div','name',m.name+(m.me?' (you)':'')),el('div','sub',(m.founder?'Made this home':'Joined')+(m.email?' · '+m.email:'')));r.append(g);
+        if(d.founder&&!m.founder){var b=el('button','mini','Remove'),armed=0;b.type='button';b.setAttribute('aria-label','Remove '+m.name);b.onclick=async function(){if(Date.now()-armed>6000){armed=Date.now();b.textContent='Tap again';return}b.disabled=true;try{await api('/api/home/members/remove',{method:'POST',body:JSON.stringify({id:m.id})});famLink='';$('famInvite').textContent='Make an invite link';await loadFamily();$('famSay').textContent=m.name+' can no longer open this home.'}catch(e){b.disabled=false;if(e.code!=='locked')$('famSay').textContent=why(e,'Could not remove them.')}};r.append(b)}
+        box.append(r)})}
+    catch(e){if(e.code!=='locked')$('famSay').textContent=why(e,'Could not load your household.')}}
+  $('famInvite').onclick=async function(){var b=$('famInvite');b.disabled=true;
+    try{if(!famLink){var d=await api('/api/home/invite',{method:'POST',body:'{}'});famLink=d.link}
+      $('shareLink').textContent=famLink;$('shareLink').hidden=false;
+      var said='Send this link to one person you live with. It works for 7 days. They get their own sign-in and see the same home.';
+      try{await navigator.clipboard.writeText(famLink);said='Link copied. '+said}catch(e2){}$('famSay').textContent=said;b.textContent='Copy the link again'}
+    catch(e){if(e.code!=='locked')$('famSay').textContent=e.code==='too_many'?'That is enough links for today. Try again tomorrow.':why(e,'Could not make a link.')}b.disabled=false};
+  $('famLeave').onclick=async function(){var b=$('famLeave');if(Date.now()-famArm>6000){famArm=Date.now();b.textContent='Tap again to leave';return}
+    b.disabled=true;try{await api('/api/home/leave',{method:'POST'});b.disabled=false;showGate('You have left that home.')}catch(e){b.disabled=false;if(e.code!=='locked')$('famSay').textContent=why(e,'Could not leave.')}};
   $('shareCopy').onclick=function(){try{navigator.clipboard.writeText(location.origin).then(function(){toast('Link copied.')},function(){toast('Select the link and copy it.')})}catch(e){toast('Select the link and copy it.')}};
   try{$('who').value=localStorage.getItem('stocker.who')||''}catch(e){}
   var COPY={licence:'I need the vision model\u2019s licence accepted once before I can read photos.',
@@ -1512,6 +1556,7 @@
     t.append(el('h3','',d.name||'This pack'),el('p','sub',[d.brand,d.size].filter(Boolean).join(' \u00b7 ')));top.append(t);
     if(has){var n=el('div','pk-score '+(h.score>=75?'a':h.score>=50?'b':h.score>=25?'c':'d'));n.setAttribute('role','img');n.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
       n.append(el('b','',String(h.score)),el('small','','of 100'),el('span','',h.band));top.append(n)}c.append(top);
+    if(has&&h.high)c.append(highMark(h.high));
     var al=el('div','verdict '+(L?L.status:'unknown'));al.setAttribute('role',L&&L.status==='warn'?'alert':'status');
     al.append(el('b','',L?say[L.status]||'Checked':'No allergies on file'),el('span','',L?L.text:'You have not told me about any allergies or diets, so I have not checked it for anyone. The list is below.'));
     var warned=L&&L.status==='warn';if(warned)c.append(al);
@@ -1601,7 +1646,7 @@
     sessionStorage.setItem('stocker.chat',JSON.stringify({day:iso(today()),rows:rows,hist:chatHist.slice(-4)}))}catch(e){}}
   function chatBack(){try{var k=JSON.parse(sessionStorage.getItem('stocker.chat')||'null');if(!k||k.day!==iso(today())||!k.rows||!k.rows.length)return false;k.rows.forEach(function(r){bubble(r.c==='me'?'me':'bot',r.t)});chatHist=k.hist||[];return true}catch(e){return false}}
   /* said: the message these changes came from, so an Undo is marked on that turn and not on whatever was said last */
-  function chatChanges(host,changes,said){changes.forEach(function(c){var row=el('div','chg'),t=el('span','',c.action==='unlist'?'Off your list: '+c.name:c.action==='set'?c.name+': now '+(c.qty<=0?'none':amount(c.qty,c.unit))+' (was '+amount(c.prevQty,c.unit)+')':c.action==='list'?'On your list: '+c.name+(c.note?' ('+c.note+')':''):c.name+': '+(c.action==='low'?'running low':amount(c.prevQty,c.unit)+' \u2192 '+(c.qty<=0?'none':amount(c.qty,c.unit)))),u=el('button','mini','Undo');u.type='button';
+  function chatChanges(host,changes,said){changes.forEach(function(c){var row=el('div','chg'),t=el('span','',c.action==='unlist'?'Off your list: '+c.name:c.action==='set'?c.name+': now '+(c.qty<=0?'none':amount(c.qty,c.unit))+' (was '+amount(c.prevQty,c.unit)+')':c.action==='list'?'On your list: '+c.name+(c.note?' ('+c.note+')':''):c.name+': '+(c.action==='low'?'running low':c.action==='use'&&c.prevQty<=0&&c.qty<=0?'already out':amount(c.prevQty,c.unit)+' \u2192 '+(c.qty<=0?'none':amount(c.qty,c.unit)))),u=el('button','mini','Undo');u.type='button';
       u.setAttribute('aria-label','Undo the change to '+c.name);if(c.action==='list'&&!c.created){t.textContent='Already on your list: '+c.name;var more=el('button','mini','Add another');more.type='button';more.setAttribute('aria-label','Add another '+c.name+' to the list');
         more.onclick=async function(){more.disabled=true;try{var r2=await api('/api/extras',{method:'POST',body:JSON.stringify({text:c.name,again:true})});t.textContent='On your list: '+(r2.text||c.name);more.remove();await refresh()}catch(er){more.disabled=false;if(er.code!=='locked')toast(why(er,'Could not add that.'))}};
         row.append(t,more);host.append(row);return}
@@ -1719,7 +1764,10 @@
       if(r.changes&&r.changes.length){if(window.Tote)Tote.hop();await refresh()}
     }catch(e){if(window.Tote)Tote.mood('oops');wait.textContent=part&&e.code!=='ai_quota'&&e.code!=='locked'?'I could not read the rest just now. What I listed above is done.':e.code==='ai_quota'?COPY.ai_quota:e.code==='slow_down'?COPY.slow_down:e.code==='silent'?"I couldn't hear anything in that. Try again a little closer to the phone.":e.code==='offline'?'You seem to be offline. Nothing was changed.':e.code==='locked'?'':'I could not work that out just now. Nothing was changed. Try again in a moment.'}
     if(window.Tote)Tote.talk(false);chatBusy=false;$('chatGo').disabled=false;chatTips();chatKeep();$('chatLog').scrollTop=$('chatLog').scrollHeight}
-  $('chatForm').addEventListener('submit',function(ev){ev.preventDefault();var t=$('chatText').value.trim();if(!t)return;$('chatText').value='';chatSend({text:t},t)});
+  $('chatForm').addEventListener('submit',function(ev){ev.preventDefault();var t=$('chatText').value.trim();if(!t)return;$('chatText').value='';
+    /* "undo" typed means the Undo buttons of the last change */
+    if(/^(undo( that| it)?|take (that|it) back)[.!]*$/i.test(t)){var last=[].slice.call($('chatLog').children).filter(function(m){return m.querySelector('.chg button')}).pop(),bs=last?[].slice.call(last.querySelectorAll('.chg button')).filter(function(b){return b.textContent==='Undo'&&!b.disabled}):[];
+      if(bs.length){bubble('me',t);bs.reverse().forEach(function(b){b.click()});bubble('bot','Done, I took that back.');chatKeep();return}}chatSend({text:t},t)});
   $('chatMic').onclick=function(){startRec()};
   /* dinner ideas: suggestions come from what is at home; "I cooked this" deducts the ingredients */
   async function cookIdeas(){

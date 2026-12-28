@@ -183,7 +183,7 @@ for (const d of A.DIETS) { const p = A.cleanProfile({ personas: ['mom'], adults:
   // a deploy starts a fresh copy of the Worker, which has not yet looked at this database
   const h = await home({ worker: await loadAgent([]), schema: 'evals/cook/schema-14.sql', prep: (db) => { db.exec("INSERT INTO settings (k, v) VALUES ('schema', '14'), ('profile', '{\"personas\":[\"mom\"],\"adults\":2,\"kids\":1}')"); db.exec("INSERT INTO items (id, name, name_key, qty, unit, added) VALUES ('i1', 'Rice', 'rice', 2, 'kg', '2026-12-20')"); db.exec("INSERT INTO homes (id, name, code_hash, made) VALUES ('oldhome1', 'Old', 'zz', '2026-12-01')"); } });
   check('the test really starts from a database without Cook', !/recipes/.test(fs.readFileSync(path.join(ROOT, 'evals/cook/schema-14.sql'), 'utf8')));
-  const s = await h.call.state(); check('today\'s live database updates itself, and Cook opens', s.days?.length === 3 && h.db.prepare("SELECT v FROM settings WHERE k = 'schema'").get().v === '17', s);
+  const s = await h.call.state(); check('today\'s live database updates itself, and Cook opens', s.days?.length === 3 && h.db.prepare("SELECT v FROM settings WHERE k = 'schema'").get().v === '18', s);
   check('and nothing that was in it is touched', h.db.prepare("SELECT qty FROM items WHERE id = 'i1'").get().qty === 2 && h.db.prepare('SELECT COUNT(*) n FROM homes').get().n === 1 && (await h.call('GET', '/api/items')).data.profile.kids === 1);
 }
 
