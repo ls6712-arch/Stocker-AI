@@ -31,7 +31,8 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8817';
   check('after Later the bell sheet says they are set aside', /set 3 things aside/.test(await p.innerText('#nudgeSub')), await p.innerText('#nudgeSub'));
   await p.keyboard.press('Escape'); await wait(500);
   const t = await today();
-  check('what may be running low is not on Today or in the bell', !/RUNNING OUT|STILL HAVE THESE|running low|Diapers|Coffee/i.test(t), t);
+  // the check-in on old guesses stays on Today (the later screens have it); nothing about them rings the bell
+  check('what may be running low has no alarm card on Today', !/RUNNING OUT/.test(t), t);
   check('what was set aside leaves Today too', !/USE FIRST/i.test(t), t);
   check('Today says where the set-aside things are', /set 3 things aside/.test(t), t);
   check('the bell label says the same', /set 3 things aside/.test(await bell()), await bell());

@@ -1093,7 +1093,7 @@ The loop: Tote decides dinner, one tap says it was cooked, and that tap keeps th
 
 ## A quieter bell (23 Dec 2026, branch `tote-bell-1`, merged 28 Dec)
 
-Merged except one line: the "Still have these?" check-in stays on Today, as the later screens have it.
+Merged, keeping two things the later screens have on Today: the "Still have these?" check-in and the one line that says how many may be running low.
 
 Sushmitha: too many notifications is a bad thing, and not everything is bought every time.
 - **One line per person** (`warnGroups` in `app.js`, `it.who` from `whoFor`): "5 foods to check for Leo", with every food named. Show me goes to them on Today (or to the item when there is one). Later sets the line aside until tomorrow; it returns at once when another food joins it or a warning changes. Today still lists every allergy warning.
@@ -1104,9 +1104,9 @@ Sushmitha: too many notifications is a bad thing, and not everything is bought e
 ## Waiting, arriving and the Shelf Label look (28 Dec 2026)
 
 - **The wait is a page, not a dark card** (`setBusy` in `app.js`): the photo just taken, one line that stays true (no timer rotation), grey rows, and after ten seconds "Still working". No Stop, because the server may already be saving; "Keep using Tote" folds it into a strip and a second photo is refused in words.
-- **Arriving and leaving**: grey shapes after 0.3s on a slow first load (`#boot`); new things rise in 60ms apart (`arrive`); a ticked list row folds shut (`fold`). All off when the phone asks for less motion.
+- **Arriving and leaving**: grey shapes after 0.3s on a slow first load (`#boot`); new things rise in 60ms apart (`arrive`); a ticked list row slides out (`leave`). All off when the phone asks for less motion.
 - **Look**: paper `#F6F4EE`, ink `#17261F`, green `#0E6B5C`; red and mustard only for warnings. On a scan, a warning stands above the product and its score, and the score has a bar.
-- Not done from the canvas: a new Today layout, row folding on At home and Today, a Stop button. Not measured: a real phone.
+- Not done from the canvas: a new Today layout, rows sliding out on At home and Today, a Stop button. Not measured: a real phone.
 
 A wait that was folded away never moves you: the answer is put on Today and a message offers Show.
 

@@ -126,10 +126,10 @@
     waitTimer=setTimeout(function(){$('busySub').textContent='Still working. Long receipts and photos can take up to a minute.'},10000);
     var live=!file&&window.Tote&&Tote.mount($('toteBusy'),128,buddy()+' is working');$('toteBusy').hidden=!live;$('busyDoc').hidden=!!(live||file);if(live){Tote.onTap=null;Tote.mood('think')}}
   $('busyAway').onclick=function(){waitAway(true)};$('busyStrip').onclick=function(){waitAway(false)};
-  /* a row that is leaving folds shut first. If the change fails the list is redrawn or the row comes back, so nothing is lost from sight */
-  function fold(row,fn){if(!row||matchMedia('(prefers-reduced-motion:reduce)').matches){fn();return}
-    row.style.height=row.offsetHeight+'px';row.classList.add('leaving');void row.offsetHeight;row.style.height='0px';row.style.opacity='0';row.style.paddingTop=row.style.paddingBottom='0';
-    setTimeout(function(){Promise.resolve(fn()).then(function(){},function(){}).then(function(){if(row.isConnected){row.classList.remove('leaving');row.removeAttribute('style')}})},300)}
+  /* a row that is leaving slides out first. If the change fails the row comes back, so nothing is lost from sight */
+  function leave(row,fn){if(!row||matchMedia('(prefers-reduced-motion:reduce)').matches){fn();return}
+    row.classList.add('leaving');
+    setTimeout(function(){Promise.resolve(fn()).then(function(){},function(){}).then(function(){if(row.isConnected)row.classList.remove('leaving')})},250)}
   /* things that have just arrived rise into place, one after another; a redraw of what was already there does not move */
   function arrive(box){if(!box)return;var k=box.querySelectorAll(':scope > *, .card > .row, .need > .it');
     for(var i=0,n=0;i<k.length&&n<8;i++){if(!k[i].offsetParent)continue;k[i].style.setProperty('--i',n++);k[i].classList.add('arrive')}
@@ -857,7 +857,7 @@
       var sug=items.filter(ahead).sort(function(a,b){return plan(a).days-plan(b).days});
       if(!sug.length)return;
       var known=!!(shop&&shop.known&&shop.days>1),ss=el('div','sec'),cs=el('div','card'),more=null;ss.id='soonLow';
-      ss.append(el('h2','',known?'Before your next shop':'Might be running low'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Only things you buy regularly or marked essential. ')+'None of these are on your list unless you add them.'),cs);
+      ss.append(el('h2','',known?'Before your next shop':'Might need these too'),el('p','sub',(known?'My guess: these may run out before you shop again. You shop about every '+every(shop.days)+'. ':'Only things you buy regularly or marked essential. ')+'None of these are on your list unless you add them.'),cs);
       sug.forEach(function(it,n){if(n>=3&&!moreLow)return;var wrap=el('div','sec'),r=el('div','row'),g=el('div','grow'),acts=el('div','acts'),ad=el('button','mini','Add to list'),no=el('button','mini','Still have it');
         g.append(el('div','name','Still have '+it.name.toLowerCase()+'?'),el('div','sub','Bought '+fmt(it.bought||it.added)+(it.learned?'. You buy it about every '+every(it.finish_days):'. It usually lasts about '+it.finish_days+' days')+'.'));r.append(iconFor(it),g);
         ad.type=no.type='button';ad.setAttribute('aria-label','Add '+it.name+' to the list');no.setAttribute('aria-label','Still have '+it.name);
@@ -867,7 +867,7 @@
       if(sug.length>3&&!moreLow){more=btn('link','Show '+(sug.length-3)+' more',function(){moreLow=true;renderList()});more.style.minHeight='44px';cs.append(more)}
       v.append(ss)}
     if(!count)v.append(emptyCard('Pantry','Nothing to buy','Things land here when you run out, say they are low, or add them yourself.'));
-    function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));fold(ck.closest('.row'),fn)};return ck}
+    function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));leave(ck.closest('.row'),fn)};return ck}
     if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Shop at '+shopName():'Order online'),cp=el('button','btn','Send the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
       so.onclick=function(){openShop(extras.map(function(x){return x.text}).concat(buy.map(function(i){return i.name})))};
       /* send it to whoever is shopping: the phone's own share sheet, and where there is none, a copy to paste into a message */

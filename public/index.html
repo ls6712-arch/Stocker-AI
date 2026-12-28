@@ -617,16 +617,16 @@ dialog.sheet h2{font-size:1.5rem}
 /* a warning is the first and largest thing on the scan result, and it never slides or bounces */
 .verdict.warn{background:#A8321F;color:#fff;border-radius:18px;padding:16px 18px}
 .verdict.warn b{font-family:var(--display);font-size:1.625rem;line-height:1.1;letter-spacing:-.02em;color:#fff}.verdict.warn span{color:#fff;font-size:1rem}
-.scorebar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.scorebar i{display:block;height:100%;border-radius:4px}
+.scorebar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.scorebar i{display:block;height:100%;border-radius:4px;transform-origin:left}
 .scorebar.a i{background:#157a3c}.scorebar.b i{background:#4d7c0f}.scorebar.c i{background:#b45309}.scorebar.d i{background:#b91c1c}
-.leaving{overflow:hidden;pointer-events:none;min-height:0!important}
+.leaving{pointer-events:none;opacity:0;transform:translateX(24px)}
 @media (prefers-reduced-motion:no-preference){
   .arrive{animation:arrive .3s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 60ms)}
   @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
   .verdict.warn{animation:fadein .12s ease both}@keyframes fadein{from{opacity:0}}
-  .scorebar i{animation:fill .6s cubic-bezier(.2,.8,.2,1) backwards}@keyframes fill{from{width:0}}
+  .scorebar i{animation:fill .6s cubic-bezier(.2,.8,.2,1) backwards}@keyframes fill{from{transform:scaleX(0)}}
   .skel i,.busystrip i{animation:breathe 1.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.55}}
-  .leaving{transition:height .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .3s}
+  .leaving{transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
 }
 </style>
 </head>

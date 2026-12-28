@@ -59,11 +59,11 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8827';
   await p.reload(); await wait(1200); await closeAll(); await p.click('[data-tab=list]'); await wait(500);
   const ticks = await p.locator('#v-list button.check').count(); check('there is a list row to tick', ticks > 0);
   await p.locator('#v-list button.check').first().click(); await wait(100);
-  check('a ticked row folds shut first', (await p.locator('#v-list .leaving').count()) === 1);
+  check('a ticked row slides out first', (await p.locator('#v-list .leaving').count()) === 1);
   await wait(1500); check('then it is gone, with Undo', !/foil/i.test(await text('#v-list')) && (await seen('#toastBtn')), await text('#v-list'));
   await p.click('#toastBtn'); await wait(1000); check('Undo brings it back', /foil/i.test(await text('#v-list')));
   await p.emulateMedia({ reducedMotion: 'reduce' }); await p.locator('#v-list button.check').first().click(); await wait(80);
-  check('with less motion nothing folds', (await p.locator('.leaving').count()) === 0);
+  check('with less motion nothing slides', (await p.locator('.leaving').count()) === 0);
 
   check('no script errors', !errs.length, errs);
   for (const [ok, name, detail] of R) console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : ''));
