@@ -1108,4 +1108,6 @@ Sushmitha: too many notifications is a bad thing, and not everything is bought e
 - **Look**: paper `#F6F4EE`, ink `#17261F`, green `#0E6B5C`; red and mustard only for warnings. On a scan, a warning stands above the product and its score, and the score has a bar.
 - Not done from the canvas: a new Today layout, row folding on At home and Today, a Stop button. Not measured: a real phone.
 
-Checks: `evals/waiting-audit.cjs` (23).
+A wait that was folded away never moves you: the answer is put on Today and a message offers Show.
+
+Checks: `evals/waiting-audit.cjs` (26).

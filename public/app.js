@@ -1431,9 +1431,13 @@
     empty:'Write something first.',owner_only:'That part belongs to the person who set Tote up.',offline:'You seem to be offline. Nothing was changed.',server:'Something went wrong on my side. Nothing was changed. Try again.'};
   var lastScan=null;
   var STILL='Still working on the last one. Try again in a moment.';
+  /* someone who folded the wait away is doing something else: the answer waits on Today, and they are told, not pulled there */
+  function arrived(away,text,label,undo){
+    if(!away){go('today');window.scrollTo(0,0);if(label)toast(text,label,undo);return}
+    render();toast(text,'Show',function(){Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});setTimeout(function(){go('today');window.scrollTo(0,0)},60)})}
   async function scan(doFetch,waitMsg,file){
     if(busy){toast(STILL);return}lastScan=[doFetch,waitMsg,file];setBusy(waitMsg,file);
-    try{var d=await doFetch();if(d&&d.check){setBusy(null);showCheck(d);return}var r=await commit(d);checked=null;setBusy(null);showResult(d,r);if(r&&r.changes&&r.changes.length&&tab==='today')arrive($('v-today'))}
+    try{var d=await doFetch(),away;if(d&&d.check){away=!$('busyStrip').hidden;setBusy(null);showCheck(d,away);return}var r=await commit(d);checked=null;away=!$('busyStrip').hidden;setBusy(null);showResult(d,r,away);if(!away&&r&&r.changes&&r.changes.length&&tab==='today')arrive($('v-today'))}
     catch(e){setBusy(null);if(e.code==='locked')return;
       if(e.code==='licence')$('licDlg').showModal();
       else oops(COPY[e.code]||COPY.server)}
@@ -1540,7 +1544,7 @@
     scan(async function(){try{return await api(url+(em?'&empty=1':'&check=1'))}
       catch(e){if(!em&&e.code!=='locked'){checked={failed:COPY[e.code]||COPY.server,code:code};go('today')}throw e}},em?'Reading the empty pack':'Looking up that product')}
   function homeSig(){return JSON.stringify(profile?[profile.allergies,profile.rules,profile.avoid,profile.house,(profile.members||[]).map(function(m){return [m.name,m.allergies,m.rules,m.avoid,m.house]})]:[])}
-  function showCheck(d){d.sig=homeSig();checked=d;go('today');window.scrollTo(0,0);arrive($('v-today').querySelector('.checked .pk-rows'))}
+  function showCheck(d,away){d.sig=homeSig();checked=d;arrived(away,(d.name||'The pack')+' is checked.');if(!away)arrive($('v-today').querySelector('.checked .pk-rows'))}
   /* the rows of the product screen. Dots: sugar, salt and fat use the UK front-of-pack traffic-light levels per 100 g (per
      100 ml for drinks); fibre uses the EU "source of" and "high" levels. Additives carry their rating; an unrated one is said so. */
   var LEVELS={sugar:['Sugar',5,22.5,2.5,11.25],salt:['Salt',0.3,1.5,0.3,0.75],sat:['Saturated fat',1.5,5,0.75,2.5],fat:['Fat',3,17.5,1.5,8.75]};
@@ -1929,7 +1933,7 @@
       a.append(slotPick(r.slot,function(v){r.slot=v}),btn('mini','Remove',function(){found.splice(i,1);if(!found.length)found=null;drawCook()}));c.append(a);b.append(c)});
     b.append(save(),btn('btn block','Cancel',function(){found=null;drawCook()}))}
   async function readRecipes(parts,from){var all=[],names={},cut=false,err=null,bad=0;setBusy('Reading your recipes');
-    for(var i=0;i<parts.length;i++){if(parts.length>1)$('busyMsg').textContent='Reading '+(i+1)+' of '+parts.length;
+    for(var i=0;i<parts.length;i++){if(parts.length>1)$('stripMsg').textContent=$('busyMsg').textContent='Reading '+(i+1)+' of '+parts.length;
       try{var body=typeof parts[i]==='function'?await parts[i]():parts[i],r=await cookPost('read',body);cut=cut||!!r.cut;r.found.forEach(function(x){var k=x.title.toLowerCase();if(!names[k]){names[k]=1;all.push(x)}})}catch(e){err=e;bad++;if(e.code==='locked'||e.code==='slow_down'||e.code==='offline')break}}
     setBusy(null);if(err&&err.code==='locked')return;
     if(!all.length){if(err)cookFail('Could not read that.')(err);else toast('I found no recipes in that. Try typing one as "Upma: rava, onion, peas".');return}
@@ -2153,11 +2157,11 @@
     try{var back=done.slice().sort(function(a,b){return (b.seq||0)-(a.seq||0)});for(var i=0;i<back.length;i++)await takeBack(back[i]);done=[];doneInfo=null;await refresh();toast('Undone. Everything is back to how it was.')}
     catch(e){if(e.code!=='locked')toast('Could not undo everything. Check the At home tab.');try{await refresh()}catch(er){}}
   }
-  function showResult(d,r){
+  function showResult(d,r,away){
     if(r&&r.repeat){toast('Left as it was. That receipt is already saved.');return}
     var dz=(d&&d.doubts)||[];
     var un=(d&&d.unread)||[];
-    if((!r||!r.changes||!r.changes.length)&&(dz.length||un.length)){done=[];doneInfo={kind:d.kind,title:'I need a hand',sub:'I was not sure of these. Nothing was changed yet.',heard:'',unread:un.slice(),doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null};go('today');window.scrollTo(0,0);return}
+    if((!r||!r.changes||!r.changes.length)&&(dz.length||un.length)){done=[];doneInfo={kind:d.kind,title:'I need a hand',sub:'I was not sure of these. Nothing was changed yet.',heard:'',unread:un.slice(),doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null};arrived(away,'I need a hand with your photo.');return}
     if(!r||!r.changes||!r.changes.length){
       toast(r&&r.missed&&r.missed.length?"I couldn't find "+r.missed.join(', ')+' in your things.':
         d&&d.kind==='voice'&&d.heard?'I heard “'+d.heard+'” but found nothing to add or use.':"I couldn't find any items in that. Try a clearer photo, or tell me instead.");return}
@@ -2175,7 +2179,7 @@
     doneInfo={kind:d.kind,doubts:dz.slice(),photo:d.photo||null,boxes:d.boxes||null,marks:d.marks||null,title:title,show:show,sub:(d.store?'From '+d.store+'. ':'')+'Saved. Tap the cross on anything I got wrong.'+look+(r.priceNote?' '+r.priceNote:'')+(d.more?' I take 40 things at a time, so '+d.more+' more '+(d.more===1?'was':'were')+' left out. Scan that part again.':'')+(r.missed&&r.missed.length?" I couldn't find "+r.missed.join(', ')+'.':'')+learntLine(r.changes),
       unread:un.slice(),heard:d.heard?'“'+d.heard+'”':d.label?d.label.text:'',health:d.health||null,pack:d.pack||null,lines:d.lines||[],ing:null};
     if(doneInfo.lines.length)checkIngredients(doneInfo,doneInfo.lines);
-    go('today');window.scrollTo(0,0);toast(title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
+    arrived(away,title+(d.store?' from '+d.store:'')+'.','Undo',undoAll);
   }
 
   async function start(){

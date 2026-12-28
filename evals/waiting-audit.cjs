@@ -36,7 +36,11 @@ const BASE = process.env.E2E_URL || 'http://127.0.0.1:8827';
   await p.click('#busyAway'); await pick(); check('a second photo is refused in words, not silently', /Still working on the last one/.test(await text('#toastMsg')), await text('#toastMsg'));
   await wait(5000);
   check('the answer arrives and the strip goes', !(await seen('#busyStrip')) && !(await seen('#busy')));
-  await p.click('[data-tab=today]'); await wait(300); check('and it is on Today', /Spinach/.test(await text('#v-today')));
+  check('it does not pull you away from what you were doing', (await seen('#v-list')) && !(await seen('#v-today')));
+  check('it offers to show you', (await text('#toastBtn')) === 'Show', await text('#toastBtn'));
+  await p.click('#toastBtn'); await wait(500); check('and it is on Today', (await seen('#v-today')) && /Spinach/.test(await text('#v-today')));
+  await receipt(['Bread']); await slow('**/api/scan/bill', 1500); await closeAll(); await pick(); await wait(3000);
+  check('a wait left up lands on Today by itself, with Undo', (await seen('#v-today')) && /Bread/.test(await text('#v-today')) && (await text('#toastBtn')) === 'Undo', await text('#toastBtn'));
 
   await p.route('**/api/scan/bill', (r) => r.fulfill({ status: 500, json: { error: 'server' } }), { times: 1 }); await closeAll(); await pick(); await wait(800);
   check('a failure takes the wait away and says nothing changed', !(await seen('#busy')) && /Nothing was changed/.test(await text('#toastMsg')), await text('#toastMsg'));
