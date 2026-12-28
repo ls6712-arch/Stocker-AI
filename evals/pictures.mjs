@@ -34,5 +34,10 @@ db.prepare('INSERT INTO items VALUES (?, ?, ?)').run('Apple', A.keyOf('Apple'), 
 db.prepare('INSERT INTO pics VALUES (?, ?, ?)').run(A.keyOf('Apple'), new Uint8Array(200), 'x');
 await A.picture({ DB, AI: { run: async (m, o) => { prompt = o.prompt; return { image: Buffer.alloc(200, 1).toString('base64') }; } } }, 'Apple');
 ok('an old clay picture is replaced by a photographic one', /photorealistic/.test(prompt) && !/clay/.test(prompt), prompt);
+for (const n of ['Cilantro', 'Sweet Corn']) db.prepare('INSERT INTO items VALUES (?, ?, ?)').run(n, A.keyOf(n), 'Produce');
+const said = [];
+await A.picture({ DB, AI: { run: async (m, o) => { said.push(o.prompt); if (said.length === 1) throw new Error('8007: NSFW'); return { image: Buffer.alloc(200, 1).toString('base64') }; } } }, 'Cilantro');
+ok('a second try still names the item', said.length === 2 && said.every((p) => /cilantro/i.test(p) && !/aisle/.test(p)), said);
+ok('two refusals leave no picture rather than a wrong one', (await A.picture({ DB, AI: { run: async () => { throw new Error('8007: NSFW'); } } }, 'Sweet Corn')) === null, 'picture');
 console.log('pictures: ' + pass + '/' + n);
 if (pass < n) process.exit(1);

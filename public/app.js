@@ -20,7 +20,7 @@
   function picFor(span,name,photo){
     if(!name)return;var tries=[];
     if(photo)tries.push({url:'/api/pic?code='+encodeURIComponent(photo),cls:'photo'});
-    tries.push({url:'/api/pic?name='+encodeURIComponent(name)+'&v=2'});
+    tries.push({url:'/api/pic?name='+encodeURIComponent(name)+'&v=3'});
     var own=ownPic(name);if(own)tries.push({url:own,cls:'own'});
     var img=new Image();img.alt='';img.decoding='async';
     function next(){var t=tries.shift();while(t&&picBad[t.url])t=tries.shift();if(!t){img.remove();return}

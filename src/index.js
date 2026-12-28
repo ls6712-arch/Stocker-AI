@@ -1802,7 +1802,7 @@ function packCheck(prod) {
 async function picture(env, name) {
   const key = keyOf(name).slice(0, 60);
   if (!key) return null;
-  const kept = 'r1:' + key; // r1: the photographic style; pictures drawn in the old clay style are not used again
+  const kept = 'r2:' + key; // r2: every prompt names the item; pictures saved before this are not used again
   const hit = await env.DB.prepare('SELECT data FROM pics WHERE name_key = ?').bind(kept).first();
   if (hit) return hit.data && hit.data.byteLength > 100 ? new Uint8Array(hit.data) : null; // an empty row means "tried, no picture": do not try again
   // Only draw things that are actually in the inventory, so the endpoint cannot be used as a free image generator.
@@ -1810,10 +1810,11 @@ async function picture(env, name) {
   if (!item || (await quotaOut(env))) return null;
   // a signed-up home gets a share of new pictures a day, and pictures count towards the ceiling for all homes
   if (env.HOME && (!(await allow(env, 'pics', 1440, 40)) || !(await underCeiling(env)))) return null;
-  const style = ', photorealistic studio product photograph, one item only, whole item in frame and centred, plain pure white background, soft even lighting, soft contact shadow, true natural colours, sharp focus, no text, no labels, no logos, no brand names, no people, no hands';
+  const style = ', photorealistic studio product photograph, close-up, the whole item centred and filling most of the frame, plain pure white background, soft even lighting, soft contact shadow, true natural colours, sharp focus, no text, no labels, no logos, no brand names, no people, no hands';
   const subject = item.name.replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  // the image filter sometimes objects to ordinary grocery words (chicken breast, thighs, rump); the second try names only the kind of thing
-  const tries = ['A single ' + subject + style, 'A single grocery item from the ' + String(item.category || 'pantry').toLowerCase() + ' aisle in plain unprinted packaging' + style];
+  // The image filter sometimes objects to ordinary grocery words (chicken breast, thighs, rump), so there is a second wording.
+  // Both name the item: a picture of "something from the produce aisle" shows the wrong food, which is worse than no picture.
+  const tries = ['Product photo of ' + subject + ', only ' + subject + style, 'Food catalogue photo of ' + subject.toLowerCase() + ' sold at a grocery store' + style];
   let r = null;
   for (const prompt of tries) {
     try { r = await env.AI.run(env.IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 4 }); if (r && r.image) break; }
