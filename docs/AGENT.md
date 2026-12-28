@@ -1090,3 +1090,13 @@ The loop: Tote decides dinner, one tap says it was cooked, and that tap keeps th
 - **Conversation** (`cookSaid`): "what's for dinner?" and "we made <a dish in the book>", by code.
 - **Two phones**: a cooked meal's id is its day and meal, so tapping together takes the food once.
 - **Checks**: `npm run test:cook` (with `evals/cook-deep.mjs`, the edges), `npm run test:cook:browser`, `npm run test:cook:sim` (a simulation; its assumptions are at the top of the file). Not measured live: real PDFs, photo reading, the model, a real push, whether people come back.
+
+## A quieter bell (23 Dec 2026, branch `tote-bell-1`, merged 28 Dec)
+
+Merged except one line: the "Still have these?" check-in stays on Today, as the later screens have it.
+
+Sushmitha: too many notifications is a bad thing, and not everything is bought every time.
+- **One line per person** (`warnGroups` in `app.js`, `it.who` from `whoFor`): "5 foods to check for Leo", with every food named. Show me goes to them on Today (or to the item when there is one). Later sets the line aside until tomorrow; it returns at once when another food joins it or a warning changes. Today still lists every allergy warning.
+- **Running low is not an alert.** It left the bell, Today and the count, and so did the "Still have these?" card. It is on the List, and only for things this home keeps buying (`learned`) or marked essential. An essential that is out still shows on Today and in the bell.
+- Not changed: the phone reminder (at most one a day, for things bought regularly or essential).
+- `screens-audit.cjs`: the checks for running-low cards were replaced by their opposites, on her decision.

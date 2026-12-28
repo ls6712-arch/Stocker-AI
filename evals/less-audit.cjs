@@ -25,6 +25,11 @@ const URL = 'http://127.0.0.1:8799/';
 
   // ---- a new home: one shop so far, so nobody knows how often it shops ----
   await buy(-6, [A('Eggs', 7, { cat: 'Dairy' }), A('Oat Milk', 9, { unit: 'L', cat: 'Dairy' }), A('Butter', 8, { cat: 'Dairy' }), A('Sourdough', 10, { cat: 'Bakery' }), A('Olive Oil', 30, { unit: 'L' }), A('Basmati Rice', 9, { unit: 'kg' })]);
+  // not everything is bought every time (Sushmitha, 23 Dec): things bought once are never suggested
+  await p.reload(); await p.waitForTimeout(900); await openList();
+  check('things bought only once are not suggested', (await soon().count()) === 0, await soon().count() ? await soon().innerText() : '');
+  // the rest of this walk is about a home that keeps buying them
+  await p.route('**/api/items', async (r) => { if (r.request().method() !== 'GET') return r.continue(); const res = await r.fetch(), j = await res.json(); (j.items || []).forEach((i) => { i.learned = 1; }); await r.fulfill({ response: res, json: j }); });
   await p.reload(); await p.waitForTimeout(900); await openList();
   let n = await names();
   check('before I know how often this home shops, only what is due by tomorrow is suggested', n.join() === 'Eggs,Butter', n); // three at home, so a little faster than typical: butter (8 days) is due too
