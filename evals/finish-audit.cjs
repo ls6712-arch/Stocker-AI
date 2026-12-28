@@ -104,7 +104,7 @@ const URL = 'http://127.0.0.1:8799/';
   // materials and type
   const bars = () => p.evaluate(() => { const f = (s) => { const c = getComputedStyle(document.querySelector(s)); return c.backdropFilter || c.webkitBackdropFilter || 'none'; }; return { top: f('.appbar'), tabs: f('.tabs') }; });
   const glass = await bars();
-  check('The top bar and the tabs are frosted layers the page scrolls under', glass.top !== 'none' && glass.tabs !== 'none', glass);
+  check('The tabs are a frosted layer and the top bar is solid, so nothing shows through it', glass.top === 'none' && glass.tabs !== 'none', glass);
   const sizes = await p.evaluate(() => { const px = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize); const a = { sub: px('.sub'), tab: px('.tab'), h1: px('h1') }; document.documentElement.style.fontSize = '20px'; const b2 = { sub: px('.sub'), tab: px('.tab'), h1: px('h1') }; const wide = document.documentElement.scrollWidth > innerWidth + 1; document.documentElement.style.fontSize = ''; return { a, b: b2, wide }; });
   check('Text grows with the phone\'s text size setting, every size of it', Math.abs(sizes.b.sub / sizes.a.sub - 1.25) < 0.01 && Math.abs(sizes.b.tab / sizes.a.tab - 1.25) < 0.01 && Math.abs(sizes.b.h1 / sizes.a.h1 - 1.25) < 0.01, sizes);
   check('...without making the page scroll sideways', !sizes.wide, 'page is wider than the screen at the larger size');
