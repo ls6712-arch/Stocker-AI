@@ -112,15 +112,28 @@
   function why(e,what){var c=e&&e.code;return c==='offline'?what+' You seem to be offline, so nothing was changed.':c&&c!=='server'&&COPY[c]?COPY[c]:what+' Something went wrong on my side, and nothing was changed. Try again.'}
   function toast(msg,label,fn){clearTimeout(toastTimer);$('toastMsg').textContent=msg;var over=[].slice.call(document.querySelectorAll('dialog[open]')).pop();(over||document.body).append($('toast'));var b=$('toastBtn');b.hidden=!label;if(label){b.textContent=label;b.onclick=function(){$('toast').hidden=true;fn()}}
     $('toast').hidden=false;if(label&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}toastTimer=setTimeout(function(){$('toast').hidden=true},label?12000:5000)}
-  var WAIT={'Reading':['Reading your receipt','Squinting at the small print','Sorting things into rooms','Working out how long things keep','Nearly there'],
-    'Looking at the shelf':['Looking at the shelf','Counting what I can see','Working out what is what','Nearly there'],
-    'Listening back':['Listening back','Working out what changed'],'Thinking about dinner':['Looking at what you have','Checking what goes off first','Thinking about dinner'],
-    'Looking up that product':['Looking up that product','Reading the ingredient list']},waitTimer=null;
-  function setBusy(msg){busy=!!msg;$('busy').hidden=!msg;clearInterval(waitTimer);
+  /* Waiting. One line that is true for as long as it shows: nothing changes on a timer to look like progress. The photo just taken stays
+     on screen, grey rows stand where the answer will land, and after ten seconds it says it is taking longer. There is no Stop, because
+     the server may already be saving; "Keep using Tote" folds the wait into a strip, and the answer arrives when it is ready. */
+  var WAIT={'Reading the bill':'Reading your receipt','Reading the order':'Reading your order'},waitTimer=null,waitUrl='';
+  function waitSay(t){$('busyMsg').textContent=t;$('stripMsg').textContent=t}
+  function waitAway(on){$('busy').hidden=on||!busy;$('busyStrip').hidden=!(on&&busy)}
+  function waitPhoto(f){if(waitUrl)URL.revokeObjectURL(waitUrl);waitUrl=f?URL.createObjectURL(f):'';$('busyPhoto').src=waitUrl||'data:,';$('busyPhoto').hidden=!waitUrl}
+  function setBusy(msg,file){busy=!!msg;clearTimeout(waitTimer);$('busy').hidden=!msg;$('busyStrip').hidden=true;
+    waitPhoto(msg?file:null);
     if(!msg){if(window.Tote&&!$('app').hidden)render();return}
-    var lines=WAIT[msg]||WAIT[Object.keys(WAIT).filter(function(k){return msg.indexOf(k)===0})[0]]||[msg],i=0;$('busyMsg').textContent=lines[0];
-    waitTimer=setInterval(function(){i=Math.min(lines.length-1,i+1);$('busyMsg').textContent=lines[i]},3800);
-    var live=window.Tote&&Tote.mount($('toteBusy'),128,buddy()+' is working');$('toteBusy').hidden=!live;$('busyDoc').hidden=!!live;if(live){Tote.onTap=null;Tote.mood('think')}}
+    waitSay(WAIT[msg]||msg);$('busySub').textContent='Usually a few seconds.';
+    waitTimer=setTimeout(function(){$('busySub').textContent='Still working. Long receipts and photos can take up to a minute.'},10000);
+    var live=!file&&window.Tote&&Tote.mount($('toteBusy'),128,buddy()+' is working');$('toteBusy').hidden=!live;$('busyDoc').hidden=!!(live||file);if(live){Tote.onTap=null;Tote.mood('think')}}
+  $('busyAway').onclick=function(){waitAway(true)};$('busyStrip').onclick=function(){waitAway(false)};
+  /* a row that is leaving folds shut first. If the change fails the list is redrawn or the row comes back, so nothing is lost from sight */
+  function fold(row,fn){if(!row||matchMedia('(prefers-reduced-motion:reduce)').matches){fn();return}
+    row.style.height=row.offsetHeight+'px';row.classList.add('leaving');void row.offsetHeight;row.style.height='0px';row.style.opacity='0';row.style.paddingTop=row.style.paddingBottom='0';
+    setTimeout(function(){Promise.resolve(fn()).then(function(){},function(){}).then(function(){if(row.isConnected){row.classList.remove('leaving');row.removeAttribute('style')}})},300)}
+  /* things that have just arrived rise into place, one after another; a redraw of what was already there does not move */
+  function arrive(box){if(!box)return;var k=box.querySelectorAll(':scope > *, .card > .row, .need > .it');
+    for(var i=0,n=0;i<k.length&&n<8;i++){if(!k[i].offsetParent)continue;k[i].style.setProperty('--i',n++);k[i].classList.add('arrive')}
+    setTimeout(function(){for(var i=0;i<k.length;i++)k[i].classList.remove('arrive')},900)}
   /* adding to the list: if it is already there, say so, with one tap to add another (no sheet in the way) */
   async function addToList(text,quiet){var r=await api('/api/extras',{method:'POST',body:JSON.stringify({text:text,whole:!!quiet})});
     if(r.many){if(!quiet)toast(r.added.length+' added to your shopping list.'+(r.kept.length?' '+r.kept.join(', ')+(r.kept.length===1?' was':' were')+' already there.':''));return 'many'}
@@ -606,7 +619,7 @@
     tourCard(v);
     if(handoff){var hc=el('div','card'),ha=el('div','acts'),hs=el('label','btn primary filebtn','Scan the order'),hi=el('input'),hn=btn('btn','Not now',async function(){handoff=null;renderToday();try{await api('/api/handoff',{method:'DELETE'})}catch(er){}});
       hi.type='file';hi.accept='image/*';hi.setAttribute('aria-label','Pick a screenshot of your '+handoff.store+' order');hs.append(hi);hs.style.flex=hn.style.flex='1';
-      hi.addEventListener('change',function(){var f=hi.files&&hi.files[0];hi.value='';if(!f)return;scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order')});
+      hi.addEventListener('change',function(){var f=hi.files&&hi.files[0];hi.value='';if(!f)return;scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order',f)});
       hc.append(el('h3','','Has your '+handoff.store+' order arrived?'),el('p','sub','Take a screenshot of the order and I will put everything away. No typing.'));ha.append(hs,hn);hc.append(ha);v.append(hc)}
     if(!items.length){welcome(v);return}
     if(part.length){var wh=el('div','card'),wc=el('div','wrapchips');wh.append(el('h3','',"Who's home this week?"),el('p','sub','Tap anyone who is away. I stretch how long things last and plan dinners for who is here.'));
@@ -854,7 +867,7 @@
       if(sug.length>3&&!moreLow){more=btn('link','Show '+(sug.length-3)+' more',function(){moreLow=true;renderList()});more.style.minHeight='44px';cs.append(more)}
       v.append(ss)}
     if(!count)v.append(emptyCard('Pantry','Nothing to buy','Things land here when you run out, say they are low, or add them yourself.'));
-    function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));fn()};return ck}
+    function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));fold(ck.closest('.row'),fn)};return ck}
     if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Shop at '+shopName():'Order online'),cp=el('button','btn','Send the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
       so.onclick=function(){openShop(extras.map(function(x){return x.text}).concat(buy.map(function(i){return i.name})))};
       /* send it to whoever is shopping: the phone's own share sheet, and where there is none, a copy to paste into a message */
@@ -1417,16 +1430,17 @@
     slow_down:'That is a lot at once. Give me a few minutes to catch up, then try again.',
     empty:'Write something first.',owner_only:'That part belongs to the person who set Tote up.',offline:'You seem to be offline. Nothing was changed.',server:'Something went wrong on my side. Nothing was changed. Try again.'};
   var lastScan=null;
-  async function scan(doFetch,waitMsg){
-    if(busy)return;lastScan=[doFetch,waitMsg];setBusy(waitMsg);
-    try{var d=await doFetch();if(d&&d.check){setBusy(null);showCheck(d);return}var r=await commit(d);checked=null;setBusy(null);showResult(d,r)}
+  var STILL='Still working on the last one. Try again in a moment.';
+  async function scan(doFetch,waitMsg,file){
+    if(busy){toast(STILL);return}lastScan=[doFetch,waitMsg,file];setBusy(waitMsg,file);
+    try{var d=await doFetch();if(d&&d.check){setBusy(null);showCheck(d);return}var r=await commit(d);checked=null;setBusy(null);showResult(d,r);if(r&&r.changes&&r.changes.length&&tab==='today')arrive($('v-today'))}
     catch(e){setBusy(null);if(e.code==='locked')return;
       if(e.code==='licence')$('licDlg').showModal();
       else oops(COPY[e.code]||COPY.server)}
   }
   $('licOk').onclick=async function(){
     $('licOk').disabled=true;
-    try{await api('/api/agree',{method:'POST'});$('licDlg').close();if(lastScan)scan(lastScan[0],lastScan[1])}
+    try{await api('/api/agree',{method:'POST'});$('licDlg').close();if(lastScan)scan(lastScan[0],lastScan[1],lastScan[2])}
     catch(er){if(er.code!=='locked'){$('licDlg').close();toast('Could not accept the licence. Try again.')}}
     finally{$('licOk').disabled=false}
   };
@@ -1450,17 +1464,17 @@
     scan(async function(){
       var fd=await api('/api/scan/shelf/find',{method:'POST',body:JSON.stringify({image:ph.small,w:ph.w,h:ph.h})});
       if(!fd.boxes||!fd.boxes.length){var d0=await api('/api/scan/shelf',{method:'POST',body:JSON.stringify({image:ph.small})});URL.revokeObjectURL(ph.url);return d0}
-      $('busyMsg').textContent='Reading '+fd.boxes.length+(fd.boxes.length===1?' thing':' things')+' one by one';
+      waitSay('Reading '+fd.boxes.length+(fd.boxes.length===1?' thing':' things')+' one by one');
       var d=await api('/api/scan/shelf/read',{method:'POST',body:JSON.stringify({image:ph.small,boxes:fd.boxes,crops:fd.boxes.map(function(b){return {id:b.id,image:cropOf(ph,b)}})})});
-      d.photo=ph.url;return d},'Looking at the shelf')}
+      d.photo=ph.url;return d},'Looking at the shelf',f)}
   function photo(input,kind){input.addEventListener('change',function(){var f=input.files&&input.files[0];input.value='';if(!f)return;$('capDlg').close();
     if(kind==='shelf'&&pipe){pipeScan(f);return}
-    scan(async function(){return api('/api/scan/'+kind,{method:'POST',body:JSON.stringify({image:await shrink(f)})})},kind==='shelf'?'Looking at the shelf':'Reading the bill')})}
+    scan(async function(){return api('/api/scan/'+kind,{method:'POST',body:JSON.stringify({image:await shrink(f)})})},kind==='shelf'?'Looking at the shelf':'Reading the bill',f)})}
   photo($('billFile'),'bill');photo($('shelfFile'),'shelf');
   /* paste a screenshot of an order (or a photo of a receipt) anywhere in the app and I read it */
   document.addEventListener('paste',function(ev){if($('app').hidden||busy)return;var fs=ev.clipboardData&&ev.clipboardData.files,f=null;for(var i=0;fs&&i<fs.length;i++)if(/^image\//.test(fs[i].type)){f=fs[i];break}
     if(!f)return;ev.preventDefault();Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'),function(d){d.close()});
-    scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order')});
+    scan(async function(){return api('/api/scan/bill',{method:'POST',body:JSON.stringify({image:await shrink(f)})})},'Reading the order',f)});
 
   /* voice: talk to Tote right in the conversation. The phone's own speech-to-text when it has one (free, the words appear as you
      speak); otherwise a short recording that Tote transcribes. Either way it sends by itself when you pause, and the cross cancels. */
@@ -1526,7 +1540,7 @@
     scan(async function(){try{return await api(url+(em?'&empty=1':'&check=1'))}
       catch(e){if(!em&&e.code!=='locked'){checked={failed:COPY[e.code]||COPY.server,code:code};go('today')}throw e}},em?'Reading the empty pack':'Looking up that product')}
   function homeSig(){return JSON.stringify(profile?[profile.allergies,profile.rules,profile.avoid,profile.house,(profile.members||[]).map(function(m){return [m.name,m.allergies,m.rules,m.avoid,m.house]})]:[])}
-  function showCheck(d){d.sig=homeSig();checked=d;go('today');window.scrollTo(0,0)}
+  function showCheck(d){d.sig=homeSig();checked=d;go('today');window.scrollTo(0,0);arrive($('v-today').querySelector('.checked .pk-rows'))}
   /* the rows of the product screen. Dots: sugar, salt and fat use the UK front-of-pack traffic-light levels per 100 g (per
      100 ml for drinks); fibre uses the EU "source of" and "high" levels. Additives carry their rating; an unrated one is said so. */
   var LEVELS={sugar:['Sugar',5,22.5,2.5,11.25],salt:['Salt',0.3,1.5,0.3,0.75],sat:['Saturated fat',1.5,5,0.75,2.5],fat:['Fat',3,17.5,1.5,8.75]};
@@ -1563,12 +1577,14 @@
        The detail behind a row is one tap away. */
     var h=d.health,has=h&&typeof h.score==='number',top=el('div','pk-top'),t=el('div','grow');
     t.append(el('h3','',d.name||'This pack'),el('p','sub',[d.brand,d.size].filter(Boolean).join(' \u00b7 ')));top.append(t);
+    var warned=!!(L&&L.status==='warn');
     if(has){var n=el('div','pk-score '+(h.score>=75?'a':h.score>=50?'b':h.score>=25?'c':'d'));n.setAttribute('role','img');n.setAttribute('aria-label','Health score '+h.score+' of 100, '+h.band);
-      n.append(el('b','',String(h.score)),el('small','','of 100'),el('span','',h.band));top.append(n)}c.append(top);
-    if(has&&h.high)c.append(highMark(h.high));
+      n.append(el('b','',String(h.score)),el('small','','of 100'),el('span','',h.band));top.append(n)}
     var al=el('div','verdict '+(L?L.status:'unknown'));al.setAttribute('role',L&&L.status==='warn'?'alert':'status');
     al.append(el('b','',L?say[L.status]||'Checked':'No allergies on file'),el('span','',L?L.text:'You have not told me about any allergies or diets, so I have not checked it for anyone. The list is below.'));
-    var warned=L&&L.status==='warn';if(warned)c.append(al);
+    if(warned)c.append(al);
+    c.append(top);
+    if(has){var bar=el('div','scorebar '+n.className.split(' ')[1]),fill=el('i');fill.style.width=Math.max(2,Math.min(100,h.score))+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);c.append(bar);if(h.high)c.append(highMark(h.high))}
     packRows(c,d);
     if(!warned)c.append(al);
     var ing=String(d.ingredients||''),il=el('details','pk-more');il.open=!!warned;il.append(el('summary','','Ingredients'),el('p','inglist',ing?ing.charAt(0).toUpperCase()+ing.slice(1):'No ingredient list on file for this product. Read the pack.'));c.append(il);
@@ -2163,7 +2179,7 @@
   }
 
   async function start(){
-    try{await refresh();$('gate').hidden=true;$('app').hidden=false;$('tabbar').hidden=false;go((location.hash||'').slice(1)||tab,'start');pushSync();
+    try{await refresh();$('gate').hidden=true;$('app').hidden=false;$('tabbar').hidden=false;go((location.hash||'').slice(1)||tab,'start');$('boot').hidden=true;arrive($('v-'+tab));pushSync();
       if(/[?&]n=1\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e2){}openNudges()}
       var skip=false;try{skip=localStorage.getItem('stocker.profSkip')==='1'}catch(e){}if(!profile&&!skip)openHello()}
     catch(e){if(e.code==='setup')showGate('There is no passcode yet. Set one in the Worker settings as a secret named APP_PIN.');

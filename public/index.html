@@ -593,6 +593,41 @@ dialog.sheet h2{font-size:1.5rem}
 .lowline{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 16px;border:0;border-radius:16px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.lowline b{color:var(--accent)}
 .promises{margin:0 0 16px;padding-left:1.25rem}.promises li{padding:8px 0}.promises b,.promises span{display:block}.promises span{color:var(--muted)}
 .how summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer}
+
+/* ---- Shelf Label (28 Dec 2026): paper and ink, one green; red and mustard only for warnings. Waiting keeps your place. ---- */
+:root{--bg:#F6F4EE;--surface:#FFFFFF;--surface2:#EFECE3;--fg:#17261F;--muted:#55635C;--line:#DDDAD0;--bad:#A8321F;--bad-bg:#F8E3DE;--warn:#8A5A00;--warn-bg:#FBEDC9}
+@media (prefers-color-scheme: dark){:root{--hero-a:#19231F;--hero-b:#19231F;--bg:#0E1512;--surface:#19231F;--surface2:#222E29;--fg:#EEF2EC;--muted:#9FAEA6;--line:#33413B;--bad:#FF9A90;--bad-bg:#45201C;--warn:#F5C063;--warn-bg:#3D2E0E}}
+@media (prefers-contrast: more){:root{--muted:#2F3B35;--line:#A9A598}}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark){:root{--muted:#D5DED9;--line:#7C8B84}}
+/* the wait is a page of its own, not a dark card over everything */
+.busy{background:var(--bg);place-items:start center;overflow-y:auto;padding:calc(32px + env(safe-area-inset-top,0px)) 24px 24px}
+.busy .box{background:none;box-shadow:none;padding:0;width:100%;max-width:360px;gap:12px}
+.busy b{font-family:var(--display);font-size:1.5rem;line-height:1.15;letter-spacing:-.02em}
+#busyPhoto{max-width:70%;max-height:34vh;border-radius:16px;box-shadow:var(--shadow)}
+.skel{display:flex;flex-direction:column;gap:10px;width:100%}
+.skel i{display:block;height:52px;border-radius:16px;background:var(--surface2)}
+.busystrip{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:14;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 16px;border:0;border-radius:16px;background:var(--surface);color:var(--fg);font:inherit;font-weight:600;text-align:left;box-shadow:0 2px 6px rgba(6,14,12,.14),0 12px 28px rgba(6,14,12,.18)}
+.busystrip[hidden],#busyPhoto[hidden]{display:none}
+.busystrip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent)}.busystrip span{flex:1}.busystrip b{color:var(--accent)}
+/* before the first answer: grey shapes, and only if it takes more than 0.3 seconds */
+.boot{position:fixed;inset:0;z-index:1;pointer-events:none;background:var(--bg);padding:calc(72px + env(safe-area-inset-top,0px)) 20px 0;opacity:0;animation:appear 0s .3s forwards}
+.boot .skel{max-width:520px;margin:0 auto}.boot .t{width:45%;height:34px}.boot .h{height:220px;border-radius:24px}
+@keyframes appear{to{opacity:1}}
+.boot[hidden],#gate:not([hidden])~.boot{display:none}
+/* a warning is the first and largest thing on the scan result, and it never slides or bounces */
+.verdict.warn{background:#A8321F;color:#fff;border-radius:18px;padding:16px 18px}
+.verdict.warn b{font-family:var(--display);font-size:1.625rem;line-height:1.1;letter-spacing:-.02em;color:#fff}.verdict.warn span{color:#fff;font-size:1rem}
+.scorebar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.scorebar i{display:block;height:100%;border-radius:4px}
+.scorebar.a i{background:#157a3c}.scorebar.b i{background:#4d7c0f}.scorebar.c i{background:#b45309}.scorebar.d i{background:#b91c1c}
+.leaving{overflow:hidden;pointer-events:none;min-height:0!important}
+@media (prefers-reduced-motion:no-preference){
+  .arrive{animation:arrive .3s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 60ms)}
+  @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+  .verdict.warn{animation:fadein .12s ease both}@keyframes fadein{from{opacity:0}}
+  .scorebar i{animation:fill .6s cubic-bezier(.2,.8,.2,1) backwards}@keyframes fill{from{width:0}}
+  .skel i,.busystrip i{animation:breathe 1.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.55}}
+  .leaving{transition:height .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .3s}
+}
 </style>
 </head>
 <body>
@@ -1083,7 +1118,9 @@ dialog.sheet h2{font-size:1.5rem}
   </div>
 </dialog>
 
-<div class="busy" id="busy" hidden role="status" aria-live="polite"><div class="box"><div class="totehost" id="toteBusy"></div><div class="doc" id="busyDoc"><div class="scanline"></div></div><b id="busyMsg">Reading</b><span class="sub">This can take up to a minute.</span></div></div>
+<div class="boot" id="boot" aria-hidden="true"><div class="skel"><i class="t"></i><i class="h"></i><i></i><i></i></div></div>
+<div class="busy" id="busy" hidden role="status" aria-live="polite"><div class="box"><div class="totehost" id="toteBusy"></div><div class="doc" id="busyDoc"><div class="scanline"></div></div><img id="busyPhoto" alt="The photo you just took" hidden><b id="busyMsg">Reading</b><span class="sub" id="busySub">Usually a few seconds.</span><div class="skel" aria-hidden="true"><i></i><i></i><i></i></div><button type="button" class="btn" id="busyAway">Keep using Tote</button></div></div>
+<button type="button" class="busystrip" id="busyStrip" hidden><i aria-hidden="true"></i><span id="stripMsg">Reading</span><b>Show</b></button>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden></button></div>
 
 <script src="/barcode.js"></script>

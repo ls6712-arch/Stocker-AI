@@ -1100,3 +1100,12 @@ Sushmitha: too many notifications is a bad thing, and not everything is bought e
 - **Running low is not an alert.** It left the bell, Today and the count, and so did the "Still have these?" card. It is on the List, and only for things this home keeps buying (`learned`) or marked essential. An essential that is out still shows on Today and in the bell.
 - Not changed: the phone reminder (at most one a day, for things bought regularly or essential).
 - `screens-audit.cjs`: the checks for running-low cards were replaced by their opposites, on her decision.
+
+## Waiting, arriving and the Shelf Label look (28 Dec 2026)
+
+- **The wait is a page, not a dark card** (`setBusy` in `app.js`): the photo just taken, one line that stays true (no timer rotation), grey rows, and after ten seconds "Still working". No Stop, because the server may already be saving; "Keep using Tote" folds it into a strip and a second photo is refused in words.
+- **Arriving and leaving**: grey shapes after 0.3s on a slow first load (`#boot`); new things rise in 60ms apart (`arrive`); a ticked list row folds shut (`fold`). All off when the phone asks for less motion.
+- **Look**: paper `#F6F4EE`, ink `#17261F`, green `#0E6B5C`; red and mustard only for warnings. On a scan, a warning stands above the product and its score, and the score has a bar.
+- Not done from the canvas: a new Today layout, row folding on At home and Today, a Stop button. Not measured: a real phone.
+
+Checks: `evals/waiting-audit.cjs` (23).
