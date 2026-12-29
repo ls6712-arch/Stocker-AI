@@ -875,7 +875,7 @@
       v.append(ss)}
     if(!count)v.append(emptyCard('Pantry','Nothing to buy','Things land here when you run out, say they are low, or add them yourself.'));
     function tick(label,fn){var ck=el('button','check');ck.type='button';ck.setAttribute('aria-label',label);ck.onclick=function(){if(!ck.firstChild)ck.append(icon('M6 12l4 4 8-9'));leave(ck.closest('.row'),fn)};return ck}
-    if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Shop at '+shopName():'Order online'),cp=el('button','btn','Send the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
+    if(count){var top=el('div','acts'),so=el('button','btn primary',shops.length?'Find on '+shopName():'Order online'),cp=el('button','btn','Send the list');so.type=cp.type='button';so.style.flex=cp.style.flex='1';
       so.onclick=function(){openShop(extras.map(function(x){return x.text}).concat(buy.map(function(i){return i.name})))};
       /* send it to whoever is shopping: the phone's own share sheet, and where there is none, a copy to paste into a message */
       cp.onclick=function(){var text='Shopping list\n'+extras.map(function(x){return '- '+x.text}).concat(buy.map(function(i){return '- '+i.name+(i.store?' ('+i.store+')':'')})).join('\n');
@@ -888,17 +888,19 @@
       var outN=buy.filter(function(i){return i.qty<=0}).length,lowN=buy.length-outN;
       tx.append(el('h2','',count+' to buy'),el('div','sub',[outN?outN+' ran out':'',lowN?lowN+' running low':'',extras.length?extras.length+' added by you':''].filter(Boolean).join(', ')));hd.append(tx,stack);sum.append(hd,top);v.append(sum);
       var known=buy.concat(extras).filter(function(q){return q.paid&&q.paid.amount>0}),cur0=known.length?known[0].paid.currency:'';known=known.filter(function(q){return q.paid.currency===cur0});
-      if(known.length)sum.append(el('p','sub','About '+cash(known.reduce(function(t,q){return t+q.paid.amount},0),cur0)+' last time for '+(known.length===count?'everything here':known.length+' of these '+count)+', from receipts and orders you scanned.'))}
+      if(known.length*2>count)sum.append(el('p','sub','About '+cash(known.reduce(function(t,q){return t+q.paid.amount},0),cur0)+' last time for '+(known.length===count?'everything here':known.length+' of these '+count)+', from receipts and orders you scanned.'))}
     var order=Object.keys(AREA);
     function aisle(it){var a=areaOf(it),k=kindOf(it);return a==='Kitchen'?(k==='Other'?'Kitchen':kindLabel(k)):roomLabel(a)}
     function aord(it){var a=areaOf(it),ki=ROOM_CATS[a].indexOf(it.category);return order.indexOf(a)*100+(ki<0?99:ki)}
     buy.sort(function(a,b){return aord(a)-aord(b)||plan(a).days-plan(b).days});
-    var c=null,last=null;
+    if(count)v.append(el('p','sub','Tap the box when you\u2019ve bought it. Tap a name to change or remove it.'));
+    var c=null,last=null,head=null;
+    buy.sort(function(a,b){return (a.qty>0)-(b.qty>0)});
     buy.forEach(function(it){var p=plan(it),ai=aisle(it);
-      if(!c){c=el('div','card tight buys');v.append(c)}if(ai!==last){last=ai;c.append(el('p','grp',ai))}
-      var why=it.qty<=0?(it.learned?'You ran out. You buy it about every '+every(it.finish_days):"You're out"):it.low?'Running low':stale(it)?'My guess: '+outSince(it):p.days<=0?'My guess: about to run out':'My guess: out by '+fmt(p.date);
-      var r=el('div','row'),g=el('button','grow rowbtn');g.type='button';g.setAttribute('aria-label','Change or remove '+it.name);r.style.minHeight='64px';var st=it.qty<=0?['bad',why]:it.low?['warn',why]:null,more=[it.owner?it.owner+"'s":'',st?'':why,it.store?'last bought at '+it.store:'',it.paid?cash(it.paid.amount,it.paid.currency)+' last time':''].filter(Boolean).join(', ');
-      g.append(el('div','name',fullName(it)));if(st)g.append(el('span','pill '+st[0],st[1]));if(more)g.append(el('div','sub',more.charAt(0).toUpperCase()+more.slice(1)));
+      var h=it.qty<=0?'You\u2019re out':'Running low or soon';if(h!==head){head=h;last=null;c=el('div','card tight buys');c.append(el('h2','buyh',h));v.append(c)}if(ai!==last){last=ai;c.append(el('p','grp',ai))}
+      var why=it.qty<=0?(it.learned?'you buy it about every '+every(it.finish_days):''):it.low?'':stale(it)?'My guess: '+outSince(it):p.days<=0?'My guess: about to run out':'My guess: out by '+fmt(p.date);
+      var r=el('div','row'),g=el('button','grow rowbtn');g.type='button';g.setAttribute('aria-label','Change or remove '+it.name);r.style.minHeight='64px';var more=[it.owner?it.owner+"'s":'',why,it.store?'last bought at '+it.store:'',it.paid?cash(it.paid.amount,it.paid.currency)+' last time':''].filter(Boolean).join(', ');
+      g.append(el('div','name',fullName(it)));if(more)g.append(el('div','sub',more.charAt(0).toUpperCase()+more.slice(1)));
       if(why.indexOf('My guess')===0)g.append(el('span','pill plain','Estimate'));
       if(it.warn)g.append(el('span','pill bad','Check label: '+it.warn));g.onclick=function(){openRow(null,it)};
       r.append(iconFor(it),g,tick('Mark '+it.name+' as bought',function(){restock(it)}));c.append(r)});
@@ -907,7 +909,6 @@
         if(x.warn)g.append(el('span','pill bad','Check label: '+x.warn));g.onclick=function(){openRow(x,null)};
         r.append(catIcon(x.kind||'Other'),g,tick('Mark '+x.text+' as bought',async function(){try{await api('/api/extras/'+x.id,{method:'DELETE'});await refresh();toast('Ticked off '+x.text+'.','Undo',putBack(x.text))}catch(er){if(er.code!=='locked')toast(why(er,'Could not save that.'))}}));ce.append(r)});
       v.append(se)}
-    if(count)v.append(el('p','sub','Tick something when you buy it. Tap its name to change or remove it. Tracked items are restocked at home.'));
     suggest();
     var more=btn('btn block',moreIdeas?'Hide ideas':'Ideas to add: staples and checklists',function(){moreIdeas=!moreIdeas;renderList()});more.id='moreIdeas';more.setAttribute('aria-expanded',moreIdeas?'true':'false');v.append(more);
     if(moreIdeas){starterCard(v);kitsSection(v)}
@@ -1089,7 +1090,7 @@
   var TITLES={today:'Today',pantry:'At home',list:'Buy next',log:'Health scores',cook:'Cook'};
   function render(){renderToday();renderPantry();renderList();renderLog();if($('itemDlg').open)drawItem();
     $('barDate').textContent=today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});$('barTitle').textContent=TITLES[tab];
-    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy();
+    $('menuBtn').textContent=initial();$('tellText').textContent='Tell '+buddy()+' what ran out';
     /* the helper's own name everywhere it is mentioned */
     $('tellMic').setAttribute('aria-label','Talk to '+buddy());$('menuScoreT').textContent='How '+buddy()+' is doing';
     if($('nudgeDlg').open)drawNudges()}

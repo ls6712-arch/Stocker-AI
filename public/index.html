@@ -406,9 +406,8 @@ button:active:not(:disabled),a.btn:active,label.btn:active,label.tile:active{tra
 .qty button::after{content:"";position:absolute;inset:-2px}
 .msg .fb::after{content:"";position:absolute;inset:-6px 0}
 .rooms,.chips{overscroll-behavior-x:contain}
-/* the bars are frosted layers the page scrolls under; only where the browser can blur, so text never shows through sharp */
+/* the tab bar is a frosted layer the page scrolls under; the top bar stays solid so nothing shows through it; only where the browser can blur, so text never shows through sharp */
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .appbar{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
   .tabs{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
 }
 /* content softens where it meets the top bar, only once something has scrolled under it */
@@ -545,7 +544,10 @@ main,.view{gap:28px}
 .stack{display:flex;flex:none}.stack .ico.pic,.stack .ico{width:40px;height:40px;border-radius:12px;border:2px solid var(--surface)}.stack .ico+.ico{margin-left:-12px}
 .card.tight.buys{padding-bottom:4px}.buys .grp{padding:12px 0 0}.buys .row+.grp{border-top:1px solid var(--line);margin-top:4px}
 .buys .rowbtn{gap:3px;padding:8px 0}
-#v-list .check{border-color:var(--accent)}
+#v-list .check{border:0;background:none;position:relative}
+#v-list .check::before{content:"";position:absolute;width:26px;height:26px;border-radius:8px;border:2px solid var(--accent);background:var(--surface)}
+#v-list .check svg{position:relative;width:18px;height:18px}
+.buys .buyh{margin:0;padding:14px 0 0;font-size:1.125rem}
 
 .grp{letter-spacing:.06em;font-weight:600}
 /* the Food tab */
@@ -705,7 +707,7 @@ dialog.sheet h2{font-size:1.5rem}
 
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
   <div class="tellwrap"><div class="tellbar">
-    <button type="button" class="tellgo" id="tellOpen"><span class="face"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span id="tellText">Tell Tote</span></button>
+    <button type="button" class="tellgo" id="tellOpen"><span class="face"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span id="tellText">Tell Tote what ran out</span></button>
     <button type="button" class="round go" id="tellMic" aria-label="Talk to Tote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   </div></div>
   <div class="tabs"><div class="in">
