@@ -2585,6 +2585,8 @@ function route(raw, name) {
   if (HEALTH.test(t) && !asks) return 'answer';
   if (LATER.test(t) && !asks && !DONE.test(unsaid(t))) return 'answer'; // a plan or a maybe is not something that happened
   if (OFFTOPIC.test(t)) return 'answer';
+  // short and with no verb, yet they say how the home stands: "no butter left", "not much milk left", "shopping list: limes"
+  if (!t.includes('?') && /^(?:no [a-z' -]+ left|not (?:much|many) [a-z' -]+ left|nothing left of [a-z' -]+|(?:shopping|grocery) list ?: [a-z0-9' ,-]+)[.!]*$/i.test(t)) return 'update';
   if (CHAT.test(t) && !asks && !did) return 'answer';
   if (WH.test(t) && !asks) return 'answer';
   if (t.split(/\s+/).length <= 3 && !asks && !did && !/\d/.test(t) && !/^(add|need|buy|get|grab|bought|purchased|restocked|used|finished)\b/i.test(t)) return 'answer';
@@ -2893,6 +2895,10 @@ Butter|pcs|Kitchen:Dairy|60|21
 Cheese|pcs|Kitchen:Dairy|30|14|cheddar,mozzarella,parmesan,swiss cheese,cheese slices
 Cream Cheese|pcs|Kitchen:Dairy|21|14
 Yogurt|pcs|Kitchen:Dairy|14|7|yoghurt,greek yogurt,curd,dahi
+Half and Half|pcs|Kitchen:Dairy|10|10
+Maple Syrup|pcs|Kitchen:Pantry|365|30|pancake syrup
+Salsa|pcs|Kitchen:Pantry|180|14
+Hand Soap|pcs|Household:Bathroom|0|30|hand wash
 Cream|pcs|Kitchen:Dairy|10|10|heavy cream,sour cream,whipping cream
 Paneer|pack|Kitchen:Dairy|7|7
 Ghee|pcs|Kitchen:Pantry|180|45
@@ -3042,7 +3048,7 @@ const STAPLES = new Map();
 for (const line of STAPLE_LIST.split('\n')) {
   const [name, unit, where, keeps, lasts, other] = line.split('|');
   const [area, category] = where.split(':');
-  const fact = { name, unit, area, category, shelfLifeDays: Number(keeps), finishDays: Number(lasts) };
+  const fact = { name, unit, area, category, shelfLifeDays: Number(keeps), finishDays: Number(lasts), other: other ? other.split(',') : [] };
   for (const n of [name].concat(other ? other.split(',') : [])) if (!STAPLES.has(normKey(n))) STAPLES.set(normKey(n), fact);
 }
 // "organic whole milk" -> "whole milk" -> "milk": the closest thing known, by dropping words from the front
@@ -3050,6 +3056,21 @@ function stapleFor(name) {
   const w = normKey(name).split(' ');
   for (let i = 0; i < w.length; i++) { const f = STAPLES.get(w.slice(i).join(' ')); if (f) return f; }
   return null;
+}
+// Four everyday names stand for several different things. What was actually bought is kept ("Orange Juice", not "Juice"; "Peanuts",
+// not "Nuts"), so the list says which one to buy and an allergy home can tell them apart.
+const BROAD = new Set(['Juice', 'Nuts', 'Cooking Oil', 'Lentils', 'Cream', 'Soda']);
+// How tills shorten words. Only spellings with one meaning; anything else is still handed back to be added with a tap.
+const TILL = { chkn: 'chicken', brst: 'breast', bnls: '', sknls: '', lrg: '', hvy: 'heavy', whip: 'whipping', chkpeas: 'chickpeas', pnut: 'peanut', btr: 'butter', crmy: '' };
+// Pairs that only mean one thing together ("det" or "med" alone could be anything).
+const TILL_PAIRS = [[/\b(?:bf|beef) grnd\b|\bgrnd (?:bf|beef)\b|\bbeef ground\b/, 'ground beef'], [/\broma tom\b/, 'tomatoes'], [/\bchdr blk\b/, 'cheddar'], [/\blndry det\b|\blaundry det\b/, 'laundry detergent'], [/\btrsh bags?\b/, 'trash bags'], [/\bfrsh mozz\b|\bfresh mozz\b/, 'mozzarella'], [/\bpizza pepp\b/, 'pizza'], [/\bcrm cheese\b/, 'cream cheese'], [/\bdsh soap\b/, 'dish soap'], [/\bhand soap refill\b/, 'hand soap'], [/\bsalsa (?:med|mild|hot)\b/, 'salsa'], [/\borg baby spnch\b|\bbaby spnch\b|\bspnch\b/, 'spinach'], [/\bswt potato(?:es)?\b/, 'sweet potatoes'], [/\bwhl mlk\b|\bmlk whl\b/, 'whole milk'], [/\bylw onions?\b/, 'onions']];
+const tillWords = (t) => TILL_PAIRS.reduce((x, [from, to]) => x.replace(from, to), t).replace(/[a-z]+/g, (w) => (Object.prototype.hasOwnProperty.call(TILL, w) ? TILL[w] : w))
+  .replace(/\bfl\.? ?oz\b/g, 'oz').replace(/\b(?:pt|qt)\b/g, ' ').replace(/\bhalf ?(?:&|n|and) ?half\b/g, 'half and half')
+  .replace(/\bmilk (whole|skim)\b/g, '$1 milk').replace(/\b(eggs?) (?:large|medium)\b/g, '$1').replace(/\bice cream (?:van|vanilla|choc|chocolate|strawberry)\b/g, 'ice cream').replace(/\s+/g, ' ').trim();
+function exactly(words, fact) {
+  if (!fact || !BROAD.has(fact.name)) return '';
+  const k = ' ' + normKey(words) + ' ', hit = (fact.other || []).filter((o) => !/^(?:oil|dal|dhal)$/.test(o) && k.includes(' ' + normKey(o) + ' ')).sort((a, b) => b.length - a.length)[0];
+  return hit ? titleCase(hit) : '';
 }
 async function factFor(env, name) {
   const w = normKey(name).split(' ');
@@ -3606,6 +3627,15 @@ const VERB_RE = new RegExp('\\b(?:' + [
 ].join('|') + ')\\b', 'g');
 const LIST_TO = /\s+(?:on|to|onto|in|into)\s+(?:the|my|our)?\s*(?:shopping\s+|grocery\s+)?(?:list|cart)$/;
 const BAIL_WORDS = /\b(if|when|whenever|maybe|might|probably|perhaps|tomorrow|later|tonight|next|soon|not|never|no longer|dont|don't|didnt|didn't|havent|haven't|hasnt|hasn't|wont|won't|cant|can't|isnt|isn't|arent|aren't|wasnt|wasn't|instead|actually|sorry|oops|wait|meant|mean|for|someone|neighbou?r|sister|brother|mum|mom|dad|mother|father|friend|wife|husband|roommate|flatmate|her|his|their|they|cook|cooking|made|make|making|bake|baked|baking|fry|fried|recipe|dinner|lunch|breakfast|remind|note|freez\w*|because|but|or|either|about|around|roughly|half|most|few|several|enough|each|every|everything|it|them|that|this|those|these|thing|things|stuff|went|gone bad|expired|spilled|spilt|opened|should|would|could|will|shall|can)\b/;
+// A word that stops code reading ("cooking", "baking", "half") means nothing of the sort inside the name of a thing: "out of cooking
+// oil" and "used up the baking soda" are plain. Names Tote knows, and names this home already keeps, are set aside before that look.
+let NAMED_BAIL = null;
+function maskNames(t, rows) {
+  NAMED_BAIL = NAMED_BAIL || [...STAPLES.keys()].filter((k) => k.includes(' ') && BAIL_WORDS.test(k));
+  const own = (rows || []).map((r) => r.name.toLowerCase()).filter((n) => n.includes(' ') && BAIL_WORDS.test(n));
+  for (const n of own.concat(NAMED_BAIL, ['cooking oil', 'cooking spray', 'baking soda', 'baking powder'])) t = t.split(n).join('item');
+  return t;
+}
 async function quickParse(env, raw, rows, profile, history, ai) {
   let t = unhail(fixTypos(scrub(String(raw))), profile && profile.buddy).toLowerCase().replace(/[‘’`]/g, "'").replace(/["“”]/g, '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, ' ').replace(/\s+/g, ' ').trim();
   // "do we have eggs? also add bread to the list": the question is answered afterwards, and code still reads the update
@@ -3615,6 +3645,8 @@ async function quickParse(env, raw, rows, profile, history, ai) {
   if (/^(?:add|put|pop|stick)\b[^?]*\?$/.test(t)) t = t.slice(0, -1).trim(); // "can you add eggs?" is a request, not a question
   // where and when it happened does not change what happened: "picked up bleach on the way home", "6 cans of tuna in the pantry now"
   for (let i = 0; i < 2; i++) t = t.replace(/\s+(?:now|right now|on the way home|this morning|earlier|today|just now|(?:at|from) (?:the )?[a-z' ]{2,24}(?:store|shop|market|mart|pharmacy|butcher|bakery|costco|target|walmart|aldi|lidl|tesco|kroger|trader joe'?s)|(?:in|to|into) the (?:fridge|freezer|pantry|cupboard|cabinet|bathroom))$/, '').trim();
+  // "next shop: limes", "for the next trip: eggs": not bought yet, so it is for the list
+  t = t.replace(/^(?:for )?(?:the |our |my )?next (?:(?:grocery|food) )?(?:shop|run|trip|order)\s*:\s*(?=\S)/, 'need to buy ');
   // "Costco run: 2 butter, 1 olive oil": a shop named in front of the things is a purchase
   t = t.replace(/^(?:(?:the|my|our|a|big|quick|weekly) )?(?:[a-z']+ ){0,2}(?:run|haul|trip|shop|order|delivery)\s*[:-]\s*(?=\S)/, 'bought ');
   // why it went does not change what went: "threw out 2 tomatoes, they went bad"
@@ -3640,6 +3672,8 @@ async function quickParse(env, raw, rows, profile, history, ai) {
   // "actually there are 10 bananas": said with a number, it is simply how things are
   t = t.replace(/^actually,?\s+(?=(?:we|i|there)\b.*(?:\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen)\b))/, '');
   // "don't forget cilantro", "remember to get stamps": something to buy
+  // "remind me to buy apples" is the list. With a time or a day in it ("... on friday") it is left to the model.
+  { const r3 = t.match(/^remind (?:me|us) to (?:buy|get|pick up|grab) (?:the |some |more )?(.+)$/); if (r3 && !/\b(?:on|at|by|before|after|when|this|next|every|in)\b/.test(r3[1])) t = 'need to buy ' + r3[1]; }
   { const m3 = t.match(/^(?:and )?(?:don't|dont|do not) forget (?:to (?:buy|get|pick up|grab) )?(?:the |some |more )?(.+)$/) || t.match(/^remember to (?:buy|get|pick up|grab) (?:the |some |more )?(.+)$/); if (m3) t = 'need to buy ' + m3[1]; }
   t = everydayWords(t, rows, profile);
   const own = everydayAction(t, rows, profile);
@@ -3662,7 +3696,7 @@ async function quickParse(env, raw, rows, profile, history, ai) {
     const r = findRow(asked[0], rows);
     return mkActions([{ action: 'list', name: r && r !== 'many' ? r.name : capFirst(asked[0]) }]);
   }
-  if (BAIL_WORDS.test(t.replace(/\bhalf a dozen\b/g, '6').replace(/\b(?:used|ate|had|drank) up\b/g, ' used up '))) return null;
+  if (BAIL_WORDS.test(maskNames(t, rows).replace(/\bhalf a dozen\b/g, '6').replace(/\b(?:used|ate|had|drank) up\b/g, ' used up '))) return null;
   t = t.replace(/\bhalf a dozen\b/g, '6');
   const sentence = [], verbOf = new Map();
   // whole-sentence forms first
@@ -3710,7 +3744,7 @@ async function quickParse(env, raw, rows, profile, history, ai) {
       const known = STAPLES.get(normKey(it.name));
       if (known && it.name.length <= 3) it.name = known.name.toLowerCase();
       // "need help" is not shopping: a bare "need X" only goes on the list when X is a thing I know, or the list is named
-      if (kind === 'list' && !findRow(it.name, rows) && !STAPLES.has(normKey(it.name)) && !stapleFor(it.name) && !/^(add|put|pop|stick)$/.test(verbOf.get(obj0) || '') && !LIST_TO.test(obj0)) return null;
+      if (kind === 'list' && !findRow(it.name, rows) && !STAPLES.has(normKey(it.name)) && !stapleFor(it.name) && (itemMatch(it.name) || {}).rest !== '' && !/^(add|put|pop|stick)$/.test(verbOf.get(obj0) || '') && !LIST_TO.test(obj0)) return null;
       const near = findRow(it.name, rows), r = near && near !== 'many' && (kind === 'add' || kind === 'list') && otherStaple(near.name, it.name) ? null : near;
       if (it.qty === 0 && kind !== 'set') return null; // "used 0 eggs" is not all of them, and "bought 0 eggs" is not one
       // "a bag of dog food" is one Dog Food; "a box of eggs" is not one egg: a pack of something counted by the piece is left to the model
@@ -3718,7 +3752,7 @@ async function quickParse(env, raw, rows, profile, history, ai) {
       if (r === 'many' || (r && it.pack && r.unit !== 'pack' && !whole && kind !== 'list' && kind !== 'unlist')) return null;
       const qIn = (to) => (it.qty === null ? null : whole ? it.qty : it.dozen && to === 'pack' ? it.dozen : it.unit && it.unit !== 'pcs' && it.unit !== 'pack' ? convert(it.qty, it.unit, to) : it.unit && it.unit !== to ? null : it.qty);
       if (kind === 'unlist') { acts.push({ action: 'unlist', name: r ? r.name : titleCase(it.name) }); continue; }
-      if (kind === 'list') { acts.push({ action: 'list', name: r ? r.name : (it.qty && it.qty > 1 ? it.qty + ' ' : '') + titleCase(it.name) }); continue; }
+      if (kind === 'list') { const own = r && !(BROAD.has(r.name) && normKey(r.name) !== normKey(it.name) && exactly(it.name, stapleFor(it.name))); acts.push({ action: 'list', name: own ? r.name : (it.qty && it.qty > 1 ? it.qty + ' ' : '') + titleCase(it.name) }); continue; }
       if (kind === 'low') { acts.push(r ? { action: 'low', name: r.name } : { action: 'list', name: titleCase(it.name) }); continue; }
       if (kind === 'out') { if (r) acts.push({ action: 'use', name: r.name, quantity: 0, unit: r.unit }); else acts.push({ action: 'list', name: titleCase(it.name) }); continue; }
       if (kind === 'gone') {
@@ -3769,6 +3803,18 @@ const tracked = (name, rows) => { const r = findRow(String(name || '').replace(/
 function everydayWords(t, rows, profile) {
   t = t.replace(/\boutta\b/g, 'out of').replace(/\b([a-z]+)'s (?=(?:running|getting|almost|nearly)\b)/g, '$1 is ');
   let m;
+  // "we have no milk left", "there's no more rice", "that was the last of the milk": out of it, for a thing this home keeps
+  if (((m = t.match(/^(?:we (?:have|'ve got|have got|got)|there(?:'s| is| are)) no (?:more )?([a-z' -]+?)(?: left)?$/)) || (m = t.match(/^no (?:more )?([a-z' -]+?) left$/)) || (m = t.match(/^that (?:was|is) the last of (?:the |our )?([a-z' -]+)$/))) && tracked(m[1], rows)) return 'out of ' + m[1];
+  if ((m = t.match(/^(?:the |my |our )?([a-z -]+?)'s all gone$/)) && tracked(m[1], rows)) return m[1] + ' is all gone';
+  if ((m = t.match(/^(?:we're |we are |i'm |i am )?running short (?:of|on) ([a-z' -]+)$/)) && tracked(m[1], rows)) return 'low on ' + m[1];
+  // "we have zero eggs", "nothing left of the butter", "the coffee ran out", "we are completely out of rice", "not much milk left"
+  if (((m = t.match(/^(?:we (?:have|'ve got|have got|got)) zero ([a-z' -]+?)(?: left)?$/)) || (m = t.match(/^(?:there(?:'s| is) )?nothing left of (?:the |our )?([a-z' -]+)$/)) || (m = t.match(/^(?:the |our )?([a-z' -]+?) (?:has )?(?:ran|run) out$/)) || (m = t.match(/^(?:we are|we're|i am|i'm) (?:completely|totally|fully) out of ([a-z' -]+)$/))) && tracked(m[1], rows)) return 'out of ' + m[1];
+  if (((m = t.match(/^(?:there(?:'s| is) )?not (?:much|many) ([a-z' -]+?) left$/)) || (m = t.match(/^(?:we are|we're) (?:almost|nearly) out of ([a-z' -]+)$/))) && tracked(m[1], rows)) return 'low on ' + m[1];
+  if ((m = t.match(/^(?:we )?(?:gotta|got to|have got to|have to|need to) get (?:some |more )?([a-z' -]+)$/)) && (tracked(m[1], rows) || STAPLES.has(normKey(m[1])))) return 'need to buy ' + m[1];
+  if ((m = t.match(/^(?:for the )?(?:shopping|grocery) list ?: ?([a-z0-9' ,-]+)$/))) return 'add ' + m[1] + ' to the list';
+  if ((m = t.match(/^((?:i |we )?(?:just )?(?:bought|got|picked up|grabbed) .+?) on (?:the|my|our) way (?:back|home)$/))) return m[1];
+  // "we should get apples": only the bare thing, one Tote knows, so "we should get rid of the milk" is not shopping
+  if ((m = t.match(/^we should (?:get|buy|pick up) (?:some |more )?([a-z' -]+)$/)) && (tracked(m[1], rows) || STAPLES.has(normKey(m[1])))) return 'need to buy ' + m[1];
   // "the milk has gone off"
   if ((m = t.match(/^(?:the |my |our )?([a-z' -]+?) (?:has |have |is |are )?(?:gone|went) (?:off|bad|sour|mou?ldy|rotten)$/)) && tracked(m[1], rows)) return 'threw out ' + m[1];
   // "sam bought more coffee": someone in this home by name, or anyone buying "more" of a thing already kept here
@@ -3831,6 +3877,12 @@ function plainSay(text, rows) {
   let m;
   const cups = measured(t, rows, null);
   if (cups && cups.say) return cups.say;
+  // "don't add coffee", "we have not run out of rice", "my neighbour is out of milk": one plain thing that is not to happen or is
+  // not about this home. Said back here, so a model that misreads it cannot change anything.
+  const ONE = "(?:(?!\\b(?:and|but|or|so|add|we|i|just|only)\\b)[a-z' -]){2,40}";
+  if (new RegExp("^(?:please )?(?:don't|dont|do not) add (?:the |any |more |a |an )?" + ONE + "$").test(t)
+    || new RegExp("^(?:we|i) (?:have not|haven't|havent) (?:run out|ran out) of " + ONE + "$").test(t)
+    || new RegExp("^(?:my|our) (?:neighbou?r|friend) (?:is|has run|ran) out of " + ONE + "$").test(t)) return 'Okay, I have left everything as it is.';
   if ((m = t.match(/^(?:(?:i|we) )?(?:just )?(?:used|ate|had|drank) (?:up )?(?:some|a bit|a little)(?: of)? ([a-z' -]+)$/))) {
     const r = tracked(m[1], rows);
     if (r && r.qty > 0) return 'Noted. I have left ' + lname(r.name) + ' as it is: ' + amountOf(r) + '. Tell me if it is running low or finished.';
@@ -4252,8 +4304,12 @@ function quickReceipt(text, rows, profile) {
     if (q) { mult = Number(q[1]) || 1; rest = rest.replace(q[0], ' ').replace(/\s+/g, ' ').trim(); }
     const n = rest.match(new RegExp('^(\\d+)\\s*@?\\s+(?!(?:' + SIZE_WORDS + '|ct|pk|pack|pcs?|pieces?|dz|doz|dozen)\\b)'));
     if (n) { if (Number(n[1]) <= 24) mult *= Number(n[1]); rest = rest.slice(n[0].length); }
+    rest = tillWords(rest);
+    // how shops abbreviate: a half gallon is half, and a diaper size or a roll count is not part of the name
+    rest = rest.replace(/(?:\b1\s*\/\s*2|\bhalf)\s*gal(?:lon)?\b/, '0.5 gal').replace(/\bsize\s*(?:\d+|nb|newborn)\b/, ' ').replace(/\b\d+\s*(?:rl|rls|rolls?)\b/, ' ').replace(/\s+/g, ' ').trim();
     const ct = rest.match(/\b(?:pack|tray|box|carton|crate)\s+of\s+(\d{1,3})\b/) || rest.match(/\b(\d+)\s*(?:ct|count|pk|pack|pcs?|pieces?|nos)\b/); if (ct) { qty = Number(ct[1]); each = qty; sized = true; unit = 'pcs'; rest = rest.replace(ct[0], ' '); }
     const wt = rest.match(new RegExp('\\b(\\d+(?:\\.\\d+)?)\\s*(' + SIZE_WORDS + ')\\b(?!\\s*/)')); if (wt) { qty = Number(wt[1]); unit = UNIT_WORDS[wt[2]] || ({ ltr: 'L', kgs: 'kg', gm: 'g', gms: 'g' })[wt[2]] || (/^lit/.test(wt[2]) ? 'L' : wt[2]); sized = true; rest = rest.replace(wt[0], ' '); }
+    if (!sized && /\bgal(?:lon)?$/.test(rest)) { unit = 'gal'; sized = true; rest = rest.replace(/\s*\bgal(?:lon)?$/, ''); } // "WHOLE MILK GAL" is one gallon
     rest = rest.replace(/@?\s*\$?\d+(?:\.\d+)?\s*\/\s*(?:lbs?|kgs?|oz|ea)\b/g, ' ').replace(/\b(dz|doz)\b/, 'dozen').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (/\bdozen\b/.test(rest)) { qty = 12 * (qty || 1); each = qty; unit = 'pcs'; rest = rest.replace(/\bdozen\b/, '').trim(); }
     if (mult > 1) { qty *= mult; if (unit === 'ml' && qty >= 1000) { qty /= 1000; unit = 'L'; } else if (unit === 'g' && qty >= 1000) { qty /= 1000; unit = 'kg'; } }
@@ -4266,7 +4322,8 @@ function quickReceipt(text, rows, profile) {
     // a line code cannot read is never guessed; one that looks bought is handed back so it can be added with a tap
     if (!f && !tracked && !g) { if ((price > 0 || sized) && /[a-z]{3}/.test(rest)) unread.push(titleCase(rest).slice(0, 60)); continue; }
     const fact = f || (g ? { name: g.name, area: g.area, category: g.category, shelfLifeDays: g.keep } : null);
-    let name = tracked ? r.name : fact.name;
+    const said = exactly(rest, f);
+    let name = tracked && !(said && normKey(r.name) !== normKey(said) && BROAD.has(r.name)) ? r.name : said || fact.name;
     // "gluten free bread" is not "bread": dropping the words would warn on it, and lose what the home needs to know
     const without = rest.match(/\b(gluten|dairy|lactose|egg|nut|peanut|soy) ?free\b/);
     if (without && !/free/i.test(name)) name = titleCase(without[1] + ' free ' + name.toLowerCase()).replace(/\bfree\b/g, 'Free');
@@ -4666,9 +4723,11 @@ async function apply(env, body, today, source, who) {
       // everything this purchase is about to change, so Undo can put the thing back as it was
       const was = day ? await env.DB.prepare('SELECT qty FROM purchases WHERE name_key = ? AND bought = ?').bind(key, day).first().catch(() => null) : null;
       const prev = { expiry: row.expiry, expiry_est: row.expiry_est, bought: row.bought, store: row.store, finish_days: row.finish_days, learned: row.learned, low: row.low, nolist: row.nolist, unsure: row.unsure, unit: row.unit, day, left: was ? Math.round((was.qty - a.quantity) * 1000) / 1000 : 0, paid: a.price > 0 };
-      await env.DB.prepare('UPDATE items SET qty = qty + ?, unit = ?, bought = COALESCE(?, bought), store = COALESCE(?, store), expiry = COALESCE(?, expiry), expiry_est = ?, finish_days = ?, learned = ?, source = ?, low = 0, nolist = 0, warn = ? WHERE id = ?')
-        .bind(a.quantity, a.unit, day || null, store || null, expiry, est, finish, learned, source, label, row.id).run();
-      changes.push({ id: row.id, name: row.name, action: 'add', created: false, prevQty: row.qty, qty: row.qty + a.quantity, added: a.quantity, unit: a.unit, category: row.category, area: row.area, expiry, est, warn: a.warn, prev });
+      // kept to three decimals (11.37, never 11.370000000000001) and within what one home can hold of anything
+      const total = Math.min(MAX_QTY[a.unit] || 1000, Math.round((row.qty + a.quantity) * 1000) / 1000);
+      await env.DB.prepare('UPDATE items SET qty = ?, unit = ?, bought = COALESCE(?, bought), store = COALESCE(?, store), expiry = COALESCE(?, expiry), expiry_est = ?, finish_days = ?, learned = ?, source = ?, low = 0, nolist = 0, warn = ? WHERE id = ?')
+        .bind(total, a.unit, day || null, store || null, expiry, est, finish, learned, source, label, row.id).run();
+      changes.push({ id: row.id, name: row.name, action: 'add', created: false, prevQty: row.qty, qty: total, added: Math.round((total - row.qty) * 1000) / 1000, unit: a.unit, category: row.category, area: row.area, expiry, est, warn: a.warn, prev });
     } else {
       const id = crypto.randomUUID();
       itemId = id;
