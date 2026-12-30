@@ -1115,3 +1115,16 @@ Checks: `evals/waiting-audit.cjs` (26).
 ## Item pictures (28 Dec 2026)
 
 An item's picture is, in order: the front photo of the pack this home scanned by barcode (Open Food Facts, CC BY-SA, credited on the item's page), a generated photographic picture, the drawing in `public/pics`, the icon. A pack photo is used only when exactly one scanned pack matches the item's name (`packPhotos`). It is fetched by the Worker and only from `images.openfoodfacts.org`. Generated pictures are kept under `r1:` keys, so the earlier clay pictures are made again. Packs scanned before this change have no photo until scanned again. Checks: `node evals/pictures.mjs`.
+
+## Town: many households over several weeks (30 Dec 2026)
+
+`evals/town/sim.mjs` gives each household its own database and lets it live for weeks in the real Worker: receipts, chat, the list,
+undo, Cook, dinner ideas and junk input, with rules checked after every action. `--model=messy` puts a model that is often wrong
+behind it. `evals/town/shared.mjs` covers sign-up, family invites, separate homes, barcodes, health scores, recipes and reminders.
+`npm test` runs a short round of both; `npm run test:town` runs the long one.
+
+Changed because of it: shop wording on receipts ("WHOLE MILK GAL", "1/2 GAL", "12RL", "SIZE 4") is read; "cooking oil" and
+"baking soda" no longer stop code reading a message; "remind me to buy X" goes on the list; "Orange Juice", "Olive Oil",
+"Peanuts" and "Toor Dal" keep their names instead of becoming "Juice", "Cooking Oil", "Nuts" and "Lentils"; "don't add X",
+"we have not run out of X" and "my neighbour is out of X" are answered by code and change nothing; amounts are kept to three
+decimals and within the limit for their unit.
